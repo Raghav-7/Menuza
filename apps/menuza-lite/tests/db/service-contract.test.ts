@@ -1,0 +1,143 @@
+// @vitest-environment node
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { MenuzaApi } from '../../src/services/api';
+import { createDemoApi } from '../../src/services/demo/demoApi';
+import { createSupabaseApi } from '../../src/services/supabase/supabaseApi';
+import type { BusinessInput, MenuItemInput } from '../../src/types';
+import { everyDay } from '../../src/utils/hours';
+import { startSupabaseEmulator, TEST_ANON_KEY } from '../support/supabaseEmulator';
+
+const business = (slug: string, patch: Partial<BusinessInput> = {}): BusinessInput => ({
+  slug, name: 'Test Mess', description: '', descriptionTa: '', address: '1 Main Road, Chennai', phone: '+91 98400 12345',
+  whatsapp: '919840012345', openingHours: everyDay({ open: '09:00', close: '22:00' }), logoPath: null, coverPath: null,
+  defaultLanguage: 'en', theme: 'teal', status: 'draft', ...patch,
+});
+const dish = (categoryId: string, patch: Partial<MenuItemInput> = {}): MenuItemInput => ({
+  categoryId, nameEn: 'Dosa', nameTa: 'தோசை', descriptionEn: '', descriptionTa: '', price: 90.5, foodType: 'veg', available: true,
+  imagePath: null, ingredients: '', allergens: '', servingG: null, calories: null, proteinG: null, carbsG: null, fatG: null, ...patch,
+});
+
+let emulator: Awaited<ReturnType<typeof startSupabaseEmulator>>;
+beforeAll(async () => {
+  emulator = await startSupabaseEmulator();
+  // Sign-up builds a return address from the page's own. Set late: the database start-up looks for a window.
+  vi.stubGlobal('window', { location: { origin: 'http://localhost' } });
+}, 60_000);
+afterAll(() => emulator.close());
+
+function demoClients(): () => MenuzaApi {
+  const shared = new Map<string, string>();
+  return () => {
+    // Same data, separate session: like two people on two devices.
+    const own = new Map<string, string>();
+    const pick = (key: string) => (key.endsWith('.session') ? own : shared);
+    return createDemoApi({
+      getItem: (key) => pick(key).get(key) ?? null,
+      setItem: (key, value) => void pick(key).set(key, value),
+      removeItem: (key) => void pick(key).delete(key),
+    });
+  };
+}
+
+/** Both services must behave the same, so what is shown in a demo is what a restaurant gets. */
+describe.each([
+  ['demo', demoClients],
+  ['live', () => () => createSupabaseApi(emulator.url, TEST_ANON_KEY)],
+])('%s service', (_name, connect) => {
+  it('takes two restaurants from sign-up to customer orders, and keeps them apart', async () => {
+    const client = connect();
+    const [arun, meena, customer] = [client(), client(), client()];
+
+    // Accounts
+    expect(await arun.auth.getUser()).toBeNull();
+    await expect(arun.auth.signIn({ email: 'nobody@example.com', password: 'wrong-password' })).rejects.toMatchObject({ code: 'auth' });
+    await arun.auth.signUp({ email: 'a@example.com', password: 'long-enough', fullName: 'Arun' });
+    await meena.auth.signUp({ email: 'm@example.com', password: 'long-enough', fullName: 'Meena' });
+    await expect(customer.auth.signUp({ email: 'a@example.com', password: 'long-enough', fullName: 'X' })).rejects.toMatchObject({ code: 'conflict' });
+    expect(await arun.auth.getUser()).toMatchObject({ email: 'a@example.com', fullName: 'Arun' });
+
+    // Restaurants
+    expect(await arun.business.getMine()).toBeNull();
+    const mess = await arun.business.create(business('arun-test'));
+    expect(mess).toMatchObject({ slug: 'arun-test', status: 'draft', openingHours: business('x').openingHours });
+    await expect(arun.business.create(business('arun-two'))).rejects.toMatchObject({ code: 'conflict' });
+    expect([await meena.business.isSlugAvailable('arun-test'), await arun.business.isSlugAvailable('arun-test'), await meena.business.isSlugAvailable('meena-test')]).toEqual([false, true, true]);
+    await expect(meena.business.create(business('arun-test'))).rejects.toMatchObject({ code: 'conflict', message: expect.stringMatching(/web address/) });
+    const cafe = await meena.business.create(business('meena-test'));
+
+    // Menu
+    const tiffin = await arun.menu.createCategory(mess.id, { nameEn: 'Tiffin', nameTa: 'டிபன்', enabled: true });
+    const drinks = await arun.menu.createCategory(mess.id, { nameEn: 'Drinks', nameTa: '', enabled: true });
+    expect([tiffin.position, drinks.position]).toEqual([0, 1]);
+    const dosa = await arun.menu.createItem(mess.id, dish(tiffin.id));
+    const coffee = await arun.menu.createItem(mess.id, dish(drinks.id, { nameEn: 'Coffee', price: 30, calories: 110 }));
+    expect(dosa).toMatchObject({ price: 90.5, calories: null, nameTa: 'தோசை' });
+    expect(await arun.menu.updateItem(dosa.id, { price: 95, available: false })).toMatchObject({ price: 95, available: false, nameEn: 'Dosa' });
+    expect(await arun.menu.updateCategory(drinks.id, { nameEn: 'Beverages' })).toMatchObject({ nameEn: 'Beverages', enabled: true });
+    await arun.menu.reorderCategories([drinks.id, tiffin.id]);
+    await arun.menu.reorderItems([coffee.id, dosa.id]);
+    expect((await arun.menu.listCategories(mess.id)).map((row) => row.nameEn)).toEqual(['Beverages', 'Tiffin']);
+    expect((await arun.menu.listItems(mess.id)).map((row) => row.nameEn)).toEqual(['Coffee', 'Dosa']);
+
+    // Publishing
+    expect(await customer.publicMenu.get('arun-test')).toBeNull();
+    expect((await arun.publicMenu.get('arun-test'))?.business.status).toBe('draft');
+    await arun.business.update(mess.id, { status: 'published' });
+    const menu = await customer.publicMenu.get('arun-test');
+    expect(menu?.items.map((row) => [row.nameEn, row.price, row.available])).toEqual([['Coffee', 30, true], ['Dosa', 95, false]]);
+    expect(menu?.business).not.toHaveProperty('ownerId');
+    expect(await customer.publicMenu.get('no-such-place')).toBeNull();
+    await arun.menu.updateCategory(tiffin.id, { enabled: false });
+    expect((await customer.publicMenu.get('arun-test'))?.items.map((row) => row.nameEn)).toEqual(['Coffee']);
+    await arun.menu.updateCategory(tiffin.id, { enabled: true });
+
+    // Isolation
+    await expect(meena.business.update(mess.id, { name: 'Mine now' })).rejects.toThrow();
+    await expect(meena.menu.updateItem(dosa.id, { price: 1 })).rejects.toMatchObject({ code: 'not_found' });
+    await expect(meena.menu.createItem(cafe.id, dish(tiffin.id))).rejects.toThrow();
+    await expect(meena.menu.createCategory(mess.id, { nameEn: 'X', nameTa: '', enabled: true })).rejects.toMatchObject({ code: 'forbidden' });
+    await meena.menu.reorderItems([dosa.id, coffee.id]);
+    await meena.menu.deleteItem(dosa.id).catch(() => undefined);
+    expect((await arun.menu.listItems(mess.id)).map((row) => row.nameEn)).toEqual(['Coffee', 'Dosa']);
+
+    // Tables and activity
+    await arun.tables.create(mess.id, ['T01', 'T02']);
+    await expect(arun.tables.create(mess.id, ['T02'])).rejects.toMatchObject({ code: 'conflict' });
+    const visit = { businessId: mess.id, language: 'ta', tableCode: 'T01' } as const;
+    await customer.publicMenu.track({ ...visit, type: 'menu_open' });
+    await customer.publicMenu.track({ ...visit, type: 'item_view', itemId: dosa.id });
+    await customer.publicMenu.track({ ...visit, type: 'whatsapp_click', tableCode: 'T99' });
+    await arun.publicMenu.track({ ...visit, type: 'menu_open' }); // own visit
+    const week = await arun.analytics.summary(mess.id, 7);
+    expect(week).toMatchObject({
+      menuOpens: 1, itemViews: 1, whatsappClicks: 1, openedIn: { en: 0, ta: 1 }, switchedTo: { en: 0, ta: 0 },
+      topItems: [{ itemId: dosa.id, nameEn: 'Dosa', views: 1 }], tables: [{ code: 'T01', opens: 1, whatsappClicks: 0 }],
+    });
+    expect(week.series).toHaveLength(7);
+    expect(week.series.at(-1)?.opens).toBe(1);
+    expect(await arun.analytics.summary(mess.id, null)).toMatchObject({ menuOpens: 1, series: [] });
+    expect(await meena.analytics.summary(cafe.id, 30)).toMatchObject({ menuOpens: 0, topItems: [], tables: [] });
+
+    // Deleting
+    await arun.menu.deleteCategory(tiffin.id, drinks.id);
+    expect((await arun.menu.listItems(mess.id)).every((row) => row.categoryId === drinks.id)).toBe(true);
+    await arun.menu.deleteItem(coffee.id);
+    await arun.menu.deleteCategory(drinks.id, null);
+    expect([await arun.menu.listItems(mess.id), await arun.menu.listCategories(mess.id)]).toEqual([[], []]);
+    const [table] = await arun.tables.list(mess.id);
+    await arun.tables.remove(table?.id ?? '');
+    expect(await arun.tables.list(mess.id)).toHaveLength(1);
+
+    // Signing out
+    await arun.auth.signOut();
+    expect([await arun.auth.getUser(), await arun.publicMenu.get('meena-test')]).toEqual([null, null]);
+    await expect(arun.menu.createCategory(mess.id, { nameEn: 'X', nameTa: '', enabled: true })).rejects.toThrow();
+  });
+});
+
+it('explains when the database cannot be reached, and never fails a customer over a counter', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const offline = createSupabaseApi('http://127.0.0.1:9', TEST_ANON_KEY);
+  await expect(offline.publicMenu.get('x')).rejects.toMatchObject({ code: 'network', message: expect.stringMatching(/internet/) });
+  await expect(offline.publicMenu.track({ businessId: 'x', type: 'menu_open', language: 'en', tableCode: null })).resolves.toBeUndefined();
+}, 30_000);
