@@ -1,0 +1,330 @@
+import type { AnalyticsDays, AnalyticsSummary, Business, Language, SessionUser } from '../../types';
+import { imageExtension, prepareImage } from '../../utils/image';
+import { normalizeTableCode } from '../../utils/links';
+import { ApiError, type MenuzaApi } from '../api';
+import { createDemoDb, type DemoDb } from './demoData';
+
+const DB_KEY = 'menuza.demo.v1.db';
+const SESSION_KEY = 'menuza.demo.v1.session';
+const DAY = 86_400_000;
+const IST = 330 * 60_000;
+
+export type DemoStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+/** Clears every change made in the demo. */
+export function resetDemo(storage: DemoStorage): void {
+  storage.removeItem(DB_KEY);
+  storage.removeItem(SESSION_KEY);
+}
+
+/**
+ * The whole service, kept in this browser, for demonstrations and tests.
+ * It applies the same ownership rules as the database so both behave alike,
+ * but it is not a security boundary and never holds real customer data.
+ */
+export function createDemoApi(storage: DemoStorage, now: () => number = Date.now): MenuzaApi {
+  // Pictures stay in memory: they are too large for browser storage and vanish on reload.
+  const pictures = new Map<string, string>();
+  const listeners = new Set<(user: SessionUser | null) => void>();
+
+  const read = (): DemoDb => {
+    const saved = storage.getItem(DB_KEY);
+    if (saved) return JSON.parse(saved) as DemoDb;
+    const fresh = createDemoDb(now());
+    storage.setItem(DB_KEY, JSON.stringify(fresh));
+    return fresh;
+  };
+  /** Runs a change against the latest saved copy, so two tabs do not undo each other. */
+  const write = <T>(change: (db: DemoDb) => T): T => {
+    const db = read();
+    const result = change(db);
+    try {
+      storage.setItem(DB_KEY, JSON.stringify(db));
+    } catch (cause) {
+      throw new ApiError('unknown', 'The demo has run out of browser storage. Reset the demo to continue.', { cause });
+    }
+    return result;
+  };
+
+  const currentUser = (): SessionUser | null => {
+    const id = storage.getItem(SESSION_KEY);
+    return (id && read().accounts.find((account) => account.id === id)) || null;
+  };
+  const setSession = (user: SessionUser | null) => {
+    if (user) storage.setItem(SESSION_KEY, user.id);
+    else storage.removeItem(SESSION_KEY);
+    listeners.forEach((listener) => listener(user));
+  };
+  const requireUser = (): SessionUser => {
+    const user = currentUser();
+    if (!user) throw new ApiError('auth', 'Your session has ended. Sign in again.');
+    return user;
+  };
+  const gone = () => new ApiError('not_found', 'This no longer exists. Refresh the page.');
+  const mine = (db: DemoDb): Business | undefined => {
+    const user = requireUser();
+    return db.businesses.find((business) => business.ownerId === user.id);
+  };
+  const requireMine = (db: DemoDb, businessId: string): Business => {
+    const business = mine(db);
+    if (!business || business.id !== businessId) throw new ApiError('forbidden', 'You do not have access to this. Try signing in again.');
+    return business;
+  };
+  /** Another restaurant's record is reported as missing, exactly as the database does. */
+  const findMine = <T extends { id: string; businessId: string }>(db: DemoDb, rows: T[], id: string): T => {
+    const row = rows.find((candidate) => candidate.id === id && candidate.businessId === mine(db)?.id);
+    if (!row) throw gone();
+    return row;
+  };
+  const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
+  const nextPosition = (rows: { businessId: string; position: number }[], businessId: string) =>
+    Math.max(-1, ...rows.filter((row) => row.businessId === businessId).map((row) => row.position)) + 1;
+  const reorder = (rows: { id: string; businessId: string; position: number }[], businessId: string | undefined, ids: string[]) => {
+    for (const row of rows) {
+      const index = ids.indexOf(row.id);
+      if (index >= 0 && row.businessId === businessId) row.position = index;
+    }
+  };
+  const requireFreeSlug = (db: DemoDb, slug: string, ownerId: string) => {
+    if (db.businesses.some((business) => business.slug === slug && business.ownerId !== ownerId)) {
+      throw new ApiError('conflict', 'That web address is already taken. Try another one.');
+    }
+  };
+
+  const api: MenuzaApi = {
+    mode: 'demo',
+
+    auth: {
+      getUser: async () => currentUser(),
+      onChange(callback) {
+        listeners.add(callback);
+        return () => listeners.delete(callback);
+      },
+      // The password is neither checked nor kept: demo accounts protect nothing, and the pages say so.
+      async signUp({ email, fullName }) {
+        const user = write((db) => {
+          if (db.accounts.some((account) => account.email === email.toLowerCase())) {
+            throw new ApiError('conflict', 'There is already an account with this email. Sign in instead.');
+          }
+          const account = { id: crypto.randomUUID(), email: email.toLowerCase(), fullName };
+          db.accounts.push(account);
+          return account;
+        });
+        setSession(user);
+        return { needsEmailConfirmation: false };
+      },
+      async signIn({ email }) {
+        const user = read().accounts.find((account) => account.email === email.toLowerCase());
+        if (!user) throw new ApiError('auth', 'There is no demo account with this email. Use the demo button, or sign up.');
+        setSession(user);
+      },
+      signOut: async () => setSession(null),
+      async sendPasswordReset() {
+        throw new ApiError('validation', 'The demo does not send email. Any password works here.');
+      },
+      async updatePassword() {
+        throw new ApiError('validation', 'The demo does not keep passwords.');
+      },
+    },
+
+    business: {
+      getMine: async () => mine(read()) ?? null,
+      create: async (input) =>
+        write((db) => {
+          const user = requireUser();
+          if (mine(db)) throw new ApiError('conflict', 'This account already has a restaurant.');
+          requireFreeSlug(db, input.slug, user.id);
+          const business = { ...input, id: crypto.randomUUID(), ownerId: user.id };
+          db.businesses.push(business);
+          return business;
+        }),
+      update: async (id, patch) =>
+        write((db) => {
+          const business = requireMine(db, id);
+          if (patch.slug) requireFreeSlug(db, patch.slug, business.ownerId);
+          return Object.assign(business, patch);
+        }),
+      isSlugAvailable: async (slug) => {
+        const user = requireUser();
+        return !read().businesses.some((business) => business.slug === slug && business.ownerId !== user.id);
+      },
+    },
+
+    menu: {
+      listCategories: async (businessId) => {
+        const db = read();
+        requireMine(db, businessId);
+        return db.categories.filter((row) => row.businessId === businessId).sort(byPosition);
+      },
+      createCategory: async (businessId, input) =>
+        write((db) => {
+          requireMine(db, businessId);
+          const category = { ...input, id: crypto.randomUUID(), businessId, position: nextPosition(db.categories, businessId) };
+          db.categories.push(category);
+          return category;
+        }),
+      updateCategory: async (id, patch) => write((db) => Object.assign(findMine(db, db.categories, id), patch)),
+      deleteCategory: async (id, moveTo) =>
+        write((db) => {
+          findMine(db, db.categories, id);
+          if (moveTo === id) throw new ApiError('validation', 'Choose a different category for the dishes.');
+          if (moveTo) {
+            findMine(db, db.categories, moveTo);
+            for (const item of db.items) if (item.categoryId === id) item.categoryId = moveTo;
+          } else db.items = db.items.filter((item) => item.categoryId !== id);
+          db.categories = db.categories.filter((category) => category.id !== id);
+        }),
+      reorderCategories: async (ids) => write((db) => reorder(db.categories, mine(db)?.id, ids)),
+      listItems: async (businessId) => {
+        const db = read();
+        requireMine(db, businessId);
+        return db.items.filter((row) => row.businessId === businessId).sort(byPosition);
+      },
+      createItem: async (businessId, input) =>
+        write((db) => {
+          requireMine(db, businessId);
+          findMine(db, db.categories, input.categoryId);
+          const item = { ...input, id: crypto.randomUUID(), businessId, position: nextPosition(db.items, businessId) };
+          db.items.push(item);
+          return item;
+        }),
+      updateItem: async (id, patch) =>
+        write((db) => {
+          if (patch.categoryId) findMine(db, db.categories, patch.categoryId);
+          return Object.assign(findMine(db, db.items, id), patch);
+        }),
+      deleteItem: async (id) =>
+        write((db) => {
+          findMine(db, db.items, id);
+          db.items = db.items.filter((item) => item.id !== id);
+        }),
+      reorderItems: async (ids) => write((db) => reorder(db.items, mine(db)?.id, ids)),
+    },
+
+    tables: {
+      list: async (businessId) => {
+        const db = read();
+        requireMine(db, businessId);
+        return db.tables.filter((row) => row.businessId === businessId).sort((a, b) => (a.code < b.code ? -1 : 1));
+      },
+      create: async (businessId, codes) =>
+        write((db) => {
+          requireMine(db, businessId);
+          if (db.tables.some((table) => table.businessId === businessId && codes.includes(table.code))) {
+            throw new ApiError('conflict', 'One of these tables already exists.');
+          }
+          const added = codes.map((code) => ({ id: crypto.randomUUID(), businessId, code }));
+          db.tables.push(...added);
+          return added;
+        }),
+      remove: async (id) =>
+        write((db) => {
+          findMine(db, db.tables, id);
+          db.tables = db.tables.filter((table) => table.id !== id);
+        }),
+    },
+
+    images: {
+      async upload(businessId, kind, file) {
+        requireMine(read(), businessId);
+        const blob = await prepareImage(file, kind);
+        const path = `${businessId}/${kind}-${crypto.randomUUID()}.${imageExtension(blob.type)}`;
+        pictures.set(path, URL.createObjectURL(blob));
+        return path;
+      },
+      async remove(path) {
+        const url = pictures.get(path);
+        if (url) URL.revokeObjectURL(url);
+        pictures.delete(path);
+      },
+      url: (path) => (path && pictures.get(path)) || null,
+    },
+
+    publicMenu: {
+      async get(slug) {
+        const db = read();
+        const business = db.businesses.find((row) => row.slug === slug);
+        if (!business || (business.status !== 'published' && business.ownerId !== currentUser()?.id)) return null;
+        const { ownerId: _private, ...publicBusiness } = business;
+        const categories = db.categories.filter((row) => row.businessId === business.id && row.enabled).sort(byPosition);
+        const visible = new Set(categories.map((category) => category.id));
+        return {
+          business: publicBusiness,
+          categories,
+          items: db.items.filter((item) => visible.has(item.categoryId)).sort(byPosition),
+        };
+      },
+      async track(event) {
+        try {
+          write((db) => {
+            const business = db.businesses.find((row) => row.id === event.businessId && row.status === 'published');
+            if (!business || business.ownerId === currentUser()?.id) return;
+            const code = normalizeTableCode(event.tableCode);
+            const known = db.tables.some((table) => table.businessId === business.id && table.code === code);
+            db.events.push({ ...event, tableCode: known ? code : null, at: now() });
+          });
+        } catch (error) {
+          console.warn('Menu activity was not recorded', error);
+        }
+      },
+    },
+
+    analytics: {
+      async summary(businessId, days) {
+        const db = read();
+        requireMine(db, businessId);
+        return summarize(db, businessId, days, now());
+      },
+    },
+  };
+  return api;
+}
+
+/** The same figures get_analytics() computes in SQL. */
+function summarize(db: DemoDb, businessId: string, days: AnalyticsDays, now: number): AnalyticsSummary {
+  const today = Math.floor((now + IST) / DAY) * DAY - IST;
+  const from = days ? today - (days - 1) * DAY : -Infinity;
+  const events = db.events.filter((event) => event.businessId === businessId && event.at >= from);
+  const opens = events.filter((event) => event.type === 'menu_open');
+  const clicks = events.filter((event) => event.type === 'whatsapp_click');
+  const inLanguage = (rows: { language: Language }[]) => ({
+    en: rows.filter((row) => row.language === 'en').length,
+    ta: rows.filter((row) => row.language === 'ta').length,
+  });
+
+  const step = days === 1 ? DAY / 24 : DAY;
+  const series = Array.from({ length: days === 1 ? 24 : (days ?? 0) }, (_, index) => {
+    const start = from + index * step;
+    const local = new Date(start + IST).toISOString();
+    return {
+      bucket: days === 1 ? local.slice(11, 16) : local.slice(0, 10),
+      opens: opens.filter((event) => event.at >= start && event.at < start + step).length,
+    };
+  });
+
+  const views = new Map<string, number>();
+  for (const event of events) if (event.type === 'item_view') views.set(event.itemId, (views.get(event.itemId) ?? 0) + 1);
+  const topItems = db.items
+    .filter((item) => views.has(item.id))
+    .map((item) => ({ itemId: item.id, nameEn: item.nameEn, views: views.get(item.id) ?? 0 }))
+    .sort((a, b) => b.views - a.views || a.nameEn.localeCompare(b.nameEn))
+    .slice(0, 10);
+
+  const codes = [...new Set(events.flatMap((event) => event.tableCode ?? []))];
+  const tables = codes
+    .map((code) => ({
+      code,
+      opens: opens.filter((event) => event.tableCode === code).length,
+      whatsappClicks: clicks.filter((event) => event.tableCode === code).length,
+    }))
+    .sort((a, b) => b.opens - a.opens || a.code.localeCompare(b.code));
+
+  return {
+    menuOpens: opens.length,
+    itemViews: events.filter((event) => event.type === 'item_view').length,
+    whatsappClicks: clicks.length,
+    openedIn: inLanguage(opens),
+    switchedTo: inLanguage(events.filter((event) => event.type === 'language_select')),
+    series, topItems, tables,
+  };
+}

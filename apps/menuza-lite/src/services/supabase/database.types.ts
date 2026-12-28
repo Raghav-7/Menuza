@@ -1,0 +1,66 @@
+import type { BusinessStatus, FoodType, Language, OpeningHours, Theme } from '../../types';
+
+/** Mirrors supabase/migrations. Type aliases, not interfaces: supabase-js needs the implicit index signature. */
+export type BusinessRow = {
+  id: string; owner_id: string; slug: string; name: string; description: string; description_ta: string;
+  address: string; phone: string; whatsapp: string; opening_hours: OpeningHours;
+  logo_path: string | null; cover_path: string | null; default_language: Language; theme: Theme;
+  status: BusinessStatus; created_at: string; updated_at: string;
+};
+export type CategoryRow = {
+  id: string; business_id: string; name_en: string; name_ta: string; position: number; enabled: boolean;
+  created_at: string; updated_at: string;
+};
+export type ItemRow = {
+  id: string; business_id: string; category_id: string; name_en: string; name_ta: string;
+  description_en: string; description_ta: string; price: number; food_type: FoodType; available: boolean;
+  image_path: string | null; ingredients: string; allergens: string; serving_g: number | null;
+  calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null;
+  position: number; created_at: string; updated_at: string;
+};
+export type TableRow = { id: string; business_id: string; code: string; created_at: string };
+
+export type PublicMenuJson = {
+  business: Omit<BusinessRow, 'owner_id' | 'created_at' | 'updated_at'>;
+  categories: Pick<CategoryRow, 'id' | 'name_en' | 'name_ta'>[];
+  items: Omit<ItemRow, 'business_id' | 'position' | 'created_at' | 'updated_at'>[];
+};
+export type AnalyticsJson = {
+  menu_opens: number; item_views: number; whatsapp_clicks: number;
+  opened_in: Record<Language, number>; switched_to: Record<Language, number>;
+  series: { bucket: string; opens: number }[];
+  top_items: { item_id: string; name_en: string; views: number }[];
+  tables: { code: string; opens: number; whatsapp_clicks: number }[];
+};
+
+type Generated = 'id' | 'created_at' | 'updated_at';
+type TableOf<Row, Optional extends keyof Row> = {
+  Row: Row;
+  Insert: Omit<Row, Optional> & Partial<Pick<Row, Optional>>;
+  Update: Partial<Row>;
+  Relationships: [];
+};
+
+export type Database = {
+  public: {
+    Tables: {
+      businesses: TableOf<BusinessRow, Generated | 'owner_id'>;
+      menu_categories: TableOf<CategoryRow, Generated | 'position'>;
+      menu_items: TableOf<ItemRow, Generated | 'position'>;
+      restaurant_tables: TableOf<TableRow, 'id' | 'created_at'>;
+    };
+    Views: Record<never, never>;
+    Functions: {
+      get_public_menu: { Args: { p_slug: string }; Returns: PublicMenuJson | null };
+      track_event: {
+        Args: { p_business_id: string; p_event_type: string; p_language: string; p_item_id?: string; p_table_code?: string };
+        Returns: undefined;
+      };
+      get_analytics: { Args: { p_business_id: string; p_days?: number }; Returns: AnalyticsJson };
+      is_slug_available: { Args: { p_slug: string }; Returns: boolean };
+      delete_category: { Args: { p_category_id: string; p_move_to?: string }; Returns: undefined };
+      reorder_categories: { Args: { p_ids: string[] }; Returns: undefined };
+      reorder_items: { Args: { p_ids: string[] }; Returns: undefined };
+    };
+  };
+};

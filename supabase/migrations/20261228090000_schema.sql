@@ -1,0 +1,175 @@
+-- Menuza Lite: tables, constraints, indexes.
+
+create function public.set_updated_at() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.updated_at := now();
+  return new;
+end $$;
+
+-- Seven days, Sunday first. Each day is a list of up to three {open, close} ranges;
+-- an empty list means closed. A close time at or before the open time runs past midnight.
+create function public.is_valid_opening_hours(h jsonb) returns boolean
+language plpgsql immutable set search_path = '' as $$
+declare
+  d jsonb;
+  r jsonb;
+begin
+  if h is null or jsonb_typeof(h) <> 'array' or jsonb_array_length(h) <> 7 then
+    return false;
+  end if;
+  for d in select value from jsonb_array_elements(h) loop
+    if jsonb_typeof(d) <> 'array' or jsonb_array_length(d) > 3 then
+      return false;
+    end if;
+    for r in select value from jsonb_array_elements(d) loop
+      if jsonb_typeof(r) <> 'object'
+        or coalesce(r ->> 'open', '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        or coalesce(r ->> 'close', '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then
+        return false;
+      end if;
+    end loop;
+  end loop;
+  return true;
+end $$;
+
+create table public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  full_name text not null default '' check (char_length(full_name) <= 120),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.businesses (
+  id uuid primary key default gen_random_uuid(),
+  -- One restaurant per account in version 1.
+  owner_id uuid not null unique default auth.uid() references public.profiles (id) on delete cascade,
+  slug text not null unique
+    check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) between 3 and 50),
+  name text not null check (char_length(btrim(name)) between 2 and 80),
+  description text not null default '' check (char_length(description) <= 300),
+  description_ta text not null default '' check (char_length(description_ta) <= 300),
+  address text not null check (char_length(btrim(address)) between 5 and 250),
+  phone text not null check (phone ~ '^\+?[0-9][0-9 ()-]{5,19}$'),
+  -- International format, digits only, as wa.me expects.
+  whatsapp text not null check (whatsapp ~ '^[1-9][0-9]{7,14}$'),
+  opening_hours jsonb not null check (public.is_valid_opening_hours(opening_hours)),
+  logo_path text check (logo_path ~ ('^' || id::text || '/[a-z0-9-]+\.(webp|jpg|png)$')),
+  cover_path text check (cover_path ~ ('^' || id::text || '/[a-z0-9-]+\.(webp|jpg|png)$')),
+  default_language text not null default 'en' check (default_language in ('en', 'ta')),
+  theme text not null default 'teal' check (theme in ('teal', 'coffee', 'leaf', 'chilli')),
+  status text not null default 'draft' check (status in ('draft', 'published')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.menu_categories (
+  id uuid primary key default gen_random_uuid(),
+  business_id uuid not null references public.businesses (id) on delete cascade,
+  name_en text not null check (char_length(btrim(name_en)) between 1 and 60),
+  name_ta text not null default '' check (char_length(name_ta) <= 60),
+  position integer not null check (position >= 0),
+  enabled boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (id, business_id)
+);
+create index menu_categories_business_idx on public.menu_categories (business_id, position);
+
+create table public.menu_items (
+  id uuid primary key default gen_random_uuid(),
+  business_id uuid not null references public.businesses (id) on delete cascade,
+  category_id uuid not null,
+  name_en text not null check (char_length(btrim(name_en)) between 1 and 80),
+  name_ta text not null default '' check (char_length(name_ta) <= 80),
+  description_en text not null default '' check (char_length(description_en) <= 400),
+  description_ta text not null default '' check (char_length(description_ta) <= 400),
+  price numeric(8, 2) not null check (price >= 0 and price <= 100000),
+  food_type text not null check (food_type in ('veg', 'non_veg', 'egg')),
+  available boolean not null default true,
+  image_path text check (image_path ~ ('^' || business_id::text || '/[a-z0-9-]+\.(webp|jpg|png)$')),
+  ingredients text not null default '' check (char_length(ingredients) <= 400),
+  allergens text not null default '' check (char_length(allergens) <= 200),
+  serving_g numeric(7, 1) check (serving_g >= 0),
+  calories numeric(7, 1) check (calories >= 0),
+  protein_g numeric(7, 1) check (protein_g >= 0),
+  carbs_g numeric(7, 1) check (carbs_g >= 0),
+  fat_g numeric(7, 1) check (fat_g >= 0),
+  position integer not null check (position >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (id, business_id),
+  -- The pair keeps a dish and its category inside the same restaurant.
+  -- No cascade: delete_category() decides what happens to the dishes.
+  foreign key (category_id, business_id) references public.menu_categories (id, business_id)
+);
+create index menu_items_business_idx on public.menu_items (business_id, position);
+create index menu_items_category_idx on public.menu_items (category_id, business_id);
+
+create table public.restaurant_tables (
+  id uuid primary key default gen_random_uuid(),
+  business_id uuid not null references public.businesses (id) on delete cascade,
+  code text not null check (code ~ '^[A-Z0-9]([A-Z0-9-]{0,10}[A-Z0-9])?$'),
+  created_at timestamptz not null default now(),
+  unique (business_id, code)
+);
+
+create table public.analytics_events (
+  id bigint generated always as identity primary key,
+  business_id uuid not null references public.businesses (id) on delete cascade,
+  event_type text not null
+    check (event_type in ('menu_open', 'item_view', 'language_select', 'whatsapp_click')),
+  item_id uuid,
+  language text not null check (language in ('en', 'ta')),
+  table_code text,
+  created_at timestamptz not null default now(),
+  foreign key (item_id, business_id) references public.menu_items (id, business_id)
+    on delete set null (item_id)
+);
+create index analytics_events_business_idx on public.analytics_events (business_id, created_at);
+create index analytics_events_item_idx on public.analytics_events (item_id, business_id);
+
+create trigger profiles_updated before update on public.profiles
+  for each row execute function public.set_updated_at();
+create trigger businesses_updated before update on public.businesses
+  for each row execute function public.set_updated_at();
+create trigger menu_categories_updated before update on public.menu_categories
+  for each row execute function public.set_updated_at();
+create trigger menu_items_updated before update on public.menu_items
+  for each row execute function public.set_updated_at();
+
+-- New categories and dishes go to the end of the list unless a position is given.
+create function public.set_category_position() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.position is null then
+    select coalesce(max(c.position) + 1, 0) into new.position
+    from public.menu_categories c where c.business_id = new.business_id;
+  end if;
+  return new;
+end $$;
+create trigger menu_categories_position before insert on public.menu_categories
+  for each row execute function public.set_category_position();
+
+create function public.set_item_position() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.position is null then
+    select coalesce(max(i.position) + 1, 0) into new.position
+    from public.menu_items i where i.business_id = new.business_id;
+  end if;
+  return new;
+end $$;
+create trigger menu_items_position before insert on public.menu_items
+  for each row execute function public.set_item_position();
+
+-- Every account gets a profile. Runs as the definer because the sign-up role cannot write here.
+create function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.profiles (id, full_name)
+  values (new.id, left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 120));
+  return new;
+end $$;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
