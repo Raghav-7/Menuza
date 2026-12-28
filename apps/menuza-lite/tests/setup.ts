@@ -1,0 +1,27 @@
+import * as domMatchers from '@testing-library/jest-dom/matchers';
+import type { TestingLibraryMatchers } from '@testing-library/jest-dom/matchers';
+import { cleanup } from '@testing-library/react';
+import { afterEach, expect, vi } from 'vitest';
+
+declare module 'vitest' {
+  interface Matchers<T> extends TestingLibraryMatchers<unknown, T> {}
+}
+
+expect.extend(domMatchers);
+afterEach(cleanup);
+
+// What the pages use and jsdom does not have. The database tests run without a DOM.
+if (typeof window !== 'undefined') {
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
+  Element.prototype.scrollIntoView = vi.fn();
+  Element.prototype.scrollTo = vi.fn();
+  window.scrollTo = vi.fn();
+  window.matchMedia = (media) => ({ matches: false, media, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false });
+  window.IntersectionObserver = class {
+    readonly root = null; readonly rootMargin = ''; readonly scrollMargin = ''; readonly thresholds = [];
+    observe() {} unobserve() {} disconnect() {} takeRecords() { return []; }
+  };
+  URL.createObjectURL = () => 'blob:test';
+  URL.revokeObjectURL = () => undefined;
+}

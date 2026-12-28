@@ -1,0 +1,240 @@
+// @vitest-environment node
+import type { PGlite } from '@electric-sql/pglite';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { asUser, createDatabase } from '../support/database';
+
+const ARUN = '00000000-0000-4000-8000-00000000000a';
+const MEENA = '00000000-0000-4000-8000-00000000000b';
+const HOURS = JSON.stringify(Array.from({ length: 7 }, () => [{ open: '09:00', close: '22:00' }]));
+
+let db: PGlite;
+const ids = { arunBiz: '', meenaBiz: '', arunCat: '', arunCat2: '', meenaCat: '', dosa: '', hidden: '', meenaDish: '' };
+
+const query = async (user: string | null, sql: string, params: unknown[] = []) =>
+  asUser(db, user, async (tx) => (await tx.query<Record<string, unknown>>(sql, params)).rows);
+const one = async (user: string | null, sql: string, params: unknown[] = []) => {
+  const [row] = await query(user, sql, params);
+  if (!row) throw new Error(`No row: ${sql}`);
+  return row;
+};
+const createBusiness = (user: string, slug: string, status: string) =>
+  one(user, `insert into businesses (slug, name, address, phone, whatsapp, opening_hours, status)
+    values ($1, $1, '1 Main Road, Chennai', '+91 98400 12345', '919840012345', $2, $3) returning id`, [slug, HOURS, status]);
+const events = async (business: string) =>
+  (await db.query<Record<string, unknown>>('select * from analytics_events where business_id = $1 order by id', [business])).rows;
+
+beforeAll(async () => {
+  db = await createDatabase();
+  await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'arun@test', '{"full_name":"Arun","role":"admin"}'), ($2, 'meena@test', '{}')`, [ARUN, MEENA]);
+  ids.arunBiz = String((await createBusiness(ARUN, 'arun-mess', 'published')).id);
+  ids.meenaBiz = String((await createBusiness(MEENA, 'meena-cafe', 'draft')).id);
+  const category = async (user: string, biz: string, name: string, enabled = true) =>
+    String((await one(user, 'insert into menu_categories (business_id, name_en, enabled) values ($1, $2, $3) returning id', [biz, name, enabled])).id);
+  ids.arunCat = await category(ARUN, ids.arunBiz, 'Tiffin');
+  ids.arunCat2 = await category(ARUN, ids.arunBiz, 'Hidden', false);
+  ids.meenaCat = await category(MEENA, ids.meenaBiz, 'Coffee');
+  const dish = async (user: string, biz: string, cat: string, name: string) =>
+    String((await one(user, `insert into menu_items (business_id, category_id, name_en, price, food_type) values ($1, $2, $3, 110, 'veg') returning id`, [biz, cat, name])).id);
+  ids.dosa = await dish(ARUN, ids.arunBiz, ids.arunCat, 'Dosa');
+  ids.hidden = await dish(ARUN, ids.arunBiz, ids.arunCat2, 'Secret dish');
+  ids.meenaDish = await dish(MEENA, ids.meenaBiz, ids.meenaCat, 'Degree coffee');
+  await query(ARUN, `insert into restaurant_tables (business_id, code) values ($1, 'T01')`, [ids.arunBiz]);
+}, 60_000);
+afterAll(() => db.close());
+
+const TABLES = ['profiles', 'businesses', 'menu_categories', 'menu_items', 'restaurant_tables', 'analytics_events'];
+
+describe('every table', () => {
+  it('has row level security on', async () => {
+    const { rows } = await db.query<{ relname: string; relrowsecurity: boolean }>(
+      `select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' order by 1`);
+    expect(rows.map((row) => row.relname)).toEqual([...TABLES].sort());
+    expect(rows.every((row) => row.relrowsecurity)).toBe(true);
+  });
+  it.each(TABLES)('%s is closed to visitors', async (table) => {
+    await expect(query(null, `select * from ${table}`)).rejects.toThrow(/permission denied/);
+    await expect(query(null, `delete from ${table}`)).rejects.toThrow(/permission denied/);
+  });
+  it('only exposes the intended functions to visitors', async () => {
+    const { rows } = await db.query<{ proname: string }>(
+      `select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1`);
+    expect(rows.map((row) => row.proname)).toEqual(['get_public_menu', 'track_event']);
+  });
+});
+
+describe('one owner against another', () => {
+  it('sees only their own rows', async () => {
+    for (const table of ['businesses', 'menu_categories', 'menu_items', 'restaurant_tables']) {
+      const column = table === 'businesses' ? 'id' : 'business_id';
+      const rows = await query(MEENA, `select ${column} as biz from ${table}`);
+      expect(rows.every((row) => row.biz === ids.meenaBiz)).toBe(true);
+    }
+    expect(await query(MEENA, 'select id from profiles')).toEqual([{ id: MEENA }]);
+  });
+  it('cannot change or delete the other restaurant', async () => {
+    expect(await query(MEENA, `update businesses set name = 'Taken over' where id = $1 returning id`, [ids.arunBiz])).toEqual([]);
+    expect(await query(MEENA, 'update menu_items set price = 1 where id = $1 returning id', [ids.dosa])).toEqual([]);
+    expect(await query(MEENA, 'delete from menu_items where id = $1 returning id', [ids.dosa])).toEqual([]);
+    expect(await query(MEENA, 'delete from restaurant_tables where business_id = $1 returning id', [ids.arunBiz])).toEqual([]);
+    await query(MEENA, 'select reorder_items(array[$2, $1]::uuid[])', [ids.dosa, ids.meenaDish]);
+    expect((await one(ARUN, 'select price, position from menu_items where id = $1', [ids.dosa]))).toEqual({ price: '110.00', position: 0 });
+    await expect(query(MEENA, 'select delete_category($1)', [ids.arunCat])).rejects.toThrow(/not found/);
+    expect(await query(ARUN, 'select id from menu_items where id = $1', [ids.dosa])).toHaveLength(1);
+  });
+  it('cannot add rows to the other restaurant', async () => {
+    await expect(query(MEENA, `insert into menu_categories (business_id, name_en) values ($1, 'X')`, [ids.arunBiz])).rejects.toThrow(/row-level security/);
+    await expect(query(MEENA, `insert into restaurant_tables (business_id, code) values ($1, 'T99')`, [ids.arunBiz])).rejects.toThrow(/row-level security/);
+    await expect(query(MEENA, `insert into menu_items (business_id, category_id, name_en, price, food_type) values ($1, $2, 'X', 1, 'veg')`, [ids.arunBiz, ids.arunCat])).rejects.toThrow(/row-level security/);
+  });
+  it('cannot use the other restaurant’s category, even with their own business id', async () => {
+    await expect(query(MEENA, `insert into menu_items (business_id, category_id, name_en, price, food_type) values ($1, $2, 'X', 1, 'veg')`, [ids.meenaBiz, ids.arunCat])).rejects.toThrow(/foreign key/);
+    await expect(query(MEENA, 'select delete_category($1, $2)', [ids.meenaCat, ids.arunCat])).rejects.toThrow(/foreign key/);
+  });
+  it('cannot hand over or create a restaurant for someone else', async () => {
+    await expect(query(MEENA, 'update businesses set owner_id = $1 where id = $2', [ARUN, ids.meenaBiz])).rejects.toThrow();
+    await expect(query(MEENA, 'update menu_items set business_id = $1 where id = $2', [ids.arunBiz, ids.meenaDish])).rejects.toThrow();
+  });
+  it('gets nothing from the other restaurant’s analytics', async () => {
+    await query(null, `select track_event($1, 'menu_open', 'en')`, [ids.arunBiz]);
+    expect(await query(MEENA, 'select * from analytics_events')).toEqual([]);
+    const { r } = await one(MEENA, 'select get_analytics($1, 7) as r', [ids.arunBiz]);
+    expect(r).toMatchObject({ menu_opens: 0, top_items: [], tables: [] });
+    expect((await one(ARUN, 'select get_analytics($1, 7) as r', [ids.arunBiz])).r).toMatchObject({ menu_opens: 1 });
+  });
+});
+
+describe('accounts', () => {
+  it('get a profile on sign-up, and no privileges from sign-up details', async () => {
+    expect(await one(ARUN, 'select * from profiles')).toMatchObject({ id: ARUN, full_name: 'Arun' });
+    expect(Object.keys(await one(ARUN, 'select * from profiles')).sort()).toEqual(['created_at', 'full_name', 'id', 'updated_at']);
+    await expect(query(ARUN, 'update profiles set id = $1', [MEENA])).rejects.toThrow(/permission denied/);
+  });
+  it('can have one restaurant and a unique address', async () => {
+    await expect(createBusiness(ARUN, 'second-place', 'draft')).rejects.toThrow(/owner_id/);
+    await expect(query(MEENA, `update businesses set slug = 'arun-mess'`)).rejects.toThrow(/slug/);
+    expect((await one(MEENA, `select is_slug_available('arun-mess') a, is_slug_available('meena-cafe') own, is_slug_available('free') f`))).toEqual({ a: false, own: true, f: true });
+  });
+});
+
+describe('data checks', () => {
+  it.each([
+    ['price', -1], ['price', 100001], ['food_type', 'vegan'], ['name_en', '  '], ['calories', -5],
+    ['image_path', 'https://evil.example/x.png'], ['image_path', '../x.webp'],
+  ])('rejects menu item %s = %s', async (column, value) => {
+    await expect(query(ARUN, `update menu_items set ${column} = $1 where id = $2`, [value, ids.dosa])).rejects.toThrow(/check constraint/);
+  });
+  it.each([
+    ['slug', 'Bad Slug'], ['slug', '-x-'], ['whatsapp', '+91 98400'], ['whatsapp', '0984001234'], ['theme', '<style>'], ['status', 'live'],
+    ['opening_hours', '[]'], ['opening_hours', '[[{"open":"25:00","close":"01:00"}],[],[],[],[],[],[]]'],
+  ])('rejects business %s = %s', async (column, value) => {
+    await expect(query(ARUN, `update businesses set ${column} = $1`, [value])).rejects.toThrow(/check constraint/);
+  });
+});
+
+describe('public menu', () => {
+  const menu = async (user: string | null, slug: string) => (await one(user, 'select get_public_menu($1) as m', [slug])).m as { business: object; categories: unknown[]; items: { name_en: string }[] } | null;
+
+  it('shows a published restaurant without private fields or hidden dishes', async () => {
+    const result = await menu(null, 'arun-mess');
+    expect(result?.items.map((item) => item.name_en)).toEqual(['Dosa']);
+    expect(result?.categories).toHaveLength(1);
+    expect(JSON.stringify(result)).not.toContain(ARUN);
+    expect(result?.business).not.toHaveProperty('owner_id');
+  });
+  it('keeps a draft to its owner', async () => {
+    expect(await menu(null, 'meena-cafe')).toBeNull();
+    expect(await menu(ARUN, 'meena-cafe')).toBeNull();
+    expect((await menu(MEENA, 'meena-cafe'))?.items).toHaveLength(1);
+  });
+});
+
+describe('analytics intake', () => {
+  const track = (user: string | null, ...args: unknown[]) => query(user, 'select track_event($1, $2, $3, $4, $5)', [...args, ...Array(5 - args.length).fill(null)]);
+
+  it('records allowed events, with only tables that exist', async () => {
+    const before = (await events(ids.arunBiz)).length;
+    await track(null, ids.arunBiz, 'item_view', 'ta', ids.dosa, 't01');
+    await track(null, ids.arunBiz, 'whatsapp_click', 'en', ids.dosa, 'T77');
+    const added = (await events(ids.arunBiz)).slice(before);
+    expect(added).toMatchObject([
+      { event_type: 'item_view', language: 'ta', item_id: ids.dosa, table_code: 'T01' },
+      { event_type: 'whatsapp_click', language: 'en', item_id: null, table_code: null },
+    ]);
+    expect(Object.keys(added[0] ?? {}).sort()).toEqual(['business_id', 'created_at', 'event_type', 'id', 'item_id', 'language', 'table_code']);
+  });
+  it('drops everything else', async () => {
+    const before = (await events(ids.arunBiz)).length;
+    await track(null, ids.arunBiz, 'purchase', 'en');
+    await track(null, ids.arunBiz, 'menu_open', 'fr');
+    await track(null, ids.arunBiz, null, null);
+    await track(null, ids.arunBiz, 'item_view', 'en');
+    await track(null, ids.arunBiz, 'item_view', 'en', ids.meenaDish);
+    await track(ARUN, ids.arunBiz, 'menu_open', 'en'); // the owner looking at their own menu
+    expect(await events(ids.arunBiz)).toHaveLength(before);
+    await track(null, ids.meenaBiz, 'menu_open', 'en'); // a draft
+    expect(await events(ids.meenaBiz)).toEqual([]);
+  });
+  it('cannot be written or edited directly, even by the owner', async () => {
+    await expect(query(ARUN, `insert into analytics_events (business_id, event_type, language) values ($1, 'menu_open', 'en')`, [ids.arunBiz])).rejects.toThrow(/permission denied/);
+    await expect(query(ARUN, 'delete from analytics_events')).rejects.toThrow(/permission denied/);
+  });
+  it('stops counting past 300 events a minute', async () => {
+    await db.query(`insert into analytics_events (business_id, event_type, language) select $1, 'menu_open', 'en' from generate_series(1, 300)`, [ids.arunBiz]);
+    const before = (await events(ids.arunBiz)).length;
+    await track(null, ids.arunBiz, 'menu_open', 'en');
+    expect(await events(ids.arunBiz)).toHaveLength(before);
+  });
+});
+
+describe('analytics figures', () => {
+  it('count by Indian day, language, dish and table', async () => {
+    await db.query('delete from analytics_events');
+    await db.query(`insert into analytics_events (business_id, event_type, language, item_id, table_code, created_at) values
+      ($1, 'menu_open', 'en', null, 'T01', now()), ($1, 'menu_open', 'ta', null, null, now()),
+      ($1, 'language_select', 'ta', null, null, now()), ($1, 'whatsapp_click', 'en', null, 'T01', now()),
+      ($1, 'item_view', 'en', $2, null, now()),
+      ($1, 'menu_open', 'en', null, null, now() - interval '3 days'), ($1, 'menu_open', 'en', null, null, now() - interval '20 days')`, [ids.arunBiz, ids.dosa]);
+    const summary = async (days: number | null) => (await one(ARUN, 'select get_analytics($1, $2) as r', [ids.arunBiz, days])).r as { menu_opens: number; series: { opens: number }[] };
+    expect(await summary(1)).toMatchObject({
+      menu_opens: 2, item_views: 1, whatsapp_clicks: 1, opened_in: { en: 1, ta: 1 }, switched_to: { en: 0, ta: 1 },
+      top_items: [{ item_id: ids.dosa, name_en: 'Dosa', views: 1 }], tables: [{ code: 'T01', opens: 1, whatsapp_clicks: 1 }],
+    });
+    expect((await summary(1)).series).toHaveLength(24);
+    const week = await summary(7);
+    expect([week.menu_opens, week.series.length, week.series.reduce((sum, day) => sum + day.opens, 0)]).toEqual([3, 7, 3]);
+    expect([(await summary(30)).menu_opens, (await summary(null)).menu_opens]).toEqual([4, 4]);
+    await expect(summary(0)).rejects.toThrow(/between/);
+  });
+});
+
+describe('category deletion', () => {
+  it('moves or deletes the dishes as asked, and is refused without the function', async () => {
+    await expect(query(ARUN, 'delete from menu_categories where id = $1', [ids.arunCat2])).rejects.toThrow(/foreign key/);
+    await query(ARUN, 'select delete_category($1, $2)', [ids.arunCat2, ids.arunCat]);
+    expect(await query(ARUN, 'select id from menu_items where category_id = $1', [ids.arunCat])).toHaveLength(2);
+    await query(MEENA, 'select delete_category($1)', [ids.meenaCat]);
+    expect(await query(MEENA, 'select id from menu_items')).toEqual([]);
+  });
+  it('leaves past activity in place when a dish is deleted', async () => {
+    await query(ARUN, 'delete from menu_items where id = $1', [ids.dosa]);
+    expect((await events(ids.arunBiz)).filter((event) => event.event_type === 'item_view')).toMatchObject([{ item_id: null }]);
+  });
+});
+
+describe('picture storage', () => {
+  const upload = (user: string | null, name: string) => query(user, `insert into storage.objects (bucket_id, name) values ('menu-images', $1) returning id`, [name]);
+  it('lets owners write only inside their own folder, and only images', async () => {
+    await expect(upload(ARUN, `${ids.arunBiz}/logo-1.webp`)).resolves.toHaveLength(1);
+    await expect(upload(MEENA, `${ids.arunBiz}/logo-2.webp`)).rejects.toThrow(/row-level security/);
+    await expect(upload(null, `${ids.arunBiz}/logo-3.webp`)).rejects.toThrow(/row-level security/);
+    await expect(upload(ARUN, `${ids.arunBiz}/page.html`)).rejects.toThrow(/row-level security/);
+    await expect(upload(ARUN, 'logo.webp')).rejects.toThrow(/row-level security/);
+    expect(await query(MEENA, 'select * from storage.objects')).toEqual([]);
+    expect(await query(MEENA, 'delete from storage.objects returning id')).toEqual([]);
+    expect(await query(ARUN, 'delete from storage.objects returning id')).toHaveLength(1);
+  });
+  it('limits size and type at the bucket', async () => {
+    const { rows } = await db.query('select public, file_size_limit, allowed_mime_types from storage.buckets');
+    expect(rows).toEqual([{ public: true, file_size_limit: 3145728, allowed_mime_types: ['image/webp', 'image/jpeg', 'image/png'] }]);
+  });
+});
