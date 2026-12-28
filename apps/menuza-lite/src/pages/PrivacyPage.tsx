@@ -1,1 +1,25 @@
-export default function PrivacyPage() { return <main>PrivacyPage</main>; }
+import { Link } from 'react-router';
+import { Brand } from '../components/Brand';
+import { usePageTitle } from '../hooks/usePageTitle';
+import '../styles/marketing.css';
+
+export default function PrivacyPage() {
+  usePageTitle('Privacy');
+  return (
+    <main className="prose">
+      <Link to="/" aria-label="Menuza home"><Brand /></Link>
+      <h1>Privacy</h1>
+      <h2>When you look at a restaurant’s menu</h2>
+      <p>Menuza counts four things so the restaurant can see how its menu is used: the menu was opened, a dish was opened, the language was changed, and the WhatsApp button was tapped. Each record holds the restaurant, the date and time, the language, the dish if there is one, and the table number if you scanned a table’s code.</p>
+      <p>These records do not include your name, phone number, location, IP address or anything that identifies your phone. We set no advertising or tracking cookies.</p>
+      <p>Your chosen language, your selected dishes and your note stay in your browser tab until you close it. They are not sent to Menuza.</p>
+      <h2>When you order on WhatsApp</h2>
+      <p>The button opens WhatsApp with your order written out. You decide whether to send it. The message goes to the restaurant under WhatsApp’s own privacy policy, and Menuza does not receive a copy.</p>
+      <h2>When you own a restaurant on Menuza</h2>
+      <p>We store your name, your email, your restaurant’s details and your menu. The menu, address, phone and WhatsApp number are public once you publish. Your email is never shown. Passwords are handled by our sign-in provider, Supabase, and are not readable by us.</p>
+      <h2>Technical providers</h2>
+      <p>The web host and Supabase process connection details, such as IP addresses, to deliver pages and protect the service.</p>
+      <p lang="ta"><strong>சுருக்கமாக:</strong> மெனு எத்தனை முறை திறக்கப்பட்டது போன்ற எண்ணிக்கை மட்டுமே பதிவாகும். உங்கள் பெயரோ தொலைபேசி எண்ணோ பதிவாகாது.</p>
+    </main>
+  );
+}

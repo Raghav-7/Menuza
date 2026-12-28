@@ -1,0 +1,31 @@
+.notice { background: var(--warn-wash); color: var(--warn-ink); border-radius: 10px; padding: 12px 16px; }
+.qr-card { margin: 0; background: #fff; text-align: center; }
+.qr-card svg { width: 100%; height: auto; }
+.qr-card figcaption { display: grid; line-height: 1.35; padding: 0 8px 8px; }
+.qr-card strong { font-size: 1.125rem; }
+.qr-studio { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: 32px; align-items: center; }
+.qr-preview { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; width: 100%; max-width: 300px; justify-self: center; }
+.qr-url { overflow-wrap: anywhere; font-weight: 550; }
+.table-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.table-list li { display: flex; border: 1px solid var(--line-strong); border-radius: 10px; }
+.table-list .is-selected { border-color: var(--brand-strong); background: var(--brand-wash); }
+.table-open { flex: 1; min-width: 0; min-height: 44px; padding: 0 0 0 14px; border: 0; background: none; font-weight: 650; text-align: left; }
+.inline-form { display: flex; gap: 10px; align-items: start; }
+.inline-form .field { flex: 1; }
+.inline-form .btn { margin-top: 28px; flex: none; }
+.print-sheet { display: none; }
+@media (max-width: 640px) { .qr-studio { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body { background: #fff; }
+  body[data-print] .owner-content { display: block; max-width: none; padding: 0; }
+  body[data-print] .owner-content > * { display: none; }
+  body[data-print='one'] .owner-content > .qr-studio { display: block; border: 0; padding: 0; }
+  body[data-print='one'] .qr-controls { display: none; }
+  body[data-print='one'] .qr-preview { width: 110mm; max-width: none; margin: 20mm auto 0; border: 0; }
+  body[data-print='sheet'] .owner-content > .print-sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; }
+  /* Dashed cutting lines. Three across, three down. */
+  body[data-print='sheet'] .print-sheet .qr-card { border: 0.3mm dashed #888; padding: 2mm; break-inside: avoid; }
+  body[data-print='sheet'] .print-sheet svg { width: 52mm; margin: 0 auto; }
+}
