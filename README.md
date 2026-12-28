@@ -49,6 +49,8 @@ The database tests run real PostgreSQL inside Node, so Docker is not needed. The
 | [Architecture](docs/ARCHITECTURE.md) | Structure, decisions, database plan |
 | [Supabase setup](docs/SUPABASE_SETUP.md) | Project, migrations, authentication, storage, variables |
 | [Deployment](docs/DEPLOYMENT.md) | Netlify, Cloudflare Pages, Vercel |
+| [Pilot launch](docs/PILOT_LAUNCH.md) | Accounts, going live, first 3 to 5 restaurants |
+| [Pilot terms](docs/PILOT_TERMS.md) | Draft agreement for a lawyer to check |
 | [Security](docs/SECURITY.md) | Access rules and what is tested |
 | [Limitations and roadmap](docs/ROADMAP.md) | What to expect, what comes next |
 | [Implementation status](docs/IMPLEMENTATION_STATUS.md) | Audit, progress, test results |

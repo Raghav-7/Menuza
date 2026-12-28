@@ -29,7 +29,7 @@ In **Authentication**:
 1. **URL configuration**: set *Site URL* to your public address, for example `https://menu.example.com`. Under *Redirect URLs* add `https://menu.example.com/**`, and `http://localhost:5173/**` for development.
 2. **Sign in / providers**: keep *Email* on. Keep *Confirm email* on for real use. Turning it off lets owners in without checking the address.
 3. **Passwords**: set the minimum length to 8 to match the form. Turn on leaked-password protection if your plan has it.
-4. **Emails**: the built-in sender is for testing and allows only a few emails an hour. Add your own SMTP provider before inviting restaurants, or sign-up and password-reset emails will stop arriving.
+4. **Emails**: the built-in sender delivers only to members of your Supabase team, a few an hour. Add your own SMTP provider before inviting restaurants, or their sign-up and password-reset emails will not arrive. Turn off link tracking in that service.
 
 ## 4. Connect the app
 

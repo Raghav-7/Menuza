@@ -19,7 +19,7 @@ Import the repository with the settings above. `public/_redirects` sends unknown
 
 ## Vercel
 
-Import the repository with the same settings. `vercel.json` does both jobs.
+Import the repository with the same settings. `vercel.json` does both jobs. The free Hobby plan is for non-commercial use, so a paid service needs Pro.
 
 ## Another server
 
@@ -34,6 +34,14 @@ The security header allows `*.supabase.co`. Add your domain to `connect-src` and
 A printed code holds the web address. Decide the final domain first, set it in Supabase and `VITE_PUBLIC_APP_URL`, and scan a test code with a phone on mobile data. Changing the domain or a restaurant's web address later breaks printed codes, unless the old domain keeps redirecting.
 
 ## After publishing
+
+Run the read-only check from `apps/menuza-lite`:
+
+```bash
+node --env-file=.env.local scripts/check-live.mjs https://YOUR_DOMAIN
+```
+
+Then, by hand:
 
 - [ ] `https://YOUR_DOMAIN/m/SLUG` opens directly, not only through links
 - [ ] The dashboard asks for sign-in in a private window
