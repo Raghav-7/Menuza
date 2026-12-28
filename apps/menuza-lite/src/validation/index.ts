@@ -84,6 +84,13 @@ export function hoursError(hours: OpeningHours): string | null {
       if (!time.test(open) || !time.test(close)) return 'Fill in both the opening and closing time.';
       if (open === close) return 'Opening and closing time cannot be the same.';
     }
+    // "HH:MM" sorts as text. Only the last range of a day may run past midnight.
+    const sorted = [...day].sort((a, b) => a.open.localeCompare(b.open));
+    const overlaps = sorted.some((range, index) => {
+      const next = sorted[index + 1];
+      return next !== undefined && (range.close < range.open || range.close > next.open);
+    });
+    if (overlaps) return 'These opening times overlap. Change one of them.';
   }
   return null;
 }

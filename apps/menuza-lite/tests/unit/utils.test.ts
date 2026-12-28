@@ -10,7 +10,7 @@ import { formatWhatsApp, normalizeWhatsApp } from '../../src/utils/phone';
 import { nextTableCodes, qrPath, qrSvgFile } from '../../src/utils/qr';
 import { slugError, slugify } from '../../src/utils/slug';
 import { buildOrderMessage, orderSubtotal, whatsAppUrl } from '../../src/utils/whatsapp';
-import { parseOptionalAmount, parsePrice, validateBusiness, validateItem, type ItemDraft } from '../../src/validation';
+import { hoursError, parseOptionalAmount, parsePrice, validateBusiness, validateItem, type ItemDraft } from '../../src/validation';
 
 /** Draws the path the way a printer would, then reads it with an independent decoder. */
 function scan(url: string): string | undefined {
@@ -124,6 +124,16 @@ describe('web addresses', () => {
 });
 
 describe('opening hours', () => {
+  const range = (open: string, close: string) => ({ open, close });
+  it.each([
+    ['split hours', [range('18:00', '22:30'), range('07:00', '11:00')], false],
+    ['hours that touch', [range('07:00', '11:00'), range('11:00', '15:00')], false],
+    ['a last range past midnight', [range('12:00', '15:00'), range('18:00', '01:00')], false],
+    ['overlapping hours', [range('07:00', '12:00'), range('11:00', '15:00')], true],
+    ['a range after one that runs past midnight', [range('18:00', '01:00'), range('20:00', '22:00')], true],
+  ])('checks %s', (_name, day, refused) => {
+    expect(hoursError([day]) !== null).toBe(refused);
+  });
   // 2026-12-28 is a Monday. 12:00 in Chennai is 06:30 UTC.
   const at = (utc: string) => new Date(`2026-12-28T${utc}Z`);
   it('uses Indian time and split shifts', () => {
