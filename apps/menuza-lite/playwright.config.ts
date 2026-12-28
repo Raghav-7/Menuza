@@ -1,10 +1,6 @@
 import { defineConfig } from '@playwright/test';
 import { TEST_ANON_KEY } from './tests/support/anonKey';
-
-const DATABASE = 54390;
-const LIVE = 4390;
-const DEMO = 4391;
-const UNSET = 4392;
+import { DATABASE, DEMO, LIVE, UNSET } from './tests/support/ports';
 
 /** Each project tests a production build, made with exactly the settings a host would use. */
 const site = (name: string, port: number, env: Record<string, string>) => ({

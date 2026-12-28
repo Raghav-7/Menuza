@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../../services/api';
 import { useApi } from '../../services/ApiProvider';
 import type { Category, FoodType, MenuItem, MenuItemInput } from '../../types';
+import { changedFields } from '../../utils/changes';
 import { validateItem, type FieldErrors, type ItemDraft } from '../../validation';
 import { Button } from '../Button';
 import { ConfirmDialog, Dialog } from '../Dialog';
@@ -12,6 +13,7 @@ import { useToast } from '../Toast';
 import { newItemDraft, toItemDraft } from './itemDraft';
 import { ItemPreview } from './ItemPreview';
 import { saveWithImages } from './saveWithImages';
+import { LeaveGuard } from './LeaveGuard';
 import { useFocusInvalid } from './useFocusInvalid';
 import { usePictureUrl } from './usePictureUrl';
 
@@ -39,6 +41,7 @@ export function ItemForm({ businessId, item, categories, defaultCategoryId, onSa
   const { formRef, focusInvalid } = useFocusInvalid();
   const [initial] = useState<ItemDraft>(() => (item ? toItemDraft(item) : newItemDraft(defaultCategoryId)));
   const [draft, setDraft] = useState(initial);
+  const [newId] = useState(() => crypto.randomUUID());
   const [picture, setPicture] = useState<ImageChange>(undefined);
   const [errors, setErrors] = useState<FieldErrors<MenuItemInput>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -74,8 +77,11 @@ export function ItemForm({ businessId, item, categories, defaultCategoryId, onSa
     setBusy(true);
     try {
       const saved = await saveWithImages(api, businessId, async (put) => {
-        const input = { ...checked.value, imagePath: await put('item', picture, item?.imagePath ?? null) };
-        return item ? api.menu.updateItem(item.id, input) : api.menu.createItem(businessId, input);
+        const imagePath = await put('item', picture, item?.imagePath ?? null);
+        if (!item) return api.menu.createItem(businessId, { ...checked.value, imagePath: imagePath ?? null }, newId);
+        const { id: _id, businessId: _businessId, position: _position, ...before } = item;
+        const changes = { ...changedFields<MenuItemInput>(before, { ...checked.value, imagePath: item.imagePath }), ...(imagePath !== undefined && { imagePath }) };
+        return Object.keys(changes).length ? api.menu.updateItem(item.id, changes) : item;
       });
       notify(item ? `${saved.nameEn} saved.` : `${saved.nameEn} added to your menu.`);
       onSaved(saved);
@@ -90,7 +96,7 @@ export function ItemForm({ businessId, item, categories, defaultCategoryId, onSa
     <>
       <Dialog title={item ? 'Edit dish' : 'Add a dish'} onClose={close} className="item-dialog">
         <form ref={formRef} className="stack" noValidate onSubmit={(event) => void submit(event)}>
-          <div className="item-form-columns">
+          <div className="item-form-columns" inert={busy}>
             <div className="stack">
               <div className="form-grid">
                 <TextField label="Name in English" value={draft.nameEn} error={errors.nameEn} onChange={(event) => change({ nameEn: event.target.value })} />
@@ -132,6 +138,7 @@ export function ItemForm({ businessId, item, categories, defaultCategoryId, onSa
           </div>
         </form>
       </Dialog>
+      <LeaveGuard when={dirty && !busy} />
       {asking === 'discard' && (
         <ConfirmDialog title="Close without saving?" confirmLabel="Discard changes" onConfirm={async () => onClose()} onClose={() => setAsking(null)}>
           <p>What you typed for this dish has not been saved.</p>

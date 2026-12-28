@@ -19,12 +19,13 @@ const dish = (categoryId: string, patch: Partial<MenuItemInput> = {}): MenuItemI
 });
 
 let emulator: Awaited<ReturnType<typeof startSupabaseEmulator>>;
+let confirming: typeof emulator;
 beforeAll(async () => {
-  emulator = await startSupabaseEmulator();
+  [emulator, confirming] = await Promise.all([startSupabaseEmulator(), startSupabaseEmulator(0, { confirmEmail: true })]);
   // Sign-up builds a return address from the page's own. Set late: the database start-up looks for a window.
   vi.stubGlobal('window', { location: { origin: 'http://localhost' } });
 }, 60_000);
-afterAll(() => emulator.close());
+afterAll(() => Promise.all([emulator.close(), confirming.close()]));
 
 function demoClients(): () => MenuzaApi {
   const shared = new Map<string, string>();
@@ -74,6 +75,12 @@ describe.each([
     const coffee = await arun.menu.createItem(mess.id, dish(drinks.id, { nameEn: 'Coffee', price: 30, calories: 110 }));
     expect(dosa).toMatchObject({ price: 90.5, calories: null, nameTa: 'தோசை' });
     expect(await arun.menu.updateItem(dosa.id, { price: 95, available: false })).toMatchObject({ price: 95, available: false, nameEn: 'Dosa' });
+    // Trying again after a lost answer must not add it twice.
+    const id = crypto.randomUUID();
+    await arun.menu.createItem(mess.id, dish(drinks.id, { nameEn: 'Tea' }), id);
+    expect(await arun.menu.createItem(mess.id, dish(drinks.id, { nameEn: 'Tea', price: 20 }), id)).toMatchObject({ id, price: 20 });
+    expect(await arun.menu.listItems(mess.id)).toHaveLength(3);
+    await arun.menu.deleteItem(id);
     expect(await arun.menu.updateCategory(drinks.id, { nameEn: 'Beverages' })).toMatchObject({ nameEn: 'Beverages', enabled: true });
     await arun.menu.reorderCategories([drinks.id, tiffin.id]);
     await arun.menu.reorderItems([coffee.id, dosa.id]);
@@ -120,10 +127,11 @@ describe.each([
     expect(await meena.analytics.summary(cafe.id, 30)).toMatchObject({ menuOpens: 0, topItems: [], tables: [] });
 
     // Deleting
-    await arun.menu.deleteCategory(tiffin.id, drinks.id);
+    await arun.menu.deleteCategory(tiffin.id, { moveTo: drinks.id });
     expect((await arun.menu.listItems(mess.id)).every((row) => row.categoryId === drinks.id)).toBe(true);
     await arun.menu.deleteItem(coffee.id);
-    await arun.menu.deleteCategory(drinks.id, null);
+    await expect(arun.menu.deleteCategory(drinks.id, { deleteCount: 0 })).rejects.toMatchObject({ code: 'conflict', message: expect.stringMatching(/just changed/) });
+    await arun.menu.deleteCategory(drinks.id, { deleteCount: 1 });
     expect([await arun.menu.listItems(mess.id), await arun.menu.listCategories(mess.id)]).toEqual([[], []]);
     const [table] = await arun.tables.list(mess.id);
     await arun.tables.remove(table?.id ?? '');
@@ -134,6 +142,13 @@ describe.each([
     expect([await arun.auth.getUser(), await arun.publicMenu.get('meena-test')]).toEqual([null, null]);
     await expect(arun.menu.createCategory(mess.id, { nameEn: 'X', nameTa: '', enabled: true })).rejects.toThrow();
   });
+});
+
+it('answers a known and a new address alike when email confirmation is on', async () => {
+  const { auth } = createSupabaseApi(confirming.url, TEST_ANON_KEY);
+  const input = { email: 'a@example.com', password: 'long-enough', fullName: 'Arun' };
+  expect([await auth.signUp(input), await auth.signUp(input)]).toEqual([{ needsEmailConfirmation: true }, { needsEmailConfirmation: true }]);
+  await expect(auth.resendConfirmation(input.email)).resolves.toBeUndefined();
 });
 
 it('explains when the database cannot be reached, and never fails a customer over a counter', async () => {

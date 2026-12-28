@@ -113,6 +113,9 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
         setSession(user);
         return { needsEmailConfirmation: false };
       },
+      async resendConfirmation() {
+        throw new ApiError('validation', 'The demo does not send email.');
+      },
       async signIn({ email }) {
         const user = read().accounts.find((account) => account.email === email.toLowerCase());
         if (!user) throw new ApiError('auth', 'There is no demo account with this email. Use the demo button, or sign up.');
@@ -164,14 +167,20 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
           return category;
         }),
       updateCategory: async (id, patch) => write((db) => Object.assign(findMine(db, db.categories, id), patch)),
-      deleteCategory: async (id, moveTo) =>
+      deleteCategory: async (id, dishes) =>
         write((db) => {
           findMine(db, db.categories, id);
+          const moveTo = 'moveTo' in dishes ? dishes.moveTo : null;
           if (moveTo === id) throw new ApiError('validation', 'Choose a different category for the dishes.');
           if (moveTo) {
             findMine(db, db.categories, moveTo);
             for (const item of db.items) if (item.categoryId === id) item.categoryId = moveTo;
-          } else db.items = db.items.filter((item) => item.categoryId !== id);
+          } else {
+            if ('deleteCount' in dishes && db.items.filter((item) => item.categoryId === id).length !== dishes.deleteCount) {
+              throw new ApiError('conflict', 'The dishes in this category have just changed. Check the number and confirm again.');
+            }
+            db.items = db.items.filter((item) => item.categoryId !== id);
+          }
           db.categories = db.categories.filter((category) => category.id !== id);
         }),
       reorderCategories: async (ids) => write((db) => reorder(db.categories, mine(db)?.id, ids)),
@@ -180,11 +189,12 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
         requireMine(db, businessId);
         return db.items.filter((row) => row.businessId === businessId).sort(byPosition);
       },
-      createItem: async (businessId, input) =>
+      createItem: async (businessId, input, id = crypto.randomUUID()) =>
         write((db) => {
           requireMine(db, businessId);
           findMine(db, db.categories, input.categoryId);
-          const item = { ...input, id: crypto.randomUUID(), businessId, position: nextPosition(db.items, businessId) };
+          if (db.items.some((item) => item.id === id)) return Object.assign(findMine(db, db.items, id), input);
+          const item = { ...input, id, businessId, position: nextPosition(db.items, businessId) };
           db.items.push(item);
           return item;
         }),

@@ -1,11 +1,13 @@
 import { Link } from 'react-router';
 import { Brand } from '../components/Brand';
+import { DemoBanner } from '../components/DemoBanner';
 import { usePageTitle } from '../hooks/usePageTitle';
 import '../styles/marketing.css';
 
 export default function PrivacyPage() {
   usePageTitle('Privacy');
   return (
+    <><DemoBanner />
     <main className="prose">
       <Link to="/" aria-label="Menuza home"><Brand /></Link>
       <h1>Privacy</h1>
@@ -20,6 +22,6 @@ export default function PrivacyPage() {
       <h2>Technical providers</h2>
       <p>The web host and Supabase process connection details, such as IP addresses, to deliver pages and protect the service.</p>
       <p lang="ta"><strong>சுருக்கமாக:</strong> மெனு எத்தனை முறை திறக்கப்பட்டது போன்ற எண்ணிக்கை மட்டுமே பதிவாகும். உங்கள் பெயரோ தொலைபேசி எண்ணோ பதிவாகாது.</p>
-    </main>
+    </main></>
   );
 }

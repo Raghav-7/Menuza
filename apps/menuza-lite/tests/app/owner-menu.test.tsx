@@ -86,6 +86,23 @@ describe('categories', () => {
     await screen.findByText('Parotta deleted.');
     expect(await api.menu.listItems(MARINA)).toHaveLength(before - 2);
   });
+
+  it('asks again when a dish was added in another window', async () => {
+    const { user } = renderApp('/dashboard/categories', api);
+    await user.click(await screen.findByRole('button', { name: 'Edit Parotta' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('radio', { name: 'Delete 2 dishes too' }));
+    const kothu = await dish('Kothu Parotta');
+    if (!kothu) throw new Error('demo data changed');
+    const { id: _id, businessId: _business, position: _position, ...input } = kothu;
+    await api.menu.createItem(MARINA, { ...input, nameEn: 'Egg Parotta' });
+    await user.click(screen.getByRole('button', { name: 'Delete category and 2 dishes' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('have just changed');
+    expect(await dish('Egg Parotta')).toBeDefined();
+    await user.click(await screen.findByRole('button', { name: 'Delete category and 3 dishes' }));
+    await screen.findByText('Parotta deleted.');
+    expect(await dish('Egg Parotta')).toBeUndefined();
+  });
 });
 
 describe('dishes', () => {
@@ -111,6 +128,40 @@ describe('dishes', () => {
     await user.selectOptions(screen.getByLabelText('Show'), 'No Tamil name');
     expect(screen.getByText('Onion Uttapam')).toBeVisible();
     expect(screen.queryByText('Masala Dosa')).not.toBeInTheDocument();
+  });
+
+  it('keeps a price and a sold-out mark changed while the form was open', async () => {
+    const { user } = renderApp('/dashboard/menu', api);
+    await user.click(await screen.findByRole('button', { name: 'Edit Masala Dosa' }));
+    const { id } = (await dish('Masala Dosa')) ?? { id: '' };
+    await api.menu.updateItem(id, { price: 140, available: false });
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Name in English'), ' Special');
+    await user.click(within(dialog).getByRole('button', { name: /^Save/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await dish('Masala Dosa Special')).toMatchObject({ price: 140, available: false });
+  });
+
+  it('does not add a dish twice, or lose its picture, when the answer to a save is lost', async () => {
+    const realCreate = api.menu.createItem;
+    api.images.upload = async () => 'demo-marina/new.webp';
+    const removePicture = vi.spyOn(api.images, 'remove');
+    api.menu.createItem = async (...input) => {
+      await realCreate(...input);
+      throw networkError();
+    };
+    const { user } = renderApp('/dashboard/menu?add=1', api);
+    const dialog = await screen.findByRole('dialog', { name: 'Add a dish' });
+    await user.type(within(dialog).getByLabelText('Name in English'), 'Adai');
+    await user.type(within(dialog).getByLabelText('Price'), '80');
+    await user.upload(within(dialog).getByLabelText(/picture|photo/i), new File(['x'], 'a.png', { type: 'image/png' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add dish' }));
+    expect(await within(dialog).findByText('Could not reach Menuza.')).toBeVisible();
+    expect(removePicture).not.toHaveBeenCalled();
+    api.menu.createItem = realCreate;
+    await user.click(within(dialog).getByRole('button', { name: 'Add dish' }));
+    await screen.findByText('Adai added to your menu.');
+    expect((await api.menu.listItems(MARINA)).filter((item) => item.nameEn === 'Adai')).toHaveLength(1);
   });
 
   it('previews English where Tamil is missing', async () => {

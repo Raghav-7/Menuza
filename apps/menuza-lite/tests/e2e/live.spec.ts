@@ -306,3 +306,32 @@ test('a taken web address is refused, and changing a used one warns about printe
   await warning.getByRole('button', { name: 'Cancel' }).click();
   expect((await mine.api.business.getMine())?.slug).toBe(mine.business.slug);
 });
+
+test('unsaved settings survive the Back button', async ({ page }) => {
+  const { email } = await seedOwner();
+  await signIn(page, email);
+  await page.getByRole('link', { name: 'Settings' }).first().click();
+  await page.getByLabel('Address', { exact: true }).fill('5 New Street, Chennai');
+  await page.goBack();
+  const question = page.getByRole('dialog', { name: 'Leave without saving?' });
+  await question.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL(/settings$/);
+  await expect(page.getByLabel('Address', { exact: true })).toHaveValue('5 New Street, Chennai');
+  await page.goBack();
+  await question.getByRole('button', { name: 'Leave page' }).click();
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+});
+
+test('a customer whose connection drops while the app loads gets a way to try again', async ({ page }) => {
+  const { business } = await seedOwner();
+  const loaded: string[] = [];
+  page.on('request', (request) => loaded.push(request.url()));
+  await page.route('**/assets/supabaseApi-*.js', (route) => route.abort());
+  await page.goto(`/m/${business.slug}`);
+  await expect(page.getByRole('heading', { name: 'This page did not load' })).toBeVisible();
+  await page.unroute('**/assets/supabaseApi-*.js');
+  await page.getByRole('button', { name: /Try again/ }).click();
+  await expect(page.getByRole('heading', { name: 'Test Mess' })).toBeVisible();
+  // The demo is a separate file that a live site never asks for.
+  expect(loaded.filter((url) => /demoApi/.test(url))).toEqual([]);
+});

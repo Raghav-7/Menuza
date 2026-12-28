@@ -116,12 +116,56 @@ describe('settings', () => {
     expect(screen.queryByText('You have unsaved changes.')).not.toBeInTheDocument();
   });
 
-  it('removes a replaced logo only after saving, and the new one when saving fails', async () => {
+  it('saves only what was edited, so another window’s changes survive', async () => {
+    await api.business.update('demo-marina', { logoPath: 'demo-marina/old.webp' });
+    const { user } = renderApp('/dashboard/settings', api);
+    await screen.findByLabelText('Address');
+    await api.business.update('demo-marina', { logoPath: null, phone: '044 11112222' });
+    const update = vi.spyOn(api.business, 'update');
+    fill('Address', '5 New Street, Chennai');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    await screen.findByText('Settings saved.');
+    expect(update.mock.calls).toEqual([['demo-marina', { address: '5 New Street, Chennai' }]]);
+    expect(await api.business.getMine()).toMatchObject({ logoPath: null, phone: '044 11112222' });
+  });
+
+  it('keeps what is typed while saving', async () => {
+    const realUpdate = api.business.update;
+    let finish = () => {};
+    api.business.update = async (id, patch) => {
+      await new Promise<void>((resolve) => { finish = resolve; });
+      return realUpdate(id, patch);
+    };
+    const { user } = renderApp('/dashboard/settings', api);
+    await screen.findByLabelText('Address');
+    fill('Address', 'First');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    fill('Address', 'Second');
+    finish();
+    await screen.findByText('Settings saved.');
+    expect(screen.getByLabelText('Address')).toHaveValue('Second');
+    expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
+  });
+
+  it('asks before leaving with unsaved changes', async () => {
+    const { user, router } = renderApp('/dashboard/settings', api);
+    await screen.findByLabelText('Address');
+    fill('Address', '5 New Street, Chennai');
+    void router.navigate('/dashboard/menu');
+    const question = await screen.findByRole('dialog', { name: 'Leave without saving?' });
+    await user.click(within(question).getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByLabelText('Address')).toHaveValue('5 New Street, Chennai');
+    void router.navigate('/dashboard/menu');
+    await user.click(await screen.findByRole('button', { name: 'Leave page' }));
+    expect(await screen.findByRole('heading', { name: 'Menu', level: 1 })).toBeVisible();
+  });
+
+  it('removes a replaced logo only after saving, and the new one when saving is refused', async () => {
     await api.business.update('demo-marina', { logoPath: 'demo-marina/old.webp' });
     api.images.upload = async () => 'demo-marina/new.webp';
     const remove = vi.spyOn(api.images, 'remove');
     const realUpdate = api.business.update;
-    api.business.update = () => Promise.reject(new ApiError('network', 'Could not reach Menuza.'));
+    api.business.update = () => Promise.reject(new ApiError('forbidden', 'Could not reach Menuza.'));
     const { user } = renderApp('/dashboard/settings', api);
     await user.upload(await screen.findByLabelText(/^Logo/), new File(['x'], 'logo.png', { type: 'image/png' }));
     await user.click(screen.getByRole('button', { name: 'Save settings' }));
@@ -148,7 +192,10 @@ describe('settings', () => {
 
   it('warns before publishing a menu without dishes', async () => {
     await api.business.update('demo-marina', { status: 'draft' });
-    for (const category of await api.menu.listCategories('demo-marina')) await api.menu.deleteCategory(category.id, null);
+    for (const category of await api.menu.listCategories('demo-marina')) {
+      const deleteCount = (await api.menu.listItems('demo-marina')).filter((item) => item.categoryId === category.id).length;
+      await api.menu.deleteCategory(category.id, { deleteCount });
+    }
     const { user } = renderApp('/dashboard/settings', api);
     await user.click(await screen.findByRole('button', { name: 'Publish menu' }));
     expect(await screen.findByRole('dialog', { name: 'Publish an empty menu?' })).toBeVisible();

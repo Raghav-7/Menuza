@@ -1,11 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router';
+import { createBrowserRouter, RouterProvider } from 'react-router';
 import '@fontsource-variable/anek-tamil/wght.css';
 import './styles/base.css';
 import { App } from './App';
 import { readConfig, type AppConfig } from './config';
 import { ConfigErrorPage } from './pages/ConfigErrorPage';
+import { StartErrorPage } from './pages/StartErrorPage';
 import type { MenuzaApi } from './services/api';
 
 /** Only the service that is needed is downloaded, so demo data never ships to a real customer's phone. */
@@ -21,6 +22,12 @@ const config = readConfig(import.meta.env);
 
 if (config.mode === 'misconfigured') root.render(<ConfigErrorPage problems={config.problems} />);
 else {
-  const api = await loadApi(config);
-  root.render(<StrictMode><BrowserRouter><App api={api} /></BrowserRouter></StrictMode>);
+  try {
+    const api = await loadApi(config);
+    const router = createBrowserRouter([{ path: '*', element: <App api={api} /> }]);
+    root.render(<StrictMode><RouterProvider router={router} /></StrictMode>);
+  } catch (error) {
+    console.error(error);
+    root.render(<StartErrorPage />);
+  }
 }

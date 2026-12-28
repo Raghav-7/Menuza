@@ -58,7 +58,7 @@ export type Database = {
       };
       get_analytics: { Args: { p_business_id: string; p_days?: number }; Returns: AnalyticsJson };
       is_slug_available: { Args: { p_slug: string }; Returns: boolean };
-      delete_category: { Args: { p_category_id: string; p_move_to?: string }; Returns: undefined };
+      delete_category: { Args: { p_category_id: string; p_move_to?: string; p_dish_count?: number }; Returns: undefined };
       reorder_categories: { Args: { p_ids: string[] }; Returns: undefined };
       reorder_items: { Args: { p_ids: string[] }; Returns: undefined };
     };

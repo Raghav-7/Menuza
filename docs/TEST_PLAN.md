@@ -41,7 +41,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-20 | AC-4 | Owner B calls the API directly with owner A's ids | Nothing returned, nothing changed | | Not run |
 | TC-21 | AC-4 | Visitor opens every dashboard address | Sign-in page | | Not run |
 | TC-22 | AC-5 | Type check, build, full test run | All pass | | Not run |
-| TC-23 | AC-5 | Search the repository and the live build for secrets, demo data and fixed figures | None | | Not run |
+| TC-23 | AC-5 | Search the repository and the live build for secrets and fixed figures; watch what a live site downloads | None, and the demo file is never loaded | | Not run |
 | TC-24 | AC-6 | Production build with no settings | Clear explanation, no demo | | Not run |
 | TC-25 | AC-6 | Demo build | Labelled on every page | | Not run |
 | TC-26 | AC-7 | Every page at 360 and 1280 px | No sideways scroll, nothing cut off or covered | | Not run |

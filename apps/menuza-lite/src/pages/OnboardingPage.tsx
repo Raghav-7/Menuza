@@ -51,7 +51,7 @@ export default function OnboardingPage() {
     if (images.logo || images.cover) {
       try {
         await saveWithImages(api, id, async (put) =>
-          api.business.update(id, { logoPath: await put('logo', images.logo, null), coverPath: await put('cover', images.cover, null) }));
+          api.business.update(id, { logoPath: (await put('logo', images.logo, null)) ?? null, coverPath: (await put('cover', images.cover, null)) ?? null }));
       } catch {
         picturesSaved = false;
       }

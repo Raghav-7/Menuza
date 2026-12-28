@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet } from 'react-router';
 import { ErrorState, PageLoader } from '../components/States';
 import { errorMessage } from '../services/api';
@@ -16,10 +16,15 @@ export function RequireBusiness() {
   const [business, setBusiness] = useState<Business | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
 
+  const latest = useRef(0);
+
   const load = useCallback(() => {
+    // An answer for an account that has since signed out must not be shown to the next one.
+    const run = ++latest.current;
+    const ifLatest = (apply: () => void) => { if (run === latest.current) apply(); };
     setError(null);
     setBusiness(undefined);
-    api.business.getMine().then(setBusiness, (cause: unknown) => setError(errorMessage(cause)));
+    api.business.getMine().then((found) => ifLatest(() => setBusiness(found)), (cause: unknown) => ifLatest(() => setError(errorMessage(cause))));
   }, [api]);
   useEffect(load, [load, user?.id]);
 

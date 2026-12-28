@@ -8,7 +8,7 @@ test('the demo is labelled on every page, for owners and customers', async ({ pa
   await page.goto('/login');
   await page.getByRole('button', { name: 'Open the demo dashboard' }).click();
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
-  for (const path of ['/dashboard', '/dashboard/menu', '/dashboard/categories', '/dashboard/qr', '/dashboard/analytics', '/dashboard/settings', `/m/${DEMO_SLUG}`]) {
+  for (const path of ['/dashboard', '/dashboard/menu', '/dashboard/categories', '/dashboard/qr', '/dashboard/analytics', '/dashboard/settings', '/privacy', '/nothing-here', '/m/not-a-restaurant', `/m/${DEMO_SLUG}`]) {
     await page.goto(path);
     await expect(page.getByText(banner).first(), path).toBeVisible();
   }

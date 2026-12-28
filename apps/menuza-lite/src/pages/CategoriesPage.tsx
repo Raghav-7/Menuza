@@ -12,7 +12,7 @@ import { EmptyState, ErrorState, ListLoader } from '../components/States';
 import { useToast } from '../components/Toast';
 import { useLoad } from '../hooks/useLoad';
 import { usePageTitle } from '../hooks/usePageTitle';
-import { errorMessage } from '../services/api';
+import { ApiError, errorMessage } from '../services/api';
 import { useApi } from '../services/ApiProvider';
 import '../styles/owner-pages.css';
 import type { Category, MenuItem } from '../types';
@@ -85,7 +85,13 @@ export default function CategoriesPage() {
   };
 
   const remove = async (category: Category, moveTo: string | null) => {
-    await api.menu.deleteCategory(category.id, moveTo);
+    try {
+      await api.menu.deleteCategory(category.id, moveTo ? { moveTo } : { deleteCount: countDishes(category.id) });
+    } catch (cause) {
+      // Changed in another window: show the real number before the owner confirms again.
+      if (cause instanceof ApiError && cause.code === 'conflict') reload();
+      throw cause;
+    }
     const inside = (item: MenuItem) => item.categoryId === category.id;
     if (!moveTo) for (const item of data?.items ?? []) if (inside(item) && item.imagePath) void api.images.remove(item.imagePath);
     setData((old) => old && {

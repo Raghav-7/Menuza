@@ -21,16 +21,6 @@ grant select, insert, delete on public.restaurant_tables to authenticated;
 -- Events are written only by track_event(); owners cannot edit their own numbers.
 grant select on public.analytics_events to authenticated;
 
--- Used by the policies below. Invoker rights: it can only see what the caller's own
--- businesses policy allows.
-create function public.owns_business(p_business_id uuid) returns boolean
-language sql stable set search_path = '' as $$
-  select exists (
-    select 1 from public.businesses b
-    where b.id = p_business_id and b.owner_id = (select auth.uid())
-  );
-$$;
-
 create policy "read own profile" on public.profiles for select to authenticated
   using (id = (select auth.uid()));
 create policy "update own profile" on public.profiles for update to authenticated
@@ -43,11 +33,16 @@ create policy "create own business" on public.businesses for insert to authentic
 create policy "update own business" on public.businesses for update to authenticated
   using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
 
+-- "in (select ...)" is worked out once per query. A function called here would run for every row,
+-- which made analytics twenty times slower at 100,000 events.
 create policy "manage own categories" on public.menu_categories for all to authenticated
-  using (public.owns_business(business_id)) with check (public.owns_business(business_id));
+  using (business_id in (select b.id from public.businesses b where b.owner_id = (select auth.uid())))
+  with check (business_id in (select b.id from public.businesses b where b.owner_id = (select auth.uid())));
 create policy "manage own items" on public.menu_items for all to authenticated
-  using (public.owns_business(business_id)) with check (public.owns_business(business_id));
+  using (business_id in (select b.id from public.businesses b where b.owner_id = (select auth.uid())))
+  with check (business_id in (select b.id from public.businesses b where b.owner_id = (select auth.uid())));
 create policy "manage own tables" on public.restaurant_tables for all to authenticated
-  using (public.owns_business(business_id)) with check (public.owns_business(business_id));
+  using (business_id in (select b.id from public.businesses b where b.owner_id = (select auth.uid())))
+  with check (business_id in (select b.id from public.businesses b where b.owner_id = (select auth.uid())));
 create policy "read own analytics" on public.analytics_events for select to authenticated
-  using (public.owns_business(business_id));
+  using (business_id in (select b.id from public.businesses b where b.owner_id = (select auth.uid())));

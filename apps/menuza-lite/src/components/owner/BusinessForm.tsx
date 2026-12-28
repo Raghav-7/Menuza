@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { ApiError, errorMessage } from '../../services/api';
 import { useApi } from '../../services/ApiProvider';
 import type { Language } from '../../types';
@@ -8,7 +8,9 @@ import { validateBusiness, type BusinessDraft, type FieldErrors } from '../../va
 import { Button } from '../Button';
 import { TextArea, TextField } from '../Field';
 import { ImagePicker, type ImageChange } from '../ImagePicker';
+import { changedFields } from '../../utils/changes';
 import { HoursEditor } from './HoursEditor';
+import { LeaveGuard } from './LeaveGuard';
 import { SlugField } from './SlugField';
 import { ThemePicker } from './ThemePicker';
 import { useFocusInvalid } from './useFocusInvalid';
@@ -24,8 +26,8 @@ interface Props {
   /** A new restaurant gets its web address suggested from its name. */
   isNew?: boolean;
   submitLabel: string;
-  /** Resolves to false when the owner decided not to save after all. Errors are shown in the form. */
-  onSubmit: (draft: BusinessDraft, images: BusinessImages) => Promise<boolean>;
+  /** `changes` holds only what the owner edited. Resolves to false when they decided not to save after all. Errors are shown in the form. */
+  onSubmit: (draft: BusinessDraft, images: BusinessImages, changes: Partial<BusinessDraft>) => Promise<boolean>;
 }
 
 export function BusinessForm({ initial, logoPath = null, coverPath = null, isNew = false, submitLabel, onSubmit }: Props) {
@@ -41,12 +43,6 @@ export function BusinessForm({ initial, logoPath = null, coverPath = null, isNew
   const slugStatus = useSlugCheck(draft.slug);
 
   const dirty = images.logo !== undefined || images.cover !== undefined || JSON.stringify(draft) !== JSON.stringify(saved);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
 
   const change = (patch: Partial<BusinessDraft>) => {
     setDraft((old) => ({ ...old, ...patch }));
@@ -71,11 +67,13 @@ export function BusinessForm({ initial, logoPath = null, coverPath = null, isNew
     setErrors({});
     setBusy(true);
     try {
-      if (await onSubmit(checked.value, images)) {
+      const before = { ...saved, whatsapp: normalizeWhatsApp(saved.whatsapp) ?? saved.whatsapp };
+      if (await onSubmit(checked.value, images, changedFields(before, checked.value))) {
         const now = { ...checked.value, whatsapp: formatWhatsApp(checked.value.whatsapp) };
         setSaved(now);
-        setDraft(now);
-        setImages(NO_IMAGE_CHANGES);
+        // Anything typed while saving stays, as an unsaved change.
+        setDraft((current) => (current === draft ? now : current));
+        setImages((current) => (current === images ? NO_IMAGE_CHANGES : current));
       }
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === 'conflict') showErrors({ slug: cause.message });
@@ -134,6 +132,7 @@ export function BusinessForm({ initial, logoPath = null, coverPath = null, isNew
         {formError && <p className="form-error" role="alert">{formError}</p>}
         <Button type="submit" variant="primary" busy={busy}>{submitLabel}</Button>
       </div>
+      <LeaveGuard when={dirty && !busy} />
     </form>
   );
 }

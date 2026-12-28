@@ -87,7 +87,7 @@ async function rest(tx: Transaction, request: Request, url: URL): Promise<Reply>
   return { status: 200, body: rows };
 }
 
-async function auth(db: PGlite, request: Request, url: URL, userId: string | null): Promise<Reply> {
+async function auth(db: PGlite, request: Request, url: URL, userId: string | null, confirmEmail: boolean): Promise<Reply> {
   type UserRow = { id: string; email: string; raw_user_meta_data: object };
   const json = (user: UserRow) => ({ id: user.id, aud: 'authenticated', role: 'authenticated', email: user.email, user_metadata: user.raw_user_meta_data, app_metadata: {}, created_at: '2026-01-01T00:00:00Z' });
   const session = (user: UserRow) => {
@@ -100,10 +100,14 @@ async function auth(db: PGlite, request: Request, url: URL, userId: string | nul
 
   switch (`${request.method} ${url.pathname.replace('/auth/v1', '')}`) {
     case 'POST /signup': {
+      // With confirmation on, Supabase gives a known address the same answer as a new one.
+      if (confirmEmail && (await find('email', body.email ?? ''))) return { status: 200, body: { id: randomUUID(), email: body.email, user_metadata: {}, identities: [] } };
       if (await find('email', body.email ?? '')) throw new HttpError(422, { code: 422, error_code: 'user_already_exists', msg: 'User already registered' });
       const { rows } = await db.query<UserRow>('insert into auth.users (email, encrypted_password, raw_user_meta_data) values ($1, $2, $3) returning *', [body.email, hash(body.password ?? ''), JSON.stringify(body.data ?? {})]);
-      return { status: 200, body: rows[0] && session(rows[0]) };
+      return { status: 200, body: rows[0] && (confirmEmail ? json(rows[0]) : session(rows[0])) };
     }
+    case 'POST /resend':
+      return { status: 200, body: {} };
     case 'POST /token': {
       const user = url.searchParams.get('grant_type') === 'password' ? await find('email', body.email ?? '') : await find('id', body.refresh_token ?? '');
       if (!user || (body.password !== undefined && user.encrypted_password !== hash(body.password))) throw new HttpError(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
@@ -151,7 +155,7 @@ async function toRequest(incoming: IncomingMessage, url: URL): Promise<Request> 
   return new Request(url, { method: incoming.method, headers, body: chunks.length ? new Uint8Array(Buffer.concat(chunks)) : undefined });
 }
 
-export async function startSupabaseEmulator(port = 0): Promise<{ url: string; db: PGlite; close: () => Promise<void> }> {
+export async function startSupabaseEmulator(port = 0, { confirmEmail = false } = {}): Promise<{ url: string; db: PGlite; close: () => Promise<void> }> {
   const db = await createDatabase();
   const files = new Map<string, { type: string; bytes: Buffer }>();
 
@@ -163,7 +167,7 @@ export async function startSupabaseEmulator(port = 0): Promise<{ url: string; db
     const userId = claims.sub ?? null;
     const request = await toRequest(incoming, url);
     if (url.pathname.startsWith('/rest/v1/')) return asUser(db, userId, (tx) => rest(tx, request, url));
-    if (url.pathname.startsWith('/auth/v1/')) return auth(db, request, url, userId);
+    if (url.pathname.startsWith('/auth/v1/')) return auth(db, request, url, userId, confirmEmail);
     if (url.pathname.startsWith('/storage/v1/')) return storage(db, files, request, url, userId);
     throw new HttpError(404, { message: 'Not found' });
   };

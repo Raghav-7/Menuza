@@ -65,6 +65,11 @@ describe('WhatsApp', () => {
     expect(text).not.toContain('Table:');
     expect(text).toContain('Note: Less spicy Subtotal: ₹1\n');
   });
+  it('survives an emoji cut in half by the length limit', () => {
+    const text = buildOrderMessage({ restaurantName: 'A', tableCode: null, lines, note: `${'a'.repeat(299)}😀` });
+    expect(whatsAppUrl('919840012345', text)).toMatch(/^https:/);
+    expect(buildOrderMessage({ restaurantName: 'A', tableCode: null, lines, note: 'Hot 😀' })).toContain('Hot 😀');
+  });
   it('encodes everything so that it survives the link', () => {
     const tricky = 'Tom & Co? 100% #1 + தமிழ் ₹';
     const url = new URL(whatsAppUrl('919840012345', tricky) ?? '');
@@ -166,6 +171,13 @@ describe('configuration', () => {
     expect(readConfig({ DEV: false, VITE_DEMO_MODE: 'true' }).mode).toBe('demo');
     expect(readConfig({ DEV: true, VITE_SUPABASE_URL: `${url}/`, VITE_SUPABASE_ANON_KEY: jwt('anon') })).toEqual({ mode: 'live', supabaseUrl: url, supabaseAnonKey: jwt('anon') });
     expect(readConfig({ DEV: true, VITE_SUPABASE_URL: url }).mode).toBe('misconfigured');
+  });
+  it('refuses a QR address that would not open when scanned', () => {
+    const live = { DEV: false, VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: jwt('anon') };
+    expect(readConfig({ ...live, VITE_PUBLIC_APP_URL: 'https://menu.example.com/' }).mode).toBe('live');
+    for (const address of ['menu.example.com', 'https://menu.example.com/m', 'https://menu.example.com?x']) {
+      expect(readConfig({ ...live, VITE_PUBLIC_APP_URL: address }).mode).toBe('misconfigured');
+    }
   });
   it.each([jwt('service_role'), 'sb_secret_abc'])('refuses a secret key', (key) => {
     expect(readConfig({ DEV: false, VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: key })).toMatchObject({ mode: 'misconfigured', problems: [expect.stringMatching(/secret/)] });

@@ -1,3 +1,4 @@
+import { publicOrigin } from '../../config';
 import { TextField } from '../Field';
 import type { SlugStatus } from './useSlugCheck';
 
@@ -16,7 +17,7 @@ export function SlugField({ value, status, unchanged, error, onChange }: Props) 
     <div className="slug-field">
       <TextField
         label="Menu web address" hint="Your QR codes open this address. Use small letters, numbers and hyphens."
-        prefix={`${window.location.origin}/m/`} autoCapitalize="none" autoCorrect="off" spellCheck={false}
+        prefix={`${publicOrigin()}/m/`} autoCapitalize="none" autoCorrect="off" spellCheck={false}
         value={value} error={error} onChange={(event) => onChange(event.target.value.toLowerCase().replace(/\s+/g, '-'))}
       />
       <p role="status" className={`slug-status slug-${status}`}>{error || unchanged ? '' : STATUS_TEXT[status]}</p>

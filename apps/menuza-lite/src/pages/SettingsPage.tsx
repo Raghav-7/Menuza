@@ -5,6 +5,7 @@ import { toBusinessDraft } from '../components/owner/businessDraft';
 import { BusinessForm, type BusinessImages } from '../components/owner/BusinessForm';
 import { PublishPanel } from '../components/owner/PublishPanel';
 import { saveWithImages } from '../components/owner/saveWithImages';
+import { publicOrigin } from '../config';
 import { PageHeader } from '../components/PageHeader';
 import { useToast } from '../components/Toast';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -20,17 +21,17 @@ export default function SettingsPage() {
   const { business, setBusiness } = useBusiness();
   const [slugQuestion, setSlugQuestion] = useState<{ slug: string; answer: (confirmed: boolean) => void } | null>(null);
 
-  const save = async (draft: BusinessDraft, images: BusinessImages) => {
-    if (draft.slug !== business.slug) {
+  const save = async (draft: BusinessDraft, images: BusinessImages, changes: Partial<BusinessDraft>) => {
+    if (changes.slug !== undefined) {
       const confirmed = await new Promise<boolean>((answer) => setSlugQuestion({ slug: draft.slug, answer }));
       if (!confirmed) return false;
     }
-    const saved = await saveWithImages(api, business.id, async (put) =>
-      api.business.update(business.id, {
-        ...draft,
-        logoPath: await put('logo', images.logo, business.logoPath),
-        coverPath: await put('cover', images.cover, business.coverPath),
-      }));
+    const saved = await saveWithImages(api, business.id, async (put) => {
+      const logoPath = await put('logo', images.logo, business.logoPath);
+      const coverPath = await put('cover', images.cover, business.coverPath);
+      const patch = { ...changes, ...(logoPath !== undefined && { logoPath }), ...(coverPath !== undefined && { coverPath }) };
+      return Object.keys(patch).length ? api.business.update(business.id, patch) : business;
+    });
     setBusiness(saved);
     notify('Settings saved.');
     return true;
@@ -52,7 +53,7 @@ export default function SettingsPage() {
           }}
         >
           <p><strong>QR codes you have already printed will stop working.</strong> You will need to print and replace all of them, including the ones on tables.</p>
-          <p className="address-change">Old: {menuUrl(window.location.origin, business.slug)}<br />New: {menuUrl(window.location.origin, slugQuestion.slug)}</p>
+          <p className="address-change">Old: {menuUrl(publicOrigin(), business.slug)}<br />New: {menuUrl(publicOrigin(), slugQuestion.slug)}</p>
         </ConfirmDialog>
       )}
     </>

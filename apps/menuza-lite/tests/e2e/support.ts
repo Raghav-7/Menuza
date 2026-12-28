@@ -6,8 +6,9 @@ import { createSupabaseApi } from '../../src/services/supabase/supabaseApi';
 import type { Business, BusinessInput, MenuItem, MenuItemInput } from '../../src/types';
 import { everyDay } from '../../src/utils/hours';
 import { TEST_ANON_KEY } from '../support/anonKey';
+import { DATABASE, LIVE } from '../support/ports';
 
-export const DATABASE_URL = 'http://127.0.0.1:54390';
+export const DATABASE_URL = `http://127.0.0.1:${DATABASE}`;
 export const PASSWORD = 'only-for-tests-1';
 let counter = 0;
 /** Tests run side by side on one database, so nothing may be named twice. */
@@ -25,7 +26,7 @@ type Dish = Partial<MenuItemInput> & { nameEn: string };
 /** A restaurant made through the same service the site uses, for tests that are not about setting one up. */
 export async function seedOwner(patch: Partial<BusinessInput> = {}, dishes: Dish[] = [{ nameEn: 'Masala Dosa', nameTa: 'மசாலா தோசை', price: 110 }, { nameEn: 'Filter Coffee', price: 55.5 }]): Promise<Owner> {
   // Sign-up reads the page's address to build its email link.
-  Object.assign(globalThis, { window: { location: { origin: 'http://127.0.0.1:4390' } } });
+  Object.assign(globalThis, { window: { location: { origin: `http://127.0.0.1:${LIVE}` } } });
   const api = createSupabaseApi(DATABASE_URL, TEST_ANON_KEY);
   const slug = unique('mess');
   const email = `${slug}@example.com`;
@@ -75,7 +76,7 @@ export async function enforceHeaders(page: Page): Promise<string[]> {
   page.on('console', (message) => {
     if (/Content Security Policy/i.test(message.text())) blocked.push(message.text());
   });
-  await page.route((url) => url.port !== '54390', async (route) => {
+  await page.route((url) => url.port !== String(DATABASE), async (route) => {
     if (route.request().resourceType() !== 'document') return route.fallback();
     const response = await route.fetch();
     // Only the database address differs from production.

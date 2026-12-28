@@ -1,5 +1,6 @@
 import { useParams, useSearchParams } from 'react-router';
 import { Button } from '../components/Button';
+import { DemoBanner } from '../components/DemoBanner';
 import { Kolam } from '../components/Kolam';
 import { usePageTitle } from '../hooks/usePageTitle';
 import '../styles/public-menu.css';
@@ -41,6 +42,7 @@ function Message({ title, body, onRetry }: { title: MessageKey; body: MessageKey
   const { en, ta } = STRINGS;
   usePageTitle(en[title]);
   return (
+    <><DemoBanner />
     <main className="pm pm-message">
       <div className="pm-message-art"><Kolam /></div>
       <h1>{en[title]}</h1>
@@ -50,6 +52,6 @@ function Message({ title, body, onRetry }: { title: MessageKey; body: MessageKey
         <p>{ta[body]}</p>
       </div>
       {onRetry && <Button variant="primary" onClick={onRetry}>{en.retry} · <span lang="ta">{ta.retry}</span></Button>}
-    </main>
+    </main></>
   );
 }

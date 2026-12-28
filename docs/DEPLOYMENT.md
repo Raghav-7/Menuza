@@ -15,7 +15,7 @@ Add the variables from `.env.example` in the host's settings. They are read **wh
 
 ## Netlify or Cloudflare Pages
 
-Import the repository with the settings above. `public/_redirects` sends unknown paths to the app and `public/_headers` sets the security headers.
+Import the repository with the settings above. Netlify reads `netlify.toml` to send unknown paths to the app; Cloudflare Pages does it by itself for a site without a `404.html`. Both read the security headers from `public/_headers`.
 
 ## Vercel
 

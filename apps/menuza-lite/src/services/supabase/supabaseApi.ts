@@ -25,6 +25,8 @@ function toApiError(error: ServiceError): ApiError {
       return make('validation', 'Some details were not accepted. Check the form and try again.');
     case '23503':
       return make('conflict', 'This changed in another window. Refresh the page and try again.');
+    case 'MZ001':
+      return make('conflict', 'The dishes in this category have just changed. Check the number and confirm again.');
     case '42501':
       return make('forbidden', 'You do not have access to this. Try signing in again.');
     case 'PGRST116': case 'P0002':
@@ -67,6 +69,8 @@ function toUser(user: User | null | undefined): SessionUser | null {
 
 export function createSupabaseApi(url: string, anonKey: string): MenuzaApi {
   const client = createClient<Database>(url, anonKey);
+  const updateItem = async (id: string, patch: Partial<MenuItemInput>) =>
+    toItem(unwrapRow(await client.from('menu_items').update(itemColumns(patch)).eq('id', id).select('*').single()));
 
   return {
     mode: 'live',
@@ -89,6 +93,10 @@ export function createSupabaseApi(url: string, anonKey: string): MenuzaApi {
         });
         if (error) throw toApiError(error);
         return { needsEmailConfirmation: !data.session };
+      },
+      async resendConfirmation(email) {
+        const { error } = await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: `${window.location.origin}/onboarding` } });
+        if (error) throw toApiError(error);
       },
       async signIn(input) {
         const { error } = await client.auth.signInWithPassword(input);
@@ -139,8 +147,8 @@ export function createSupabaseApi(url: string, anonKey: string): MenuzaApi {
       async updateCategory(id, patch) {
         return toCategory(unwrapRow(await client.from('menu_categories').update(categoryColumns(patch)).eq('id', id).select('*').single()));
       },
-      async deleteCategory(id, moveTo) {
-        unwrap(await client.rpc('delete_category', { p_category_id: id, ...(moveTo && { p_move_to: moveTo }) }));
+      async deleteCategory(id, dishes) {
+        unwrap(await client.rpc('delete_category', { p_category_id: id, ...('moveTo' in dishes ? { p_move_to: dishes.moveTo } : { p_dish_count: dishes.deleteCount }) }));
       },
       async reorderCategories(ids) {
         unwrap(await client.rpc('reorder_categories', { p_ids: ids }));
@@ -149,13 +157,14 @@ export function createSupabaseApi(url: string, anonKey: string): MenuzaApi {
         const rows = unwrap(await client.from('menu_items').select('*').eq('business_id', businessId).order('position').order('created_at'));
         return (rows ?? []).map(toItem);
       },
-      async createItem(businessId, input: MenuItemInput) {
-        const values = { ...itemColumns(input), business_id: businessId } as Database['public']['Tables']['menu_items']['Insert'];
-        return toItem(unwrapRow(await client.from('menu_items').insert(values).select('*').single()));
+      async createItem(businessId, input: MenuItemInput, id = crypto.randomUUID()) {
+        const values = { ...itemColumns(input), id, business_id: businessId } as Database['public']['Tables']['menu_items']['Insert'];
+        const result = await client.from('menu_items').insert(values).select('*').single();
+        // The first try was saved although its answer never arrived.
+        if (result.error?.code === '23505' && /menu_items_pkey/.test(result.error.message)) return updateItem(id, input);
+        return toItem(unwrapRow(result));
       },
-      async updateItem(id, patch) {
-        return toItem(unwrapRow(await client.from('menu_items').update(itemColumns(patch)).eq('id', id).select('*').single()));
-      },
+      updateItem,
       async deleteItem(id) {
         unwrap(await client.from('menu_items').delete().eq('id', id));
       },

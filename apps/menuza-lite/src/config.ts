@@ -3,10 +3,10 @@ export type AppConfig =
   | { mode: 'live'; supabaseUrl: string; supabaseAnonKey: string }
   | { mode: 'misconfigured'; problems: string[] };
 
-type Env = Pick<ImportMetaEnv, 'VITE_SUPABASE_URL' | 'VITE_SUPABASE_ANON_KEY' | 'VITE_DEMO_MODE'> & { DEV: boolean };
+type Env = Pick<ImportMetaEnv, 'VITE_SUPABASE_URL' | 'VITE_SUPABASE_ANON_KEY' | 'VITE_DEMO_MODE' | 'VITE_PUBLIC_APP_URL'> & { DEV: boolean };
 
 /** True for keys that must never reach a browser: `sb_secret_...` or a JWT with the service role. */
-function isPrivilegedKey(key: string): boolean {
+export function isPrivilegedKey(key: string): boolean {
   if (key.startsWith('sb_secret_')) return true;
   const payload = key.split('.')[1];
   if (!payload) return false;
@@ -35,6 +35,9 @@ export function readConfig(env: Env): AppConfig {
   else if (isPrivilegedKey(key)) {
     problems.push('VITE_SUPABASE_ANON_KEY holds a secret service key. Use the public anon key, and replace the exposed key in Supabase.');
   }
+  const address = env.VITE_PUBLIC_APP_URL?.trim();
+  // It is printed in QR codes, so a mistake here cannot be corrected later.
+  if (address && !/^https?:\/\/[^/\s?#]+\/?$/.test(address)) problems.push('VITE_PUBLIC_APP_URL must be a full address without a path, like https://menu.example.com.');
   if (problems.length) return { mode: 'misconfigured', problems };
   return { mode: 'live', supabaseUrl: url.replace(/\/$/, ''), supabaseAnonKey: key };
 }

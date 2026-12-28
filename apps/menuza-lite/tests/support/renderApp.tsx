@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { App } from '../../src/App';
 import type { MenuzaApi } from '../../src/services/api';
 import { createDemoApi, type DemoStorage } from '../../src/services/demo/demoApi';
@@ -22,6 +22,7 @@ export async function signIn(api: MenuzaApi, email = 'arun@demo.menuza'): Promis
 
 export function renderApp(path: string, api: MenuzaApi = createTestApi()) {
   const user = userEvent.setup();
-  const view = render(<MemoryRouter initialEntries={[path]}><App api={api} /></MemoryRouter>);
-  return { api, user, ...view };
+  const router = createMemoryRouter([{ path: '*', element: <App api={api} /> }], { initialEntries: [path] });
+  const view = render(<RouterProvider router={router} />);
+  return { api, user, router, ...view };
 }

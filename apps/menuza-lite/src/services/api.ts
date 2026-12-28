@@ -27,6 +27,8 @@ export interface MenuzaApi {
     /** Calls back on every sign-in and sign-out, including in another tab. Returns an unsubscribe function. */
     onChange(callback: (user: SessionUser | null) => void): () => void;
     signUp(input: { email: string; password: string; fullName: string }): Promise<{ needsEmailConfirmation: boolean }>;
+    /** Sends the sign-up link again. Never says whether the address has an account. */
+    resendConfirmation(email: string): Promise<void>;
     signIn(input: { email: string; password: string }): Promise<void>;
     signOut(): Promise<void>;
     sendPasswordReset(email: string): Promise<void>;
@@ -46,11 +48,15 @@ export interface MenuzaApi {
     listCategories(businessId: string): Promise<Category[]>;
     createCategory(businessId: string, input: CategoryInput): Promise<Category>;
     updateCategory(id: string, patch: Partial<CategoryInput>): Promise<Category>;
-    /** Moves the category's dishes to `moveTo`, or deletes them too when it is null. */
-    deleteCategory(id: string, moveTo: string | null): Promise<void>;
+    /**
+     * Moves the category's dishes, or deletes exactly as many as the owner was told about.
+     * Rejects with "conflict" if that number is no longer right.
+     */
+    deleteCategory(id: string, dishes: { moveTo: string } | { deleteCount: number }): Promise<void>;
     reorderCategories(idsInOrder: string[]): Promise<void>;
     listItems(businessId: string): Promise<MenuItem[]>;
-    createItem(businessId: string, input: MenuItemInput): Promise<MenuItem>;
+    /** Give the same `id` when trying again after a lost connection: it never adds the dish twice. */
+    createItem(businessId: string, input: MenuItemInput, id?: string): Promise<MenuItem>;
     updateItem(id: string, patch: Partial<MenuItemInput>): Promise<MenuItem>;
     deleteItem(id: string): Promise<void>;
     reorderItems(idsInOrder: string[]): Promise<void>;

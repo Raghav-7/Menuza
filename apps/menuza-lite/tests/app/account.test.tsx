@@ -42,7 +42,7 @@ it('sends a new owner from sign-up to onboarding, not to someone’s dashboard',
   expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(/at least 8/i);
   await user.type(screen.getByLabelText('Password'), 'er-no-more');
   await user.click(screen.getByRole('button', { name: 'Create account' }));
-  await vi.waitFor(() => expect(screen.queryByLabelText('Your name')).not.toBeInTheDocument());
+  expect(await screen.findByRole('heading', { name: 'Set up your restaurant' })).toBeVisible();
   expect(screen.queryByText('Marina Spice Kitchen')).not.toBeInTheDocument();
 });
 
@@ -55,6 +55,13 @@ it('tells the owner to check their email when confirmation is on', async () => {
   await user.type(screen.getByLabelText('Password'), 'long-enough');
   await user.click(screen.getByRole('button', { name: 'Create account' }));
   expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+  // Supabase does not say when the address already has an account, so neither may we claim a link was sent.
+  expect(screen.getByText(/is new to Menuza/)).toBeVisible();
+  expect(screen.getByRole('link', { name: 'reset your password' })).toBeVisible();
+  const resend = vi.spyOn(api.auth, 'resendConfirmation').mockResolvedValue();
+  await user.click(screen.getByRole('button', { name: 'Send the link again' }));
+  expect(await screen.findByText(/a new link is on its way/)).toBeVisible();
+  expect(resend).toHaveBeenCalledWith('kavya@example.com');
 });
 
 it('offers a retry when the restaurant cannot be loaded', async () => {

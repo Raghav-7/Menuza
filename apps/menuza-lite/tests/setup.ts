@@ -24,6 +24,11 @@ if (typeof window !== 'undefined') {
     readonly root = null; readonly rootMargin = ''; readonly scrollMargin = ''; readonly thresholds = [];
     observe() {} unobserve() {} disconnect() {} takeRecords() { return []; }
   };
+  // The router makes a Request for each page change. Node's Request refuses jsdom's AbortSignal, and no route reads it.
+  const NodeRequest = globalThis.Request;
+  globalThis.Request = class extends NodeRequest {
+    constructor(input: RequestInfo | URL, init?: RequestInit) { super(input, { ...init, signal: null }); }
+  };
   URL.createObjectURL = () => 'blob:test';
   URL.revokeObjectURL = () => undefined;
 }

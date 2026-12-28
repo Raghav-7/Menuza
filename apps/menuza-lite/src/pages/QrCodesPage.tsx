@@ -55,8 +55,9 @@ export default function QrCodesPage() {
   const print = (what: 'one' | 'sheet') => {
     // The style sheet shows only the chosen layout on paper.
     document.body.dataset.print = what;
+    // Some phones return from print() before the page has been drawn for paper.
+    window.addEventListener('afterprint', () => { delete document.body.dataset.print; }, { once: true });
     window.print();
-    delete document.body.dataset.print;
   };
 
   const add = async (codes: string[], from: 'count' | 'name') => {

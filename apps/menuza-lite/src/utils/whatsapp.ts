@@ -17,7 +17,9 @@ export function orderSubtotal(lines: OrderLine[]): number {
 
 /** Written in English, using the names the restaurant manages its menu by. */
 export function buildOrderMessage({ restaurantName, tableCode, lines, note }: OrderRequest): string {
-  const cleanNote = note.replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);
+  const cleanNote = note.replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX)
+    // Half an emoji, left by a length limit, cannot be put in a link.
+    .replace(/\p{Surrogate}/gu, '');
   const parts = [
     `Hello ${restaurantName},`,
     'I would like to place an order request.',

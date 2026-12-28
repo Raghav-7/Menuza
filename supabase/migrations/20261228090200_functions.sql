@@ -177,14 +177,21 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Moves the dishes to p_move_to, or deletes them with the category when it is null.
+-- Deleting needs the number of dishes the owner was shown, so that a dish added meanwhile in
+-- another window is never lost without being asked about.
 -- Caller's rights: another restaurant's ids simply match nothing.
-create function public.delete_category(p_category_id uuid, p_move_to uuid default null) returns void
+create function public.delete_category(p_category_id uuid, p_move_to uuid default null, p_dish_count integer default 0) returns void
 language plpgsql set search_path = '' as $$
 begin
   if p_move_to = p_category_id then
     raise exception 'Choose a different category for the dishes' using errcode = '22023';
   end if;
+  -- Holds back new dishes for this category until we are done.
+  perform 1 from public.menu_categories c where c.id = p_category_id for update;
   if p_move_to is null then
+    if (select count(*) from public.menu_items i where i.category_id = p_category_id) <> p_dish_count then
+      raise exception 'The dishes in this category have changed' using errcode = 'MZ001';
+    end if;
     delete from public.menu_items i where i.category_id = p_category_id;
   else
     update public.menu_items i set category_id = p_move_to where i.category_id = p_category_id;
@@ -212,7 +219,7 @@ revoke execute on all functions in schema public from public, anon, authenticate
 grant execute on function public.get_public_menu(text) to anon, authenticated;
 grant execute on function public.track_event(uuid, text, text, uuid, text) to anon, authenticated;
 grant execute on function
-  public.is_valid_opening_hours(jsonb), public.owns_business(uuid),
+  public.is_valid_opening_hours(jsonb),
   public.is_slug_available(text), public.get_analytics(uuid, integer),
-  public.delete_category(uuid, uuid), public.reorder_categories(uuid[]), public.reorder_items(uuid[])
+  public.delete_category(uuid, uuid, integer), public.reorder_categories(uuid[]), public.reorder_items(uuid[])
   to authenticated;

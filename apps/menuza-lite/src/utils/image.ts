@@ -36,7 +36,13 @@ export async function prepareImage(file: File, kind: ImageKind): Promise<Blob> {
   const encode = (type: string) => new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.82));
   // Older Safari cannot write WebP and silently returns PNG, which is far larger than JPEG for photos.
   let blob = await encode('image/webp');
-  if (blob?.type !== 'image/webp' && kind !== 'logo') blob = await encode('image/jpeg');
+  if (blob?.type !== 'image/webp' && kind !== 'logo') {
+    // JPEG has no transparency and would turn it black.
+    context.globalCompositeOperation = 'destination-over';
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    blob = await encode('image/jpeg');
+  }
   if (!blob) throw new ApiError('unknown', 'This browser could not prepare the picture.');
   return blob;
 }

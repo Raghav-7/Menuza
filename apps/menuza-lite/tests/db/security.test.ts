@@ -5,6 +5,7 @@ import { asUser, createDatabase } from '../support/database';
 
 const ARUN = '00000000-0000-4000-8000-00000000000a';
 const MEENA = '00000000-0000-4000-8000-00000000000b';
+const KAVYA = '00000000-0000-4000-8000-00000000000c'; // has no restaurant
 const HOURS = JSON.stringify(Array.from({ length: 7 }, () => [{ open: '09:00', close: '22:00' }]));
 
 let db: PGlite;
@@ -25,7 +26,7 @@ const events = async (business: string) =>
 
 beforeAll(async () => {
   db = await createDatabase();
-  await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'arun@test', '{"full_name":"Arun","role":"admin"}'), ($2, 'meena@test', '{}')`, [ARUN, MEENA]);
+  await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'arun@test', '{"full_name":"Arun","role":"admin"}'), ($2, 'meena@test', '{}'), ($3, 'kavya@test', '{}')`, [ARUN, MEENA, KAVYA]);
   ids.arunBiz = String((await createBusiness(ARUN, 'arun-mess', 'published')).id);
   ids.meenaBiz = String((await createBusiness(MEENA, 'meena-cafe', 'draft')).id);
   const category = async (user: string, biz: string, name: string, enabled = true) =>
@@ -60,6 +61,12 @@ describe('every table', () => {
       `select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1`);
     expect(rows.map((row) => row.proname)).toEqual(['get_public_menu', 'track_event']);
   });
+  it('pins the search path of every function that runs with raised rights', async () => {
+    const { rows } = await db.query<{ proname: string; proconfig: string[] | null }>(
+      `select proname, proconfig from pg_proc where pronamespace = 'public'::regnamespace and prosecdef order by 1`);
+    expect(rows.map((row) => row.proname)).toEqual(expect.arrayContaining(['get_public_menu', 'is_slug_available', 'track_event']));
+    for (const row of rows) expect(row, row.proname).toMatchObject({ proconfig: ['search_path=""'] });
+  });
 });
 
 describe('one owner against another', () => {
@@ -91,8 +98,11 @@ describe('one owner against another', () => {
     await expect(query(MEENA, 'select delete_category($1, $2)', [ids.meenaCat, ids.arunCat])).rejects.toThrow(/foreign key/);
   });
   it('cannot hand over or create a restaurant for someone else', async () => {
-    await expect(query(MEENA, 'update businesses set owner_id = $1 where id = $2', [ARUN, ids.meenaBiz])).rejects.toThrow();
-    await expect(query(MEENA, 'update menu_items set business_id = $1 where id = $2', [ids.arunBiz, ids.meenaDish])).rejects.toThrow();
+    // Kavya has no restaurant, so only the policy can refuse this, not the one-per-account rule.
+    await expect(query(MEENA, 'update businesses set owner_id = $1 where id = $2', [KAVYA, ids.meenaBiz])).rejects.toThrow(/row-level security/);
+    await expect(query(MEENA, `insert into businesses (owner_id, slug, name, address, phone, whatsapp, opening_hours)
+      values ($1, 'for-kavya', 'X', '1 Main Road', '+91 98400 12345', '919840012345', $2)`, [KAVYA, HOURS])).rejects.toThrow(/row-level security/);
+    await expect(query(MEENA, 'update menu_items set business_id = $1, category_id = $2 where id = $3', [ids.arunBiz, ids.arunCat, ids.meenaDish])).rejects.toThrow(/row-level security/);
   });
   it('gets nothing from the other restaurant’s analytics', async () => {
     await query(null, `select track_event($1, 'menu_open', 'en')`, [ids.arunBiz]);
@@ -118,7 +128,7 @@ describe('accounts', () => {
 
 describe('data checks', () => {
   it.each([
-    ['price', -1], ['price', 100001], ['food_type', 'vegan'], ['name_en', '  '], ['calories', -5],
+    ['price', -1], ['price', 100001], ['food_type', 'vegan'], ['name_en', '  '], ['calories', -5], ['calories', 'NaN'],
     ['image_path', 'https://evil.example/x.png'], ['image_path', '../x.webp'],
   ])('rejects menu item %s = %s', async (column, value) => {
     await expect(query(ARUN, `update menu_items set ${column} = $1 where id = $2`, [value, ids.dosa])).rejects.toThrow(/check constraint/);
@@ -139,7 +149,11 @@ describe('public menu', () => {
     expect(result?.items.map((item) => item.name_en)).toEqual(['Dosa']);
     expect(result?.categories).toHaveLength(1);
     expect(JSON.stringify(result)).not.toContain(ARUN);
-    expect(result?.business).not.toHaveProperty('owner_id');
+    const keys = (value: unknown) => Object.keys(value as object).sort();
+    expect(keys(result)).toEqual(['business', 'categories', 'items']);
+    expect(keys(result?.business)).toEqual(['address', 'cover_path', 'default_language', 'description', 'description_ta', 'id', 'logo_path', 'name', 'opening_hours', 'phone', 'slug', 'status', 'theme', 'whatsapp']);
+    expect(keys(result?.categories[0])).toEqual(['id', 'name_en', 'name_ta']);
+    expect(keys(result?.items[0])).toEqual(['allergens', 'available', 'calories', 'carbs_g', 'category_id', 'description_en', 'description_ta', 'fat_g', 'food_type', 'id', 'image_path', 'ingredients', 'name_en', 'name_ta', 'price', 'protein_g', 'serving_g']);
   });
   it('keeps a draft to its owner', async () => {
     expect(await menu(null, 'meena-cafe')).toBeNull();
@@ -205,6 +219,16 @@ describe('analytics figures', () => {
     expect([(await summary(30)).menu_opens, (await summary(null)).menu_opens]).toEqual([4, 4]);
     await expect(summary(0)).rejects.toThrow(/between/);
   });
+  it('start the day at midnight in India', async () => {
+    await db.query('delete from analytics_events');
+    const midnight = `(date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata')`;
+    await db.query(`insert into analytics_events (business_id, event_type, language, item_id, created_at) values
+      ($1, 'menu_open', 'en', null, ${midnight} - interval '1 second'), ($1, 'menu_open', 'en', null, ${midnight}),
+      ($1, 'item_view', 'en', $2, ${midnight})`, [ids.arunBiz, ids.dosa]);
+    const opens = async (days: number) => ((await one(ARUN, 'select get_analytics($1, $2) as r', [ids.arunBiz, days])).r as { series: { opens: number }[] }).series.map((row) => row.opens);
+    expect(await opens(1)).toEqual([1, ...Array<number>(23).fill(0)]);
+    expect((await opens(7)).slice(-2)).toEqual([1, 1]);
+  });
 });
 
 describe('category deletion', () => {
@@ -212,7 +236,10 @@ describe('category deletion', () => {
     await expect(query(ARUN, 'delete from menu_categories where id = $1', [ids.arunCat2])).rejects.toThrow(/foreign key/);
     await query(ARUN, 'select delete_category($1, $2)', [ids.arunCat2, ids.arunCat]);
     expect(await query(ARUN, 'select id from menu_items where category_id = $1', [ids.arunCat])).toHaveLength(2);
-    await query(MEENA, 'select delete_category($1)', [ids.meenaCat]);
+    // Told "no dishes" by a page loaded before the dish was added.
+    await expect(query(MEENA, 'select delete_category($1)', [ids.meenaCat])).rejects.toThrow(/have changed/);
+    expect(await query(MEENA, 'select id from menu_items')).toHaveLength(1);
+    await query(MEENA, 'select delete_category($1, null, 1)', [ids.meenaCat]);
     expect(await query(MEENA, 'select id from menu_items')).toEqual([]);
   });
   it('leaves past activity in place when a dish is deleted', async () => {
