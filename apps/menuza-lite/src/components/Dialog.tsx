@@ -25,8 +25,8 @@ export function Dialog({ title, onClose, children, variant = 'dialog', closeLabe
     return () => {
       dialog?.close();
       if (returnTo instanceof HTMLElement && returnTo.isConnected && returnTo !== document.body) returnTo.focus();
-      // Not while another dialog, such as a question about this one, is still open.
-      else if (!document.querySelector('dialog[open]')) focusPageTitle();
+      // Only when the focus is really lost: another dialog may be open, or have just given it back.
+      else if (document.activeElement === document.body && !document.querySelector('dialog[open]')) focusPageTitle();
     };
   }, []);
 

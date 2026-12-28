@@ -384,3 +384,21 @@ test('the keyboard focus stays put, and a damaged picture is refused at once', a
   await expect(page.getByRole('button', { name: 'Unpublish menu' })).toBeFocused();
   expect((await api.business.getMine())?.status).toBe('published');
 });
+
+test('discarding an edit returns to the same dish, not to the top of the list', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const { email } = await seedOwner({}, Array.from({ length: 20 }, (_, index) => ({ nameEn: `Dish ${index + 1}` })));
+  await signIn(page, email);
+  await page.goto('/dashboard/menu');
+  const edit = page.getByRole('button', { name: 'Edit Dish 20' });
+  await edit.click();
+  await page.getByLabel('Name in English').fill('Changed');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Discard changes' }).click();
+  await expect(edit).toBeFocused();
+  await expect(edit).toBeInViewport();
+  await edit.click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete dish' }).click();
+  await expect(page.getByRole('button', { name: 'Edit Dish 19' })).toBeInViewport();
+});

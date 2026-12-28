@@ -239,6 +239,7 @@ describe('category deletion', () => {
     // Told "no dishes" by a page loaded before the dish was added.
     await expect(query(MEENA, 'select delete_category($1)', [ids.meenaCat])).rejects.toThrow(/have changed/);
     expect(await query(MEENA, 'select id from menu_items')).toHaveLength(1);
+    await expect(query(MEENA, 'select delete_category($1, null, null)', [ids.meenaCat])).rejects.toThrow(/have changed/);
     await query(MEENA, 'select delete_category($1, null, 1)', [ids.meenaCat]);
     expect(await query(MEENA, 'select id from menu_items')).toEqual([]);
   });

@@ -74,7 +74,7 @@ export function CategoryForm({ businessId, category, onSaved, onDelete, onClose 
         </div>
       </form>
     </Dialog>
-    <LeaveGuard when={dirty && !busy} />
+    <LeaveGuard when={dirty} />
     {asking && (
       <ConfirmDialog title="Close without saving?" confirmLabel="Discard changes" onConfirm={async () => onClose()} onClose={() => setAsking(false)}>
         <p>What you typed for this category has not been saved.</p>

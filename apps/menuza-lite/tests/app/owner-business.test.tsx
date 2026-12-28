@@ -147,6 +147,32 @@ describe('settings', () => {
     expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
   });
 
+  it('still asks while a save is running, and keeps the edit when it then fails', async () => {
+    let fail = () => {};
+    api.business.update = () => new Promise((_resolve, reject) => { fail = () => reject(new ApiError('network', 'Could not reach Menuza.')); });
+    const { user, router } = renderApp('/dashboard/settings', api);
+    await screen.findByLabelText('Address');
+    fill('Address', 'Edited');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    void router.navigate('/dashboard/menu');
+    await user.click(within(await screen.findByRole('dialog', { name: 'Leave without saving?' })).getByRole('button', { name: 'Cancel' }));
+    fail();
+    expect(await screen.findByText('Could not reach Menuza.')).toBeVisible();
+    expect(screen.getByLabelText('Address')).toHaveValue('Edited');
+  });
+
+  it('asks before signing out with unsaved changes', async () => {
+    const { user } = renderApp('/dashboard/settings', api);
+    await screen.findByLabelText('Address');
+    fill('Address', 'Edited');
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    const question = await screen.findByRole('dialog', { name: 'Leave without saving?' });
+    expect(await api.auth.getUser()).not.toBeNull();
+    await user.click(within(question).getByRole('button', { name: 'Leave page' }));
+    expect(await screen.findByLabelText('Password')).toBeVisible();
+    expect(await api.auth.getUser()).toBeNull();
+  });
+
   it('asks before leaving with unsaved changes', async () => {
     const { user, router } = renderApp('/dashboard/settings', api);
     await screen.findByLabelText('Address');

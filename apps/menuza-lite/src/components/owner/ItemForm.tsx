@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { errorMessage } from '../../services/api';
 import { useApi } from '../../services/ApiProvider';
 import type { Category, FoodType, MenuItem, MenuItemInput } from '../../types';
@@ -74,6 +75,7 @@ export function ItemForm({ businessId, item, categories, defaultCategoryId, onSa
       setErrors(checked.errors);
       return focusInvalid();
     }
+    const field = document.activeElement;
     setBusy(true);
     try {
       const saved = await saveWithImages(api, businessId, async (put) => {
@@ -87,8 +89,12 @@ export function ItemForm({ businessId, item, categories, defaultCategoryId, onSa
       onSaved(saved);
       onClose();
     } catch (cause) {
-      setFormError(errorMessage(cause));
-      setBusy(false);
+      flushSync(() => {
+        setFormError(errorMessage(cause));
+        setBusy(false);
+      });
+      // The fields were switched off during the save, which drops the keyboard focus.
+      if (document.activeElement === document.body && field instanceof HTMLElement) field.focus();
     }
   };
 
@@ -138,7 +144,7 @@ export function ItemForm({ businessId, item, categories, defaultCategoryId, onSa
           </div>
         </form>
       </Dialog>
-      <LeaveGuard when={dirty && !busy} />
+      <LeaveGuard when={dirty} />
       {asking === 'discard' && (
         <ConfirmDialog title="Close without saving?" confirmLabel="Discard changes" onConfirm={async () => onClose()} onClose={() => setAsking(null)}>
           <p>What you typed for this dish has not been saved.</p>

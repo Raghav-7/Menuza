@@ -3,5 +3,5 @@ export function focusPageTitle(): void {
   const title = document.querySelector<HTMLElement>('main h1');
   if (!title) return;
   title.tabIndex = -1;
-  title.focus();
+  title.focus({ preventScroll: true });
 }

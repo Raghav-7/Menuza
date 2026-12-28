@@ -132,7 +132,7 @@ export function BusinessForm({ initial, logoPath = null, coverPath = null, isNew
         {formError && <p className="form-error" role="alert">{formError}</p>}
         <Button type="submit" variant="primary" busy={busy}>{submitLabel}</Button>
       </div>
-      <LeaveGuard when={dirty && !busy} />
+      <LeaveGuard when={dirty} />
     </form>
   );
 }

@@ -5,9 +5,6 @@ import { Brand } from '../components/Brand';
 import { Button } from '../components/Button';
 import { DemoBanner } from '../components/DemoBanner';
 import { PageLoader } from '../components/States';
-import { useToast } from '../components/Toast';
-import { errorMessage } from '../services/api';
-import { useApi } from '../services/ApiProvider';
 import '../styles/owner.css';
 import { menuPath } from '../utils/links';
 
@@ -21,8 +18,6 @@ const LINKS = [
 ];
 
 export default function DashboardLayout() {
-  const api = useApi();
-  const notify = useToast();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { business } = useBusiness();
@@ -30,15 +25,6 @@ export default function DashboardLayout() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
-
-  const signOut = async () => {
-    try {
-      await api.auth.signOut();
-      navigate('/login', { replace: true });
-    } catch (error) {
-      notify(errorMessage(error), 'error');
-    }
-  };
 
   return (
     <div className="owner-shell">
@@ -65,7 +51,7 @@ export default function DashboardLayout() {
             <a className="btn btn-secondary" href={menuPath(business.slug)} target="_blank" rel="noopener">
               {business.status === 'published' ? 'View menu' : 'Preview menu'}
             </a>
-            <Button variant="quiet" onClick={() => void signOut()}>Sign out</Button>
+            <Button variant="quiet" onClick={() => navigate('/sign-out', { state: { signOut: true } })}>Sign out</Button>
           </div>
         </header>
         <main id="content" className="owner-content" tabIndex={-1}>

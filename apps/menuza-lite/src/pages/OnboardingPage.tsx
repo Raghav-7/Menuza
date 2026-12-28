@@ -5,12 +5,12 @@ import { Button } from '../components/Button';
 import { DemoBanner } from '../components/DemoBanner';
 import { newBusinessDraft } from '../components/owner/businessDraft';
 import { BusinessForm, type BusinessImages } from '../components/owner/BusinessForm';
+import { AFTER_SAVE } from '../components/owner/LeaveGuard';
 import { saveWithImages } from '../components/owner/saveWithImages';
 import { ErrorState, PageLoader } from '../components/States';
 import { useToast } from '../components/Toast';
 import { useLoad } from '../hooks/useLoad';
 import { usePageTitle } from '../hooks/usePageTitle';
-import { errorMessage } from '../services/api';
 import { useApi } from '../services/ApiProvider';
 import '../styles/owner.css';
 import '../styles/owner-pages.css';
@@ -25,15 +25,6 @@ export default function OnboardingPage() {
   const { data: existing, error, reload } = useLoad(useCallback(() => api.business.getMine(), [api]));
   const [initial] = useState(newBusinessDraft);
 
-  const signOut = async () => {
-    try {
-      await api.auth.signOut();
-      navigate('/login', { replace: true });
-    } catch (cause) {
-      notify(errorMessage(cause), 'error');
-    }
-  };
-
   const create = async (draft: BusinessDraft, images: BusinessImages) => {
     let business: Business;
     try {
@@ -43,7 +34,7 @@ export default function OnboardingPage() {
       const earlier = await api.business.getMine().catch(() => null);
       if (!earlier) throw cause;
       notify('Your restaurant was already saved. Check its details in Settings.');
-      navigate('/dashboard', { replace: true });
+      navigate('/dashboard', { replace: true, state: AFTER_SAVE });
       return true;
     }
     const { id } = business;
@@ -58,7 +49,7 @@ export default function OnboardingPage() {
     }
     if (picturesSaved) notify('Your restaurant is saved. Next, add your menu.');
     else notify('Your restaurant is saved, but the picture could not be added. You can add it in Settings.', 'error');
-    navigate('/dashboard', { replace: true });
+    navigate('/dashboard', { replace: true, state: AFTER_SAVE });
     return true;
   };
 
@@ -68,7 +59,7 @@ export default function OnboardingPage() {
   return (
     <div className="onboarding">
       <DemoBanner />
-      <header className="onboarding-top"><Brand /><Button variant="quiet" onClick={() => void signOut()}>Sign out</Button></header>
+      <header className="onboarding-top"><Brand /><Button variant="quiet" onClick={() => navigate('/sign-out', { state: { signOut: true } })}>Sign out</Button></header>
       <main className="onboarding-main">
         <div>
           <h1>Set up your restaurant</h1>

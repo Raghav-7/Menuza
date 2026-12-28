@@ -16,6 +16,7 @@ const LoginPage = lazy(() => import('./pages/LoginPage'));
 const SignupPage = lazy(() => import('./pages/SignupPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const SignOutPage = lazy(() => import('./pages/SignOutPage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 const DashboardLayout = lazy(() => import('./layouts/DashboardLayout'));
 const OverviewPage = lazy(() => import('./pages/OverviewPage'));
@@ -39,6 +40,7 @@ export function App({ api }: { api: MenuzaApi }) {
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupPage />} />
+                <Route path="/sign-out" element={<SignOutPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
                 <Route element={<RequireAuth />}>

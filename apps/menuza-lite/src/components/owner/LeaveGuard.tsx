@@ -2,17 +2,28 @@ import { useEffect } from 'react';
 import { useBlocker } from 'react-router';
 import { ConfirmDialog } from '../Dialog';
 
-/** Asks before unsaved work is lost by a link, the Back button, a reload or closing the tab. */
+/** Put this in the state of a navigation that follows a finished save, so that it is not questioned. */
+export const AFTER_SAVE = { afterSave: true };
+const isAfterSave = (state: unknown) => typeof state === 'object' && state !== null && 'afterSave' in state;
+
+/**
+ * Asks before unsaved work is lost by a link, the Back button, a reload or closing the tab.
+ * It stays on while a save is running, because that save may still fail.
+ */
 export function LeaveGuard({ when }: { when: boolean }) {
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => when && currentLocation.pathname !== nextLocation.pathname);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => when && currentLocation.pathname !== nextLocation.pathname && !isAfterSave(nextLocation.state));
   useEffect(() => {
     if (!when) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [when]);
+  // The save finished while the question was open: nothing is left to lose.
+  useEffect(() => {
+    if (!when && blocker.state === 'blocked') blocker.proceed();
+  }, [when, blocker]);
 
-  if (blocker.state !== 'blocked') return null;
+  if (!when || blocker.state !== 'blocked') return null;
   let leaving = false;
   return (
     <ConfirmDialog

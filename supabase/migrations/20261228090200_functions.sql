@@ -189,7 +189,7 @@ begin
   -- Holds back new dishes for this category until we are done.
   perform 1 from public.menu_categories c where c.id = p_category_id for update;
   if p_move_to is null then
-    if (select count(*) from public.menu_items i where i.category_id = p_category_id) <> p_dish_count then
+    if (select count(*) from public.menu_items i where i.category_id = p_category_id) is distinct from p_dish_count then
       raise exception 'The dishes in this category have changed' using errcode = 'MZ001';
     end if;
     delete from public.menu_items i where i.category_id = p_category_id;

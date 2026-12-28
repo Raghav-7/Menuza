@@ -16,7 +16,9 @@ interface Props {
 
 export function DeleteCategoryDialog({ category, dishCount, others, onDelete, onClose }: Props) {
   const [choice, setChoice] = useState<'move' | 'delete' | null>(null);
-  const [moveTo, setMoveTo] = useState(others[0]?.id ?? '');
+  const [picked, setMoveTo] = useState('');
+  // The picked category may have been deleted in another window meanwhile.
+  const moveTo = others.find((other) => other.id === picked)?.id ?? others[0]?.id ?? '';
   const title = `Delete ${category.nameEn}?`;
 
   if (!dishCount) {
