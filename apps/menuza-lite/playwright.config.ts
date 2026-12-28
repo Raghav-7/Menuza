@@ -8,7 +8,7 @@ const UNSET = 4392;
 
 /** Each project tests a production build, made with exactly the settings a host would use. */
 const site = (name: string, port: number, env: Record<string, string>) => ({
-  command: `npx vite build --outDir node_modules/.e2e/${name} --emptyOutDir && npx vite preview --outDir node_modules/.e2e/${name} --port ${port} --strictPort`,
+  command: `npx vite build --outDir node_modules/.e2e/${name} --emptyOutDir && npx vite preview --outDir node_modules/.e2e/${name} --host 127.0.0.1 --port ${port} --strictPort`,
   port,
   // Empty values win over a developer's own .env.local.
   env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '', VITE_DEMO_MODE: '', VITE_PUBLIC_APP_URL: '', ...env },
@@ -22,9 +22,17 @@ export default defineConfig({
   timeout: 45_000,
   expect: { timeout: 8_000 },
   reporter: [['list']],
-  use: { channel: 'chrome', trace: 'retain-on-failure', locale: 'en-IN' },
+  use: { channel: 'chrome', actionTimeout: 10_000, trace: 'retain-on-failure', locale: 'en-IN' },
   projects: [
-    { name: 'live', testMatch: 'live.spec.ts', use: { baseURL: `http://127.0.0.1:${LIVE}` } },
+    {
+      name: 'live',
+      testMatch: 'live.spec.ts',
+      use: {
+        baseURL: `http://127.0.0.1:${LIVE}`,
+        // The page and the test database share this computer, which Chrome otherwise asks about.
+        launchOptions: { args: ['--disable-features=LocalNetworkAccessChecks'] },
+      },
+    },
     { name: 'demo', testMatch: 'demo.spec.ts', use: { baseURL: `http://127.0.0.1:${DEMO}` } },
     { name: 'unset', testMatch: 'unset.spec.ts', use: { baseURL: `http://127.0.0.1:${UNSET}` } },
   ],

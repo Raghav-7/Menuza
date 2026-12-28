@@ -1,0 +1,308 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import jsQR from 'jsqr';
+import { PNG } from 'pngjs';
+import { TEST_ANON_KEY } from '../support/anonKey';
+import { blockWhatsApp, DATABASE_URL, enforceHeaders, expectNoSidewaysScroll, PASSWORD, picture, seedOwner, signIn, unique, whatsAppRequest } from './support';
+
+const PHONE = { width: 360, height: 740 };
+
+async function addDish(page: Page, dish: { en: string; ta?: string; price: string; photo?: boolean }) {
+  await page.getByRole('button', { name: 'Add a dish', exact: true }).first().click();
+  const form = page.getByRole('dialog', { name: 'Add a dish' });
+  await form.getByLabel('Name in English').fill(dish.en);
+  if (dish.ta) await form.getByLabel('Name in Tamil').fill(dish.ta);
+  await form.getByLabel('Price').fill(dish.price);
+  if (dish.photo) await form.getByLabel('Photo').setInputFiles(picture());
+  await form.getByRole('button', { name: 'Add dish' }).click();
+  await expect(form).toBeHidden();
+}
+
+test('an owner opens a restaurant, a customer orders, and the owner sees it', async ({ page, browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const blocked = await enforceHeaders(page);
+  const slug = unique('anna-mess');
+
+  // Sign up and set up the restaurant
+  await page.goto('/signup');
+  await page.getByLabel('Your name').fill('Anna');
+  await page.getByLabel('Email').fill(`${slug}@example.com`);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByLabel('Restaurant name').fill('Anna & Sons Mess');
+  await expect(page.getByLabel('Menu web address')).toHaveValue(/^anna.*sons-mess$/);
+  await page.getByLabel('Menu web address').fill(slug);
+  await page.getByLabel('Address', { exact: true }).fill('12 Kutchery Road, Mylapore, Chennai 600004');
+  await page.getByLabel('Phone number').fill('+91 98400 12345');
+  await page.getByLabel('WhatsApp number').fill('98400 54321');
+  await page.getByLabel('Logo').setInputFiles(picture(300, 300));
+  await page.getByLabel('Cover photo').setInputFiles(picture(1600, 600));
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+  await expect(page.getByText('Draft', { exact: true })).toBeVisible();
+
+  // Menu
+  await page.goto('/dashboard/categories');
+  await page.getByRole('button', { name: 'Add a category' }).click();
+  const category = page.getByRole('dialog', { name: 'Add a category' });
+  await category.getByLabel('Name in English').fill('Morning Tiffin');
+  await category.getByLabel('Name in Tamil').fill('காலை டிபன்');
+  await category.getByRole('button', { name: 'Add category' }).click();
+  await expect(category).toBeHidden();
+  await page.goto('/dashboard/menu');
+  await addDish(page, { en: 'Masala Dosa', ta: 'மசாலா தோசை', price: '110', photo: true });
+  await addDish(page, { en: 'Filter Coffee', price: '55.50' });
+
+  // A customer cannot see a draft
+  const customerContext = await browser.newContext({ baseURL, viewport: PHONE, hasTouch: true });
+  const customer = await customerContext.newPage();
+  const customerBlocked = await enforceHeaders(customer);
+  await blockWhatsApp(customer);
+  await customer.goto(`/m/${slug}?table=T01`);
+  await expect(customer.getByRole('heading', { name: 'This menu is not available' })).toBeVisible();
+
+  await page.goto('/dashboard/settings');
+  await page.getByRole('button', { name: 'Publish menu' }).click();
+  await expect(page.getByRole('heading', { name: 'Your menu is published' })).toBeVisible();
+
+  // QR codes: the downloaded files must lead to this restaurant and table
+  await page.goto('/dashboard/qr');
+  await page.getByLabel('Tables to add').fill('2');
+  await page.getByRole('button', { name: 'Add tables' }).click();
+  const readPng = async () => {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PNG' }).click()]);
+    const { data, width, height } = PNG.sync.read(readFileSync(await download.path()));
+    return { name: download.suggestedFilename(), text: jsQR(new Uint8ClampedArray(data), width, height)?.data };
+  };
+  expect(await readPng()).toEqual({ name: `${slug}-qr.png`, text: `${baseURL}/m/${slug}` });
+  await page.getByRole('button', { name: 'T01', exact: true }).click();
+  const table = await readPng();
+  expect(table).toEqual({ name: `${slug}-t01-qr.png`, text: `${baseURL}/m/${slug}?table=T01` });
+  const [svg] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download SVG' }).click()]);
+  // The same file, drawn by the browser and read back.
+  const drawn = await page.evaluate(async (source) => {
+    const image = new Image();
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`;
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: 800, height: Math.round((800 * image.height) / image.width) });
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('No canvas');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return { data: [...context.getImageData(0, 0, canvas.width, canvas.height).data], width: canvas.width, height: canvas.height };
+  }, readFileSync(await svg.path(), 'utf8'));
+  expect(jsQR(new Uint8ClampedArray(drawn.data), drawn.width, drawn.height)?.data).toBe(table.text);
+
+  // The customer scans that code
+  await customer.goto(table.text ?? '');
+  await expect(customer.getByRole('heading', { name: 'Anna & Sons Mess' })).toBeVisible();
+  await expect(customer.getByText('Table T01')).toBeVisible();
+  const photo = customer.locator('.pm-dish-photo img, img.pm-dish-photo').first();
+  await expect.poll(() => photo.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await customer.getByRole('button', { name: 'தமிழ்' }).click();
+  await expect(customer.getByRole('heading', { name: 'காலை டிபன்' })).toBeVisible();
+  await expect(customer.getByRole('button', { name: 'Filter Coffee', exact: true })).toBeVisible();
+  await customer.reload();
+  await expect(customer.getByRole('button', { name: 'மசாலா தோசை', exact: true })).toBeVisible();
+  await customer.getByRole('button', { name: 'English' }).click();
+  await customer.getByRole('button', { name: 'Masala Dosa', exact: true }).click();
+  await customer.getByRole('dialog', { name: 'Masala Dosa' }).getByRole('button', { name: 'Add Masala Dosa' }).click();
+  await customer.getByRole('button', { name: 'One more Masala Dosa' }).last().click();
+  await customer.getByRole('button', { name: 'Close', exact: true }).click();
+  await customer.getByRole('button', { name: 'Add Filter Coffee' }).click();
+  await customer.getByRole('button', { name: /View order/ }).click();
+  const order = customer.getByRole('dialog', { name: 'Your order' });
+  await order.getByLabel(/Note for the restaurant/).fill('Less spicy & no onion #1,\nகாரம் குறைவாக');
+  const send = order.getByRole('link', { name: 'Send on WhatsApp' });
+  await expect(order.getByText('Your order request will be sent to the restaurant through WhatsApp. The restaurant will confirm your order.')).toBeVisible();
+  expect(await whatsAppRequest(send)).toEqual({
+    number: '919840054321',
+    text: [
+      'Hello Anna & Sons Mess,', 'I would like to place an order request.', 'Table: T01',
+      '1. Masala Dosa x 2 — ₹220\n2. Filter Coffee x 1 — ₹55.50', 'Subtotal: ₹275.50',
+      'Note: Less spicy & no onion #1, காரம் குறைவாக', 'Please confirm availability and the final amount.',
+    ].join('\n\n'),
+  });
+  await Promise.all([customerContext.waitForEvent('page'), send.click()]);
+  await expect(order.getByText(/Did WhatsApp open/)).toBeVisible();
+
+  // The owner sees exactly that activity: two opens, one dish, one tap, one switch to Tamil and one back
+  await page.goto('/dashboard/analytics');
+  const figure = (name: string) => page.locator('.figures > div', { hasText: name }).locator('dd');
+  await expect(figure('Menu opens')).toHaveText('2');
+  await expect(figure('Dish details opened')).toHaveText('1');
+  await expect(figure('WhatsApp order taps')).toHaveText('1');
+  await expect(page.getByRole('row', { name: 'T01 2 1' })).toBeVisible();
+
+  // Price and availability changes reach the customer, who is told before sending
+  await page.goto('/dashboard/menu');
+  await page.getByRole('button', { name: /Change price of Masala Dosa/ }).click();
+  await page.getByLabel('New price of Masala Dosa in rupees').fill('125');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Change price of Masala Dosa, now ₹125' })).toBeVisible();
+  await page.locator('label', { has: page.getByRole('switch', { name: 'Filter Coffee is available' }) }).click();
+  await expect(page.getByRole('switch', { name: 'Filter Coffee is available' })).toBeEnabled();
+  await order.getByRole('button', { name: 'Close', exact: true }).click();
+  await customer.getByRole('button', { name: /View order/ }).click();
+  await expect(order.getByText('Masala Dosa is now ₹125. It was ₹110.')).toBeVisible();
+  await expect(order.getByText('Filter Coffee is sold out. We took it out of your order.')).toBeVisible();
+  await expect(order.getByRole('link', { name: 'Send on WhatsApp' })).not.toHaveAttribute('href');
+  await order.getByRole('button', { name: 'OK, continue' }).click();
+  expect((await whatsAppRequest(order.getByRole('link', { name: 'Send on WhatsApp' }))).text).toContain('Subtotal: ₹250');
+
+  expect(blocked, 'blocked by the security headers').toEqual([]);
+  expect(customerBlocked, 'blocked by the security headers').toEqual([]);
+  await customerContext.close();
+});
+
+test('two owners never see or change each other’s restaurant', async ({ page }) => {
+  const [arun, meena] = await Promise.all([seedOwner({ name: 'Arun Mess' }), seedOwner({ name: 'Meena Cafe', status: 'draft' }, [{ nameEn: 'Secret Vadai' }])]);
+  await signIn(page, arun.email);
+  await expect(page.getByText('Arun Mess')).toBeVisible();
+  await page.goto('/dashboard/menu');
+  await expect(page.getByText('Masala Dosa', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Secret Vadai/)).toHaveCount(0);
+  // Another owner's draft looks exactly like an address that does not exist
+  await page.goto(`/m/${meena.business.slug}`);
+  await expect(page.getByRole('heading', { name: 'This menu is not available' })).toBeVisible();
+
+  // Straight to the database with Arun's own session, past every screen
+  const reply = await page.evaluate(async ({ url, key, businessId, itemId }) => {
+    const stored = Object.keys(localStorage).find((name) => name.includes('auth-token'));
+    const { access_token } = JSON.parse(localStorage.getItem(stored ?? '') ?? '{}') as { access_token: string };
+    const call = async (path: string, init: RequestInit = {}) => {
+      const response = await fetch(`${url}/rest/v1/${path}`, { ...init, headers: { apikey: key, authorization: `Bearer ${access_token}`, 'content-type': 'application/json', prefer: 'return=representation' } });
+      return { ok: response.ok, body: (await response.json()) as unknown };
+    };
+    return {
+      signedIn: Boolean(access_token),
+      read: await call(`menu_items?business_id=eq.${businessId}&select=*`),
+      update: await call(`menu_items?id=eq.${itemId}`, { method: 'PATCH', body: JSON.stringify({ price: 1 }) }),
+      remove: await call(`businesses?id=eq.${businessId}`, { method: 'DELETE' }),
+      events: await call(`analytics_events?business_id=eq.${businessId}&select=*`),
+      insert: await call('menu_categories', { method: 'POST', body: JSON.stringify({ business_id: businessId, name_en: 'Hacked' }) }),
+    };
+  }, { url: DATABASE_URL, key: TEST_ANON_KEY, businessId: meena.business.id, itemId: meena.items[0]?.id ?? '' });
+  expect(reply.signedIn).toBe(true);
+  for (const attempt of [reply.read, reply.update, reply.remove, reply.events]) if (attempt.ok) expect(attempt.body).toEqual([]);
+  expect(reply.insert.ok).toBe(false);
+  expect(await meena.api.menu.listItems(meena.business.id)).toMatchObject([{ nameEn: 'Secret Vadai', price: 50 }]);
+  expect(await meena.api.menu.listCategories(meena.business.id)).toHaveLength(1);
+});
+
+test('visitors are sent to sign in from every dashboard address, and signing out closes them again', async ({ page }) => {
+  for (const path of ['/dashboard', '/dashboard/menu', '/dashboard/categories', '/dashboard/qr', '/dashboard/settings', '/dashboard/analytics', '/onboarding']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { name: 'Sign in' }), path).toBeVisible();
+  }
+  const { email } = await seedOwner();
+  await signIn(page, email);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.goto('/dashboard/menu');
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+});
+
+test('sold-out dishes are shown but cannot be added; search and veg only work in both languages', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const { business } = await seedOwner({ defaultLanguage: 'ta' }, [
+    { nameEn: 'Masala Dosa', nameTa: 'மசாலா தோசை' }, { nameEn: 'Chicken Biryani', nameTa: 'சிக்கன் பிரியாணி', foodType: 'non_veg' }, { nameEn: 'Vadai', nameTa: 'வடை', available: false },
+  ]);
+  await page.goto(`/m/${business.slug}`);
+  const dish = (name: string) => page.getByRole('button', { name, exact: true });
+  await expect(dish('வடை')).toBeVisible();
+  await expect(page.getByText('தீர்ந்துவிட்டது')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'வடை சேர்' })).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole('button', { name: 'சைவம்' }).click();
+  await expect(dish('சிக்கன் பிரியாணி')).toHaveCount(0);
+  await page.getByRole('button', { name: 'சைவம்' }).click();
+  await page.getByRole('button', { name: 'உணவைத் தேடுங்கள்' }).click();
+  for (const words of ['பிரியாணி', 'biryani']) {
+    await page.getByRole('searchbox').fill(words);
+    await expect(dish('மசாலா தோசை')).toHaveCount(0);
+    await expect(dish('சிக்கன் பிரியாணி')).toBeVisible();
+  }
+});
+
+test('an empty menu, an unknown address and an unknown table are explained', async ({ page }) => {
+  const { business } = await seedOwner({}, []);
+  await page.goto(`/m/${business.slug}?table=%3Cscript%3E`);
+  await expect(page.getByText('The menu is on its way')).toBeVisible();
+  await expect(page.getByText(/^Table/)).toHaveCount(0);
+  await page.goto('/m/no-such-restaurant');
+  await expect(page.getByRole('heading', { name: 'This menu is not available' })).toBeVisible();
+  await page.goto('/no/such/page');
+  await expect(page.getByRole('heading').first()).toBeVisible();
+});
+
+test('a new owner sees no invented figures', async ({ page }) => {
+  const { email } = await seedOwner();
+  await signIn(page, email);
+  await page.goto('/dashboard/analytics');
+  await expect(page.getByText('No activity in this period')).toBeVisible();
+  await expect(page.getByText(/demo|sample/i)).toHaveCount(0);
+});
+
+test('a failed upload or save keeps the form, and saving again works', async ({ page }) => {
+  const { email } = await seedOwner();
+  await signIn(page, email);
+  await page.goto('/dashboard/menu?add=1');
+  const form = page.getByRole('dialog', { name: 'Add a dish' });
+  await form.getByLabel('Name in English').fill('Ghee Roast');
+  await form.getByLabel('Price').fill('-5');
+  await form.getByRole('button', { name: 'Add dish' }).click();
+  await expect(form.getByLabel('Price')).toHaveAttribute('aria-invalid', 'true');
+  await form.getByLabel('Price').fill('140');
+  await form.getByLabel('Photo').setInputFiles({ name: 'menu.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF') });
+  await expect(form.getByText('Choose a JPG, PNG or WebP picture.')).toBeVisible();
+  await form.getByLabel('Photo').setInputFiles(picture());
+
+  const save = form.getByRole('button', { name: 'Add dish' });
+  await page.route('**/storage/v1/**', (route) => route.fulfill({ status: 500, json: { message: 'internal storage detail' } }));
+  await save.click();
+  await expect(form.getByRole('alert')).toBeVisible();
+  await expect(form.getByText('internal storage detail')).toHaveCount(0);
+  await page.unroute('**/storage/v1/**');
+
+  await page.route('**/rest/v1/menu_items*', (route) => (route.request().method() === 'POST' ? route.abort() : route.fallback()));
+  await save.click();
+  await expect(form.getByRole('alert')).toContainText(/connection/i);
+  await expect(form.getByLabel('Name in English')).toHaveValue('Ghee Roast');
+  await page.unroute('**/rest/v1/menu_items*');
+
+  await save.click();
+  await expect(form).toBeHidden();
+  await expect(page.getByText('Ghee Roast', { exact: true })).toHaveCount(1);
+});
+
+test('when the database cannot be reached, the menu and sign-in say so and recover', async ({ page }) => {
+  const { business, email } = await seedOwner();
+  await page.route(`${DATABASE_URL}/**`, (route) => route.abort());
+  await page.goto(`/m/${business.slug}`);
+  await expect(page.getByRole('heading', { name: 'The menu did not load' })).toBeVisible();
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('alert')).toContainText(/connection/i);
+  await page.unroute(`${DATABASE_URL}/**`);
+  await page.goto(`/m/${business.slug}`);
+  await expect(page.getByRole('heading', { name: 'Test Mess' })).toBeVisible();
+});
+
+test('a taken web address is refused, and changing a used one warns about printed codes', async ({ page }) => {
+  const [other, mine] = await Promise.all([seedOwner(), seedOwner()]);
+  await signIn(page, mine.email);
+  await page.goto('/dashboard/settings');
+  await page.getByLabel('Menu web address').fill(other.business.slug);
+  await expect(page.getByText('This address is already taken. Try another one.')).toBeVisible();
+  const wanted = unique('new-name');
+  await page.getByLabel('Menu web address').fill(wanted);
+  await expect(page.getByText('This address is free to use.')).toBeVisible();
+  await page.locator('.save-bar button[type=submit]').click();
+  const warning = page.getByRole('dialog');
+  await expect(warning).toContainText(/print/i);
+  await warning.getByRole('button', { name: 'Cancel' }).click();
+  expect((await mine.api.business.getMine())?.slug).toBe(mine.business.slug);
+});
