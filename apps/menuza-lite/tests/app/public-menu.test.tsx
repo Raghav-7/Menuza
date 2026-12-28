@@ -1,0 +1,382 @@
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MenuzaApi } from '../../src/services/api';
+import type { MenuItem } from '../../src/types';
+import { createTestApi, memoryStorage, renderApp, signIn } from '../support/renderApp';
+
+const MARINA = '/m/marina-spice';
+const MYLAPORE = '/m/mylapore-coffee';
+
+beforeEach(() => window.sessionStorage.clear());
+afterEach(() => vi.useRealTimers());
+
+const loaded = (name = 'Marina Spice Kitchen') => screen.findByRole('heading', { level: 1, name });
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const openCart = async (user: ReturnType<typeof renderApp>['user']) => {
+  await user.click(button(/View order/));
+  return screen.findByRole('dialog', { name: 'Your order' });
+};
+const sendLink = (cart: HTMLElement) => within(cart).getByRole('link', { name: 'Send on WhatsApp' });
+/** Waits for the check to finish, then reads the message out of the link. */
+const readyLink = async (cart: HTMLElement) => {
+  await waitFor(() => expect(sendLink(cart)).toHaveAttribute('href'));
+  return new URL(sendLink(cart).getAttribute('href') ?? '');
+};
+
+/** A customer's page and its owner share one database but not one session, as on two phones. */
+function twoPhones() {
+  const storage = memoryStorage();
+  const customer = createTestApi(storage);
+  const asOwner = async (change: (owner: MenuzaApi, items: MenuItem[]) => Promise<unknown>) => {
+    await signIn(customer);
+    const business = await customer.business.getMine();
+    if (!business) throw new Error('The demo owner has no restaurant');
+    await change(customer, await customer.menu.listItems(business.id));
+    await customer.auth.signOut();
+  };
+  return { customer, asOwner };
+}
+const itemId = (items: MenuItem[], name: string) => {
+  const item = items.find((candidate) => candidate.nameEn === name);
+  if (!item) throw new Error(`No dish called ${name}`);
+  return item.id;
+};
+
+describe('opening a menu', () => {
+  it('shows the restaurant the address names, and only its dishes', async () => {
+    renderApp(MARINA);
+    await loaded();
+    expect(button('Masala Dosa')).toBeInTheDocument();
+    expect(screen.queryByText('Degree Coffee')).not.toBeInTheDocument();
+    expect(document.title).toBe('Marina Spice Kitchen · Menuza');
+  });
+
+  it('says so in both languages when there is no such menu', async () => {
+    renderApp('/m/no-such-place');
+    expect(await screen.findByRole('heading', { name: 'This menu is not available' })).toBeInTheDocument();
+    expect(screen.getByText('இந்த மெனு இப்போது இல்லை')).toBeInTheDocument();
+  });
+
+  it('hides a draft from the public but previews it, uncounted, for its owner', async () => {
+    const { customer, asOwner } = twoPhones();
+    await asOwner(async (owner) => {
+      const business = await owner.business.getMine();
+      if (business) await owner.business.update(business.id, { status: 'draft' });
+    });
+    renderApp(MARINA, customer);
+    expect(await screen.findByText('This menu is not available')).toBeInTheDocument();
+    cleanup();
+
+    await signIn(customer);
+    const track = vi.spyOn(customer.publicMenu, 'track');
+    renderApp(MARINA, customer);
+    await loaded();
+    expect(screen.getByText('Preview: only you can see this until you publish.')).toBeInTheDocument();
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it('offers a retry after a network failure', async () => {
+    const api = createTestApi();
+    vi.spyOn(api.publicMenu, 'get').mockRejectedValueOnce(new Error('offline'));
+    const { user } = renderApp(MARINA, api);
+    await user.click(await screen.findByRole('button', { name: /Try again/ }));
+    await loaded();
+  });
+
+  it('explains a menu that has no dishes yet', async () => {
+    const api = createTestApi();
+    const menu = await api.publicMenu.get('marina-spice');
+    if (!menu) throw new Error('missing demo menu');
+    vi.spyOn(api.publicMenu, 'get').mockResolvedValue({ ...menu, items: [] });
+    renderApp(MARINA, api);
+    expect(await screen.findByText('The menu is on its way')).toBeInTheDocument();
+  });
+});
+
+describe('language', () => {
+  it('switches to Tamil, falls back to English per field and marks each language', async () => {
+    const { user } = renderApp(MARINA);
+    await loaded();
+    await user.click(button('தமிழ்'));
+    expect(screen.getByRole('heading', { name: 'மசாலா தோசை' })).toHaveAttribute('lang', 'ta');
+    expect(screen.getByText('Two layered parottas with vegetable kurma')).toHaveAttribute('lang', 'en');
+    expect(document.documentElement.lang).toBe('ta');
+    await user.click(button('English'));
+    expect(button('Masala Dosa')).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('en');
+  });
+
+  it("starts in the restaurant's language and remembers the customer's choice", async () => {
+    const { user } = renderApp(MYLAPORE);
+    await loaded('Mylapore Coffee House');
+    expect(button('டிகிரி காபி')).toBeInTheDocument();
+    await user.click(button('English'));
+    cleanup();
+    renderApp(MYLAPORE);
+    await loaded('Mylapore Coffee House');
+    expect(button('Degree Coffee')).toBeInTheDocument();
+  });
+});
+
+describe('browsing', () => {
+  it('searches in both languages whichever is on show', async () => {
+    const { user } = renderApp(MARINA);
+    await loaded();
+    await user.click(button('Search dishes'));
+    const box = screen.getByRole('searchbox');
+    await user.type(box, 'biryani egg');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Masala Dosa' })).not.toBeInTheDocument());
+    expect(button('Egg Biryani')).toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, 'தோசை');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Egg Biryani' })).not.toBeInTheDocument());
+    expect(button('Masala Dosa')).toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, 'pizza');
+    await user.click(await screen.findByRole('button', { name: 'Show all dishes' }));
+    expect(await screen.findByRole('button', { name: 'Egg Biryani' })).toBeInTheDocument();
+  });
+
+  it('shows only vegetarian dishes with the veg filter', async () => {
+    const { user } = renderApp(MARINA);
+    await loaded();
+    await user.click(button('Veg only'));
+    expect(button('Masala Dosa')).toBeInTheDocument();
+    for (const name of ['Chicken Biryani', 'Egg Biryani']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+  });
+
+  it('shows sold-out dishes without a way to add them, in the list and in the details', async () => {
+    const { user } = renderApp(MARINA);
+    await loaded();
+    expect(screen.queryByRole('button', { name: 'Add Medu Vada (2)' })).not.toBeInTheDocument();
+    await user.click(button('Medu Vada (2)'));
+    const details = await screen.findByRole('dialog', { name: 'Medu Vada (2)' });
+    expect(within(details).getByText('Sold out')).toBeInTheDocument();
+    expect(within(details).queryByRole('button', { name: /Add/ })).not.toBeInTheDocument();
+  });
+
+  it('shows only the facts supplied and never implies a dish is free of allergens', async () => {
+    const { user } = renderApp(MARINA);
+    await loaded();
+    await user.click(button('Masala Dosa'));
+    const plain = await screen.findByRole('dialog', { name: 'Masala Dosa' });
+    expect(within(plain).queryByText('Allergens')).not.toBeInTheDocument();
+    expect(within(plain).queryByText('Nutrition')).not.toBeInTheDocument();
+    expect(within(plain).getByText(/ask the restaurant before you order/)).toBeInTheDocument();
+    await user.click(within(plain).getByRole('button', { name: 'Close' }));
+    await user.click(button('Chicken Biryani'));
+    expect(within(await screen.findByRole('dialog', { name: 'Chicken Biryani' })).getByText('540 kcal')).toBeInTheDocument();
+  });
+
+  it('turns the pages of the book, keeps hidden pages inert and shares the cart', async () => {
+    const { user } = renderApp(MARINA);
+    await loaded();
+    await user.click(button('Book'));
+    await user.click(await screen.findByRole('button', { name: 'Open the menu' }));
+    await user.click(button('Add Masala Dosa'));
+    expect(button(/1 item.*₹110/)).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('region', { name: /Menu book/ }), { key: 'ArrowRight' });
+    expect(screen.getByText('3 of 7')).toBeInTheDocument();
+    expect(button('Chicken 65')).toBeInTheDocument();
+    expect(document.querySelectorAll('.pm-leaf:not([inert])')).toHaveLength(1);
+  });
+});
+
+describe('order', () => {
+  it('counts quantities and adds up the subtotal', async () => {
+    const { user } = renderApp(MARINA);
+    await loaded();
+    await user.click(button('Add Masala Dosa'));
+    await user.click(button('One more Masala Dosa'));
+    await user.click(button('Add Chicken Biryani'));
+    expect(button(/3 items.*₹480/)).toBeInTheDocument();
+    const cart = await openCart(user);
+    await user.click(within(cart).getByRole('button', { name: 'One less Masala Dosa' }));
+    expect(within(cart).getByText('₹370')).toBeInTheDocument();
+    await user.click(within(cart).getByRole('button', { name: 'Remove Chicken Biryani' }));
+    await user.click(within(cart).getByRole('button', { name: 'One less Masala Dosa' }));
+    expect(within(cart).getByText(/Nothing here yet/)).toBeInTheDocument();
+  });
+
+  it('stops at 50 of one dish', async () => {
+    window.sessionStorage.setItem('menuza.menu.marina-spice.cart', JSON.stringify({ quantities: { 'demo-marina-i2': 49 } }));
+    const { user } = renderApp(MARINA);
+    await loaded();
+    await user.click(button('One more Masala Dosa'));
+    expect(button('One more Masala Dosa')).toBeDisabled();
+  });
+
+  it('writes the exact request, with table and note, to the right WhatsApp number', async () => {
+    const { user } = renderApp(`${MARINA}?table=t01`);
+    await loaded();
+    await user.click(button('Add Masala Dosa'));
+    await user.click(button('One more Masala Dosa'));
+    await user.click(button('தமிழ்'));
+    expect(screen.getByText('டேபிள் T01')).toBeInTheDocument();
+    await user.click(button('English'));
+    await user.click(button('Book'));
+    expect(screen.getByText('Table T01')).toBeInTheDocument();
+    const cart = await openCart(user);
+    await user.type(within(cart).getByRole('textbox'), 'Less spicy & no onion');
+    const url = await readyLink(cart);
+    expect(url.origin + url.pathname).toBe('https://wa.me/919000000000');
+    expect(url.searchParams.get('text')).toBe([
+      'Hello Marina Spice Kitchen,', 'I would like to place an order request.', 'Table: T01', '1. Masala Dosa x 2 — ₹220',
+      'Subtotal: ₹220', 'Note: Less spicy & no onion', 'Please confirm availability and the final amount.',
+    ].join('\n\n'));
+    expect(sendLink(cart)).toHaveAttribute('target', '_blank');
+    expect(sendLink(cart).getAttribute('rel')).toContain('noopener');
+    expect(within(cart).getByText('Your order request will be sent to the restaurant through WhatsApp. The restaurant will confirm your order.')).toBeInTheDocument();
+  });
+
+  it('ignores a table code that cannot be real', async () => {
+    renderApp(`${MARINA}?table=%3Cscript%3E`);
+    await loaded();
+    expect(screen.queryByText(/^Table/)).not.toBeInTheDocument();
+  });
+
+  it('reports price changes, sold-out and removed dishes, and sends only after they are accepted', async () => {
+    const { customer, asOwner } = twoPhones();
+    const { user } = renderApp(MARINA, customer);
+    await loaded();
+    for (const name of ['Masala Dosa', 'Chicken 65', 'Rose Milk', 'Ven Pongal']) await user.click(button(`Add ${name}`));
+    await asOwner(async (owner, items) => {
+      await owner.menu.updateItem(itemId(items, 'Masala Dosa'), { price: 125 });
+      await owner.menu.updateItem(itemId(items, 'Chicken 65'), { available: false });
+      await owner.menu.deleteItem(itemId(items, 'Rose Milk'));
+    });
+    const cart = await openCart(user);
+    const notice = await within(cart).findByRole('alert');
+    expect(notice).toHaveTextContent('Masala Dosa is now ₹125. It was ₹110.');
+    expect(notice).toHaveTextContent('Chicken 65 is sold out.');
+    expect(notice).toHaveTextContent('Rose Milk is no longer on the menu.');
+    expect(sendLink(cart)).not.toHaveAttribute('href');
+    await user.click(within(cart).getByRole('button', { name: 'OK, continue' }));
+    const text = (await readyLink(cart)).searchParams.get('text');
+    expect(text).toContain('1. Masala Dosa x 1 — ₹125\n2. Ven Pongal x 1 — ₹95\n\nSubtotal: ₹220');
+    expect(text).not.toMatch(/Chicken|Rose/);
+  });
+
+  it('checks again after a minute and when the page is looked at again', async () => {
+    const { customer, asOwner } = twoPhones();
+    const { user } = renderApp(MARINA, customer);
+    await loaded();
+    await user.click(button('Add Masala Dosa'));
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    fireEvent.click(button(/View order/));
+    const cart = screen.getByRole('dialog', { name: 'Your order' });
+    await readyLink(cart);
+    await asOwner((owner, items) => owner.menu.updateItem(itemId(items, 'Masala Dosa'), { price: 130 }));
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(await within(cart).findByText('Masala Dosa is now ₹130. It was ₹110.')).toBeInTheDocument();
+    await asOwner((owner, items) => owner.menu.updateItem(itemId(items, 'Masala Dosa'), { price: 140 }));
+    fireEvent(document, new Event('visibilitychange'));
+    expect(await within(cart).findByText('Masala Dosa is now ₹140. It was ₹110.')).toBeInTheDocument();
+  });
+
+  it('will not send while the check is failing, and recovers on retry', async () => {
+    const { api, user } = renderApp(MARINA);
+    await loaded();
+    await user.click(button('Add Masala Dosa'));
+    vi.spyOn(api.publicMenu, 'get').mockRejectedValueOnce(new Error('offline'));
+    const cart = await openCart(user);
+    await within(cart).findByText(/could not check the latest prices/);
+    expect(sendLink(cart)).not.toHaveAttribute('href');
+    const track = vi.spyOn(api.publicMenu, 'track');
+    await user.click(sendLink(cart));
+    expect(track).not.toHaveBeenCalled();
+    await user.click(within(cart).getByRole('button', { name: 'Try again' }));
+    await readyLink(cart);
+  });
+
+  it('offers a phone call when the WhatsApp number cannot work', async () => {
+    const api = createTestApi();
+    const menu = await api.publicMenu.get('marina-spice');
+    if (!menu) throw new Error('missing demo menu');
+    vi.spyOn(api.publicMenu, 'get').mockResolvedValue({ ...menu, business: { ...menu.business, whatsapp: '12' } });
+    const { user } = renderApp(MARINA, api);
+    await loaded();
+    await user.click(button('Add Masala Dosa'));
+    const cart = await openCart(user);
+    expect(within(cart).queryByRole('link', { name: 'Send on WhatsApp' })).not.toBeInTheDocument();
+    expect(within(cart).getByRole('link', { name: /Call/ })).toHaveAttribute('href', 'tel:+919000000000');
+  });
+
+  it('keeps the order after sending until the customer starts a new one', async () => {
+    const { user } = renderApp(MARINA);
+    await loaded();
+    await user.click(button('Add Masala Dosa'));
+    const cart = await openCart(user);
+    await readyLink(cart);
+    await user.click(sendLink(cart));
+    expect(within(cart).getByText('Masala Dosa')).toBeInTheDocument();
+    await user.click(within(cart).getByRole('button', { name: 'Start a new order' }));
+    expect(button('Add Masala Dosa')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /View order/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('session', () => {
+  it('keeps the cart and note over a reload, separately for each restaurant and without prices', async () => {
+    const { user } = renderApp(MARINA);
+    await loaded();
+    await user.click(button('Add Masala Dosa'));
+    await user.type(within(await openCart(user)).getByRole('textbox'), 'No onion');
+    expect(window.sessionStorage.getItem('menuza.menu.marina-spice.cart')).toBe('{"quantities":{"demo-marina-i2":1},"note":"No onion"}');
+    cleanup();
+
+    renderApp(MYLAPORE);
+    await loaded('Mylapore Coffee House');
+    expect(screen.queryByRole('button', { name: /ஆர்டரைப் பார்/ })).not.toBeInTheDocument();
+    cleanup();
+
+    const again = renderApp(MARINA);
+    await loaded();
+    expect(within(await openCart(again.user)).getByRole('textbox')).toHaveValue('No onion');
+  });
+
+  it('tells a returning customer about a dish that sold out meanwhile', async () => {
+    window.sessionStorage.setItem('menuza.menu.marina-spice.cart', '{"quantities":{"demo-marina-i4":2},"note":""}');
+    const { user } = renderApp(MARINA);
+    await loaded();
+    await user.click(button(/Your order has changed/));
+    expect(await screen.findByText(/Medu Vada \(2\) is sold out/)).toBeInTheDocument();
+  });
+
+  it('survives corrupt and blocked storage', async () => {
+    window.sessionStorage.setItem('menuza.menu.marina-spice.cart', '{"quantities":{"demo-marina-i2":-4,"x":"2"},"note":7');
+    renderApp(MARINA);
+    await loaded();
+    cleanup();
+    const blocked = () => { throw new DOMException('blocked', 'SecurityError'); };
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+    const { user } = renderApp(MARINA);
+    await loaded();
+    await user.click(button('Add Masala Dosa'));
+    expect(button(/1 item/)).toBeInTheDocument();
+  });
+});
+
+it('counts each kind of activity once, with language and table', async () => {
+  const api = createTestApi();
+  const track = vi.spyOn(api.publicMenu, 'track');
+  const { user } = renderApp(`${MARINA}?table=T01`, api);
+  await loaded();
+  await user.click(button('English'));
+  await user.click(button('தமிழ்'));
+  await user.click(button('மசாலா தோசை'));
+  await user.click(button('மூடு'));
+  await user.click(button('மசாலா தோசை சேர்'));
+  await user.click(button(/ஆர்டரைப் பார்/));
+  const send = screen.getByRole('link', { name: 'வாட்ஸ்அப்பில் அனுப்பு' });
+  await waitFor(() => expect(send).toHaveAttribute('href'));
+  await user.click(send);
+  const base = { businessId: 'demo-marina', tableCode: 'T01' };
+  expect(track.mock.calls.map(([event]) => event)).toEqual([
+    { ...base, type: 'menu_open', language: 'en' },
+    { ...base, type: 'language_select', language: 'ta' },
+    { ...base, type: 'item_view', itemId: 'demo-marina-i2', language: 'ta' },
+    { ...base, type: 'whatsapp_click', language: 'ta' },
+  ]);
+});

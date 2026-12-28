@@ -1,0 +1,198 @@
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { Button } from '../components/Button';
+import { DemoBanner } from '../components/DemoBanner';
+import { EmptyState, PageLoader } from '../components/States';
+import { usePageTitle } from '../hooks/usePageTitle';
+import { useApi } from '../services/ApiProvider';
+import type { Language, PublicItem, PublicMenu } from '../types';
+import { localized, localizedLang } from '../utils/localized';
+import { formatInr } from '../utils/money';
+import { orderSubtotal } from '../utils/whatsapp';
+import { CartSheet } from './CartSheet';
+import { DishDetails } from './DishDetails';
+import { DishRow } from './DishRow';
+import { ChevronIcon } from './Icons';
+import { MenuHeader } from './MenuHeader';
+import { buildSections, cartLines, findChanges, mergeChanges, type CartChange } from './menuModel';
+import { MenuToolbar } from './MenuToolbar';
+import { readSession, sessionKey, writeSession } from './session';
+import { STRINGS } from './strings';
+import { useCart } from './useCart';
+import { sectionId, useScrollSpy } from './useScrollSpy';
+
+const BookView = lazy(() => import('./BookView'));
+const idsToDrop = (changes: CartChange[]) => changes.filter((change) => change.kind !== 'price').map((change) => change.id);
+
+interface Props {
+  menu: PublicMenu;
+  tableCode: string | null;
+  fetchMenu: () => Promise<PublicMenu | null>;
+  /** null when the restaurant has since taken the menu down. */
+  onMenu: (menu: PublicMenu | null) => void;
+}
+
+export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
+  const { business } = menu;
+  const { track } = useApi().publicMenu;
+  const cart = useCart(business.slug);
+  const [language, setLanguage] = useState<Language>(() => {
+    const chosen = readSession(sessionKey(business.slug, 'language'));
+    return chosen === 'en' || chosen === 'ta' ? chosen : business.defaultLanguage;
+  });
+  const [view, setView] = useState<'list' | 'book'>('list');
+  const [bookPage, setBookPage] = useState<string | null>(null);
+  const [vegOnly, setVegOnly] = useState(false);
+  const [query, setQuery] = useState('');
+  const [openDish, setOpenDish] = useState<string | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  // A saved cart may hold dishes that sold out before this visit; the customer hears about those too.
+  const [changes, setChanges] = useState<CartChange[]>(() => findChanges(menu, menu, cart.quantities));
+  const [sent, setSent] = useState(false);
+  const content = useRef<HTMLElement>(null);
+  const t = STRINGS[language];
+
+  usePageTitle(business.name);
+  useEffect(() => {
+    document.documentElement.lang = language;
+    return () => {
+      document.documentElement.lang = 'en';
+    };
+  }, [language]);
+
+  const { remove, change } = cart;
+  const [staleIds] = useState(() => idsToDrop(changes));
+  useEffect(() => {
+    if (staleIds.length) remove(staleIds);
+  }, [staleIds, remove]);
+
+  // Owners previewing a draft are not customers.
+  const counted = business.status === 'published';
+  const event = { businessId: business.id, language, tableCode };
+  const openCounted = useRef(false);
+  useEffect(() => {
+    if (openCounted.current || !counted) return;
+    openCounted.current = true;
+    void track({ type: 'menu_open', businessId: business.id, language, tableCode });
+  }, [counted, track, business.id, language, tableCode]);
+
+  // Read through a ref so that this callback stays the same and dish rows are not redrawn.
+  const latestEvent = useRef({ event, counted });
+  useEffect(() => {
+    latestEvent.current = { event, counted };
+  });
+  const showDish = useCallback((itemId: string) => {
+    setOpenDish(itemId);
+    if (latestEvent.current.counted) void track({ ...latestEvent.current.event, type: 'item_view', itemId });
+  }, [track]);
+
+  const switchLanguage = (next: Language) => {
+    if (next === language) return;
+    setLanguage(next);
+    writeSession(sessionKey(business.slug, 'language'), next);
+    if (counted) void track({ ...event, language: next, type: 'language_select' });
+  };
+
+  const onLatestMenu = (latest: PublicMenu | null) => {
+    if (latest) {
+      const found = findChanges(menu, latest, cart.quantities);
+      if (found.length) {
+        remove(idsToDrop(found));
+        setChanges((pending) => mergeChanges(pending, found));
+      }
+    }
+    onMenu(latest);
+  };
+
+  const deferredQuery = useDeferredValue(query);
+  const sections = useMemo(() => buildSections(menu, deferredQuery, vegOnly), [menu, deferredQuery, vegOnly]);
+  const categories = sections.map((section) => section.category);
+  const spy = useScrollSpy(categories.map((category) => category.id), view === 'list');
+  const lines = cartLines(menu, cart.quantities);
+  const count = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const subtotal = orderSubtotal(lines.map(({ item, quantity }) => ({ name: item.nameEn, quantity, price: item.price })));
+  const dish = menu.items.find((item) => item.id === openDish);
+  const hasDishes = menu.items.length > 0;
+  const filtering = vegOnly || deferredQuery.trim() !== '';
+
+  const showView = (next: 'list' | 'book') => {
+    if (next === view) return;
+    if (next === 'book') setBookPage(null);
+    setView(next);
+    content.current?.scrollIntoView();
+  };
+  const renderDishes = ({ items }: { items: PublicItem[] }) => (
+    <ul className="pm-dishes">
+      {items.map((item) => <DishRow key={item.id} item={item} language={language} quantity={cart.quantities[item.id] ?? 0} onOpen={showDish} onChange={change} />)}
+    </ul>
+  );
+  const barVisible = count > 0 || changes.length > 0;
+
+  return (
+    <div className={`pm ${barVisible ? 'pm-with-bar' : ''}`} data-theme={business.theme}>
+      <DemoBanner />
+      {business.status === 'draft' && <p className="pm-preview" role="note">{t.preview}</p>}
+      <MenuHeader business={business} language={language} tableCode={tableCode} />
+      <MenuToolbar
+        language={language} onLanguage={switchLanguage}
+        browse={hasDishes ? {
+          categories,
+          current: view === 'book' ? bookPage : spy.current,
+          onCategory: view === 'book' ? setBookPage : spy.jumpTo,
+          vegOnly, onVegOnly: setVegOnly,
+          query, onQuery: (next) => { setQuery(next); content.current?.scrollIntoView(); },
+        } : null}
+      />
+      <main className="pm-content" ref={content}>
+        {hasDishes && (
+          <div className="pm-view-switch" role="group" aria-label={t.view}>
+            <button type="button" aria-pressed={view === 'list'} onClick={() => showView('list')}>{t.list}</button>
+            <button type="button" aria-pressed={view === 'book'} onClick={() => showView('book')}>{t.book}</button>
+          </div>
+        )}
+        <p className="sr-only" role="status">{filtering ? t.found(sections.reduce((sum, section) => sum + section.items.length, 0)) : ''}</p>
+        {!hasDishes ? <EmptyState title={t.emptyTitle}>{t.emptyBody}</EmptyState>
+          : sections.length === 0 ? (
+            <EmptyState title={t.noMatches} action={<Button onClick={() => { setQuery(''); setVegOnly(false); }}>{t.showAll}</Button>}>{t.noMatchesBody}</EmptyState>
+          ) : view === 'book' ? (
+            <Suspense fallback={<PageLoader label={t.loading} />}>
+              <BookView business={business} sections={sections} language={language} current={bookPage} onTurn={setBookPage} renderDishes={renderDishes} />
+            </Suspense>
+          ) : sections.map((section) => (
+            <section key={section.category.id} id={sectionId(section.category.id)} className="pm-section" aria-labelledby={`${sectionId(section.category.id)}-title`}>
+              <h2 id={`${sectionId(section.category.id)}-title`} tabIndex={-1} lang={localizedLang(language, section.category.nameTa)}>
+                {localized(language, section.category.nameEn, section.category.nameTa)}
+              </h2>
+              {renderDishes(section)}
+            </section>
+          ))}
+      </main>
+      <footer className="pm-footer">
+        <span>{t.menuBy} <Link to="/" lang="en">Menuza</Link></span>
+        <Link to="/privacy">{t.privacy}</Link>
+      </footer>
+
+      {barVisible && (
+        <div className="pm-bar">
+          <button type="button" aria-haspopup="dialog" onClick={() => setCartOpen(true)}>
+            {count > 0
+              ? <span className="pm-bar-total"><span>{t.items(count)}</span><strong>{formatInr(subtotal)}</strong></span>
+              : <span>{t.orderChanged}</span>}
+            <span className="pm-bar-open">{t.viewOrder}<ChevronIcon /></span>
+          </button>
+        </div>
+      )}
+      {dish && <DishDetails item={dish} language={language} quantity={cart.quantities[dish.id] ?? 0} onChange={change} onClose={() => setOpenDish(null)} />}
+      {cartOpen && (
+        <CartSheet
+          business={business} language={language} tableCode={tableCode} lines={lines} note={cart.note} changes={changes} sent={sent}
+          fetchMenu={fetchMenu} onLatestMenu={onLatestMenu} onAcceptChanges={() => setChanges([])}
+          onChange={change} onRemove={remove} onNote={cart.setNote}
+          onSend={() => { setSent(true); if (counted) void track({ ...event, type: 'whatsapp_click' }); }}
+          onNewOrder={() => { cart.clear(); setChanges([]); setSent(false); setCartOpen(false); }}
+          onClose={() => setCartOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
