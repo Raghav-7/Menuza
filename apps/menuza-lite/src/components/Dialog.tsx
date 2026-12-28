@@ -34,8 +34,15 @@ export function Dialog({ title, onClose, children, variant = 'dialog', closeLabe
       aria-labelledby={titleId}
       onCancel={(event) => {
         // A file picker inside the dialog also sends "cancel" when dismissed.
-        if (event.target !== event.currentTarget) return;
+        if (event.target !== event.currentTarget || !event.cancelable) return;
         event.preventDefault();
+        onClose();
+      }}
+      onClose={(event) => {
+        // After repeated Escape or Back presses the browser closes a dialog without letting us refuse.
+        // Show it again first, so that a form asking "discard changes?" is still there.
+        if (event.target !== event.currentTarget || event.currentTarget.open) return;
+        event.currentTarget.showModal();
         onClose();
       }}
       onMouseDown={(event) => {
