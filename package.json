@@ -1,0 +1,12 @@
+{
+  "name": "menuza-platform",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm --workspace=apps/menuza-lite run dev",
+    "build": "npm --workspace=apps/menuza-lite run build",
+    "preview": "npm --workspace=apps/menuza-lite run preview"
+  }
+}
