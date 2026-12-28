@@ -1,0 +1,35 @@
+# Implementation status
+
+## 1. Audit of the starting point (commit `9daaf5f`)
+
+A single React page of about 1,000 lines. It builds, but nothing leaves the browser.
+
+| Area | What was there | Verdict |
+|---|---|---|
+| Roles | A "View as" dropdown switching between admin, owner and customer | No authentication at all. Removed. |
+| Persistence | One JSON blob in `localStorage` | Not shared between devices. Replaced by PostgreSQL. |
+| Menu editing | Add, edit, sold-out toggle | Useful flow, kept as a concept. No delete, no categories, no validation (negative prices accepted). |
+| Tamil | Fields for both languages | Kept. The "Auto-Translate" button used a six-word dictionary and otherwise appended "(தமிழ்)" to the English name. Removed. |
+| Customer menu | 3D page-turning book inside a drawn phone frame | Book kept as an optional view. Phone frame and fake status bar removed. |
+| WhatsApp | `wa.me` link with a basic message | Rebuilt: table, note, line prices, normalised number, price re-check. |
+| QR | Real encoder, but always pointing at `https://menuza.in/m/marina-spice` | Encoder kept, destination now comes from the running site. |
+| Analytics | "1,428 scans", "78% Android", "38% Tamil" typed into the JSX | Invented. Replaced by stored events. |
+| HTML templates | Admin could upload HTML, sanitised and shown in an iframe with `allow-same-origin` | Unsafe extension point. Replaced by built-in themes; DOMPurify is no longer needed. |
+| Platform admin | Lists businesses and toggles a flag in local state | No backend behind it. Removed; see known limitations. |
+| Combos, Google review | Hardcoded combo with a discount | Not in the version 1 scope. Removed. |
+| Tests | None | Added. |
+| Repository | `tsconfig.tsbuildinfo` tracked; `.env.*` ignore rule also hid `.env.example` | Fixed. |
+
+## 2. Checklist
+
+| Milestone | State |
+|---|---|
+| Audit and planning documents | Done |
+| Architecture, routing, data layer | In progress |
+| Database schema, RLS, storage | Pending |
+| Owner dashboard and onboarding | Pending |
+| Menu and category management | Pending |
+| Public menu | Pending |
+| QR and WhatsApp | Pending |
+| Analytics | Pending |
+| Tests, review, deployment docs | Pending |
