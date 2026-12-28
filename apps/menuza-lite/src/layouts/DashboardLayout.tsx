@@ -27,7 +27,9 @@ export default function DashboardLayout() {
   const { pathname } = useLocation();
   const { business } = useBusiness();
 
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   const signOut = async () => {
     try {

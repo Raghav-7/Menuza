@@ -1,0 +1,63 @@
+# Supabase setup
+
+You need a free Supabase project. Allow about 15 minutes.
+
+## 1. Create the project
+
+At [supabase.com](https://supabase.com), create a project. Choose the **Mumbai (ap-south-1)** region for customers in Chennai. Keep the database password somewhere safe; the app never needs it.
+
+## 2. Create the tables, rules and image bucket
+
+**With the command line** (recommended, records what has been applied):
+
+```bash
+npx supabase login
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase db push
+```
+
+If `link` asks for a config file, run `npx supabase init` first and keep the existing `supabase/migrations` folder.
+
+**Or in the browser:** open **SQL Editor** and run each file in `supabase/migrations` in name order. Run each one once.
+
+The fourth file creates the public `menu-images` bucket (3 MB limit; WebP, JPEG and PNG only) and its access rules. There is nothing to click in Storage.
+
+## 3. Authentication
+
+In **Authentication**:
+
+1. **URL configuration**: set *Site URL* to your public address, for example `https://menu.example.com`. Under *Redirect URLs* add `https://menu.example.com/**`, and `http://localhost:5173/**` for development.
+2. **Sign in / providers**: keep *Email* on. Keep *Confirm email* on for real use. Turning it off lets owners in without checking the address.
+3. **Passwords**: set the minimum length to 8 to match the form. Turn on leaked-password protection if your plan has it.
+4. **Emails**: the built-in sender is for testing and allows only a few emails an hour. Add your own SMTP provider before inviting restaurants, or sign-up and password-reset emails will stop arriving.
+
+## 4. Connect the app
+
+In **Project settings > API**, copy the project URL and the **anon** (or *publishable*) key.
+
+```bash
+cd apps/menuza-lite
+cp .env.example .env.local
+```
+
+| Variable | Value |
+|---|---|
+| `VITE_SUPABASE_URL` | `https://YOUR_PROJECT_REF.supabase.co` |
+| `VITE_SUPABASE_ANON_KEY` | the anon or publishable key |
+| `VITE_DEMO_MODE` | empty, or `false` to rule out the demo |
+| `VITE_PUBLIC_APP_URL` | the address to print in QR codes; empty uses the address you open the dashboard from |
+
+The anon key is meant to be public. The `service_role` or `sb_secret_` key bypasses every rule: never put it here. The app refuses to start if it finds one.
+
+## 5. Check it works
+
+1. Sign up, confirm the email, and create a restaurant with one category and one dish.
+2. Open its menu in a private window. It should say the menu is not available, because it is a draft.
+3. Publish in Settings and reload. The dish appears.
+4. Sign up with a second email. The first restaurant must not be visible anywhere.
+5. In the SQL Editor, this must return no rows:
+
+```sql
+select relname from pg_class
+where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity;
+```

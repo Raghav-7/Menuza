@@ -137,7 +137,7 @@ export default function QrCodesPage() {
         {!tables.loading && !tables.error && (
           <div className="form-grid">
             <form className="inline-form" onSubmit={addMany} noValidate>
-              <TextField label="Number of tables to add" type="number" inputMode="numeric" min={1} max={MAX_AT_ONCE} value={count} error={errors.count} onChange={(event) => setCount(event.target.value)} />
+              <TextField label="Tables to add" type="number" inputMode="numeric" min={1} max={MAX_AT_ONCE} value={count} error={errors.count} onChange={(event) => setCount(event.target.value)} />
               <Button type="submit" busy={adding === 'count'}>Add tables</Button>
             </form>
             <form className="inline-form" onSubmit={addNamed} noValidate>
