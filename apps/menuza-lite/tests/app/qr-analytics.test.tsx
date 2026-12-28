@@ -1,0 +1,71 @@
+import { screen, within } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import { ApiError } from '../../src/services/api';
+import { createTestApi, renderApp, signIn } from '../support/renderApp';
+
+async function open(path: string, email?: string) {
+  const api = createTestApi();
+  await signIn(api, email);
+  return renderApp(path, api);
+}
+
+it('points codes at this site, this restaurant and the chosen table', async () => {
+  const { user } = await open('/dashboard/qr');
+  const base = `${window.location.origin}/m/marina-spice`;
+  expect(await screen.findByRole('link', { name: base })).toHaveAttribute('href', base);
+  await user.click(await screen.findByRole('button', { name: 'T02' }));
+  expect(screen.getByRole('link', { name: `${base}?table=T02` })).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: 'QR code for Marina Spice Kitchen, Table T02' })).toBeInTheDocument();
+});
+
+it('adds, names, rejects and removes tables', async () => {
+  const { user, container } = await open('/dashboard/qr', 'meena@demo.menuza');
+  expect(await screen.findByText('No table codes yet')).toBeInTheDocument();
+  const count = screen.getByLabelText('Tables to add');
+  await user.clear(count);
+  await user.type(count, '500');
+  await user.click(screen.getByRole('button', { name: 'Add tables' }));
+  expect(count).toHaveAccessibleDescription(/1 to 50/);
+  await user.clear(count);
+  await user.type(count, '2');
+  await user.click(screen.getByRole('button', { name: 'Add tables' }));
+  expect(await screen.findByRole('button', { name: 'T02' })).toBeInTheDocument();
+
+  const name = screen.getByLabelText('Or add one by name');
+  await user.type(name, 't01');
+  await user.click(screen.getByRole('button', { name: 'Add' }));
+  expect(name).toHaveAccessibleDescription(/already exists/);
+  await user.clear(name);
+  await user.type(name, 'patio-1');
+  await user.click(screen.getByRole('button', { name: 'Add' }));
+  expect(await screen.findByRole('button', { name: 'PATIO-1' })).toBeInTheDocument();
+  expect(container.querySelectorAll('.print-sheet .qr-card')).toHaveLength(3);
+
+  await user.click(screen.getByRole('button', { name: 'Remove table T01' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove table' }));
+  await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'T01' })).not.toBeInTheDocument());
+});
+
+it('shows only recorded activity, and an empty state when there is none', async () => {
+  const { api, user } = await open('/dashboard/analytics', 'meena@demo.menuza');
+  expect(await screen.findByText('No activity in this period')).toBeInTheDocument();
+  const mine = await api.business.getMine();
+  const visit = { businessId: mine?.id ?? '', language: 'ta', tableCode: null } as const;
+  await api.auth.signOut();
+  await api.publicMenu.track({ ...visit, type: 'menu_open' });
+  await api.publicMenu.track({ ...visit, type: 'item_view', itemId: 'demo-mylapore-i1' });
+  await signIn(api, 'meena@demo.menuza');
+  await user.click(await screen.findByRole('button', { name: 'Today' }));
+  expect((await screen.findByText('Menu opens', { selector: 'dt' })).nextSibling).toHaveTextContent('1');
+  expect(screen.getByText('WhatsApp order taps').nextSibling).toHaveTextContent('0');
+  expect(within(screen.getByRole('region', { name: 'Most viewed dishes' })).getByText('Degree Coffee')).toBeInTheDocument();
+  expect(screen.getByText('No visits from table QR codes in this period.')).toBeInTheDocument();
+});
+
+it('says so when figures cannot be loaded', async () => {
+  const api = createTestApi();
+  await signIn(api);
+  vi.spyOn(api.analytics, 'summary').mockRejectedValue(new ApiError('network', 'Could not reach Menuza.'));
+  renderApp('/dashboard/analytics', api);
+  expect(await screen.findByText('Could not reach Menuza.')).toBeInTheDocument();
+});

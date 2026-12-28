@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { PGlite, Transaction } from '@electric-sql/pglite';
+import { sign, TEST_ANON_KEY, TEST_SECRET } from './anonKey.ts';
 import { asUser, createDatabase } from './database.ts';
 
 /**
@@ -8,17 +9,9 @@ import { asUser, createDatabase } from './database.ts';
  * Permissions come from PostgreSQL, not from here. For tests only: it covers just
  * the request shapes supabase-js sends for this app and is not a Supabase replacement.
  */
-const SECRET = 'test-only';
-export const TEST_ANON_KEY = sign({ role: 'anon' });
-
-function sign(claims: object): string {
-  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  const body = `${part({ alg: 'HS256', typ: 'JWT' })}.${part(claims)}`;
-  return `${body}.${createHmac('sha256', SECRET).update(body).digest('base64url')}`;
-}
 function verify(token: string): { sub?: string } | null {
   const [head, body, signature] = token.split('.');
-  if (!body || createHmac('sha256', SECRET).update(`${head}.${body}`).digest('base64url') !== signature) return null;
+  if (!body || createHmac('sha256', TEST_SECRET).update(`${head}.${body}`).digest('base64url') !== signature) return null;
   return JSON.parse(Buffer.from(body, 'base64url').toString()) as { sub?: string };
 }
 
@@ -101,7 +94,7 @@ async function auth(db: PGlite, request: Request, url: URL, userId: string | nul
     const expires_at = Math.floor(Date.now() / 1000) + 3600;
     return { access_token: sign({ sub: user.id, role: 'authenticated', exp: expires_at }), token_type: 'bearer', expires_in: 3600, expires_at, refresh_token: user.id, user: json(user) };
   };
-  const hash = (password: string) => createHmac('sha256', SECRET).update(password).digest('hex');
+  const hash = (password: string) => createHmac('sha256', TEST_SECRET).update(password).digest('hex');
   const find = async (column: 'id' | 'email', value: string) => (await db.query<UserRow & { encrypted_password: string }>(`select * from auth.users where ${column} = $1`, [value])).rows[0];
   const body = request.method === 'GET' || request.headers.get('content-length') === '0' ? {} : ((await request.json().catch(() => ({}))) as { email?: string; password?: string; refresh_token?: string; data?: object });
 

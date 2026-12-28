@@ -5,7 +5,8 @@ import { createDemoApi } from '../../src/services/demo/demoApi';
 import { createSupabaseApi } from '../../src/services/supabase/supabaseApi';
 import type { BusinessInput, MenuItemInput } from '../../src/types';
 import { everyDay } from '../../src/utils/hours';
-import { startSupabaseEmulator, TEST_ANON_KEY } from '../support/supabaseEmulator';
+import { TEST_ANON_KEY } from '../support/anonKey';
+import { startSupabaseEmulator } from '../support/supabaseEmulator';
 
 const business = (slug: string, patch: Partial<BusinessInput> = {}): BusinessInput => ({
   slug, name: 'Test Mess', description: '', descriptionTa: '', address: '1 Main Road, Chennai', phone: '+91 98400 12345',
