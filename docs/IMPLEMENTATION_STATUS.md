@@ -32,5 +32,5 @@ A single React page of about 1,000 lines. It builds, but nothing leaves the brow
 | Public menu | Done |
 | QR and WhatsApp | Done |
 | Analytics | Done |
-| Independent review and QA | First round done and acted on; results in [TEST_PLAN.md](TEST_PLAN.md) |
+| Independent review and QA | Done; results in [TEST_PLAN.md](TEST_PLAN.md) |
 | Hosted Supabase project and live site | Waiting for accounts; steps in [PILOT_LAUNCH.md](PILOT_LAUNCH.md) |

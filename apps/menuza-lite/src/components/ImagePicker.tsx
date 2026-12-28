@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { IMAGE_TYPES, imageFileError } from '../utils/image';
 import { Button } from './Button';
 
@@ -10,6 +10,7 @@ interface Props { label: string; hint?: string; savedUrl: string | null; change:
 export function ImagePicker({ label, hint, savedUrl, change, onChange, shape = 'square' }: Props) {
   const id = useId();
   const [error, setError] = useState<string | null>(null);
+  const beforeLast = useRef<ImageChange>(undefined);
   const [preview, setPreview] = useState<string | null>(null);
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export function ImagePicker({ label, hint, savedUrl, change, onChange, shape = '
           // An empty or damaged file: say so now, not after saving.
           if (!change) return;
           setError('This file could not be read as a picture. Try another one.');
-          onChange(undefined);
+          onChange(beforeLast.current);
         }} /> : <span aria-hidden="true">No picture</span>}</div>
         <div className="image-actions">
           <label className="btn btn-secondary">
@@ -43,7 +44,9 @@ export function ImagePicker({ label, hint, savedUrl, change, onChange, shape = '
                 if (!file) return;
                 const problem = imageFileError(file);
                 setError(problem);
-                if (!problem) onChange(file);
+                if (problem) return;
+                beforeLast.current = change;
+                onChange(file);
               }}
             />
           </label>

@@ -370,9 +370,15 @@ test('the keyboard focus stays put, and a damaged picture is refused at once', a
   await expect(available).toBeFocused();
 
   await page.getByRole('button', { name: 'Edit Masala Dosa' }).click();
+  const photo = page.locator('.image-frame img');
+  await page.getByLabel('Photo').setInputFiles(picture());
+  await expect(photo).toBeVisible();
   await page.getByLabel('Photo').setInputFiles({ name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') });
   await expect(page.getByText('This file could not be read as a picture. Try another one.')).toBeVisible();
+  // The good picture chosen before is still there.
+  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 
+  page.once('dialog', (dialog) => void dialog.accept());
   await page.goto('/dashboard/categories');
   await page.getByRole('button', { name: /^Starters/ }).focus();
   await page.keyboard.press('Enter');

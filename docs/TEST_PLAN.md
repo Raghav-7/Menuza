@@ -1,6 +1,6 @@
 # Test plan
 
-Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when someone, or a named automated test, ran it on the commit given in the results. `Fixed, to retest` means it failed, was corrected, and QA has not repeated it yet.
+Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when someone, or a named automated test, ran it on the commit given in the results.
 
 ## Acceptance criteria
 
@@ -33,7 +33,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-12 | AC-2 | Add, increase, decrease, remove; add a note; check the subtotal | Correct figures | | Pass |
 | TC-13 | AC-2 | Read the WhatsApp link with `&`, `#`, Tamil and a line break in the note | Right number; decoded text matches the agreed message | | Pass |
 | TC-14 | AC-2 | Change a price and sell out a dish while the customer's order is open | Customer is told before sending; totals update | | Pass |
-| TC-15 | AC-2 | Open the menu book, by swipe, button and keyboard, and with reduced motion | Same dishes and cart; no animation when reduced | | Fixed, to retest |
+| TC-15 | AC-2 | Open the menu book, by swipe, button and keyboard, and with reduced motion | Same dishes and cart; no animation when reduced | | Pass |
 | TC-16 | AC-3 | Visit as a customer, then open analytics as the owner | Counts match exactly what was done | | Pass |
 | TC-17 | AC-3 | Change a price and mark a dish sold out from the list | Next customer sees both | | Pass |
 | TC-18 | AC-3 | Analytics with no events | Empty state, no invented figures | | Pass |
@@ -41,10 +41,10 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-20 | AC-4 | Owner B calls the API directly with owner A's ids | Nothing returned, nothing changed | | Pass |
 | TC-21 | AC-4 | Visitor opens every dashboard address | Sign-in page | | Pass |
 | TC-22 | AC-5 | Type check, build, full test run | All pass | | Pass |
-| TC-23 | AC-5 | Search the repository and the live build for secrets and fixed figures; watch what a live site downloads | None, and the demo file is never loaded | | Fixed, to retest |
+| TC-23 | AC-5 | Search the repository and the live build for secrets and fixed figures; watch what a live site downloads | None, and the demo file is never loaded | | Pass |
 | TC-24 | AC-6 | Production build with no settings | Clear explanation, no demo | | Pass |
-| TC-25 | AC-6 | Demo build | Labelled on every page | | Fixed, to retest |
-| TC-26 | AC-7 | Every page at 360 and 1280 px | No sideways scroll, nothing cut off or covered | | Fixed, to retest |
+| TC-25 | AC-6 | Demo build | Labelled on every page | | Pass |
+| TC-26 | AC-7 | Every page at 360 and 1280 px | No sideways scroll, nothing cut off or covered | | Pass |
 | TC-27 | AC-7 | Main journeys with the keyboard only | Everything reachable, focus visible | | Pass |
 | TC-28 | AC-8 | Database unreachable: public menu, sign-in, saving a dish | Clear message and retry; the form keeps its content | | Pass |
 | TC-29 | AC-8 | Picture upload fails; wrong file type; file too large | Explained; the rest of the form is kept | | Pass |
@@ -70,5 +70,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | Q-11 Very long names use more paper when printing | Kept: every code still prints correctly |
 | Q-12 Keyboard focus lost after some actions | Fixed |
 | Q-13 A damaged picture was reported only on saving | Fixed: reported at once |
+
+**Retest on commit `1eb3d9b`:** QA passed. All 11 corrected defects are fixed and TC-15, TC-23, TC-25 and TC-26 pass. The other cases were not all repeated by hand. The Reviewer found no blockers and nine smaller issues, and QA two more nits, one of them the same. All were corrected afterwards and are covered by automated tests or by reading; neither has repeated them.
 
 **Not covered by any test so far:** a hosted Supabase project, a real phone or printer, Safari, and a screen reader.
