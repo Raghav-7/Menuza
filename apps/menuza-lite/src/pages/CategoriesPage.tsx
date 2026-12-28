@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBusiness } from '../auth/BusinessProvider';
 import { Button } from '../components/Button';
 import { Switch } from '../components/Field';
+import { focusPageTitle } from '../components/focus';
 import { CategoryForm } from '../components/owner/CategoryForm';
 import { DeleteCategoryDialog } from '../components/owner/DeleteCategoryDialog';
 import { MoveButtons } from '../components/owner/MoveButtons';
@@ -68,10 +69,21 @@ export default function CategoriesPage() {
     });
   };
 
+  // An added suggestion's button disappears: go on to the next one.
+  const suggestions = useRef<HTMLDivElement>(null);
+  const [added, setAdded] = useState(0);
+  useEffect(() => {
+    if (!added || document.activeElement !== document.body) return;
+    const next = suggestions.current?.querySelector('button');
+    if (next) next.focus();
+    else focusPageTitle();
+  }, [added]);
+
   const addSuggestion = (suggestion: (typeof SUGGESTIONS)[number]) =>
     whileBusy(suggestion.nameEn, async () => {
       const created = await api.menu.createCategory(business.id, { ...suggestion, enabled: true });
       setCategories((rows) => [...rows, created]);
+      setAdded((count) => count + 1);
       notify(`${created.nameEn} added.`);
     });
 
@@ -136,7 +148,7 @@ export default function CategoriesPage() {
         <section className="suggestions" aria-label="Suggestions">
           <h2>Common categories</h2>
           <p className="muted">Tap to add. You can rename or delete them later.</p>
-          <div className="row">
+          <div className="row" ref={suggestions}>
             {unused.map((suggestion) => (
               <Button key={suggestion.nameEn} busy={busyIds.has(suggestion.nameEn)} onClick={() => void addSuggestion(suggestion)}>
                 {suggestion.nameEn} <span className="muted" lang="ta">{suggestion.nameTa}</span>

@@ -16,6 +16,7 @@ import { ChevronIcon } from './Icons';
 import { MenuHeader } from './MenuHeader';
 import { buildSections, cartLines, findChanges, mergeChanges, type CartChange } from './menuModel';
 import { MenuToolbar } from './MenuToolbar';
+import { asLastSeen, saveSeenPrices } from './seenPrices';
 import { readSession, sessionKey, writeSession } from './session';
 import { STRINGS } from './strings';
 import { useCart } from './useCart';
@@ -46,8 +47,9 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
   const [query, setQuery] = useState('');
   const [openDish, setOpenDish] = useState<string | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
-  // A saved cart may hold dishes that sold out before this visit; the customer hears about those too.
-  const [changes, setChanges] = useState<CartChange[]>(() => findChanges(menu, menu, cart.quantities));
+  // A saved cart may hold dishes that sold out or changed price before this visit; the customer hears about those too.
+  const [changes, setChanges] = useState<CartChange[]>(() => findChanges(asLastSeen(menu), menu, cart.quantities));
+  useEffect(() => saveSeenPrices(menu, cart.quantities, changes), [menu, cart.quantities, changes]);
   const [sent, setSent] = useState(false);
   const content = useRef<HTMLElement>(null);
   const t = STRINGS[language];

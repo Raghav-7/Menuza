@@ -33,6 +33,17 @@ const FONT = "'Anek Tamil Variable', 'Noto Sans Tamil', 'Nirmala UI', system-ui,
 const escapeXml = (text: string) =>
   text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
+/** The name on one line, or in smaller letters on two of about equal length, with the size to use for each. */
+function titleLines(title: string): { text: string; y: number; size: number }[] {
+  if (title.length <= 27) return [{ text: title, y: 1050, size: 64 }];
+  const words = title.split(/\s+/);
+  const longest = (at: number) => Math.max(words.slice(0, at).join(' ').length, words.slice(at).join(' ').length);
+  let split = 1;
+  for (let at = 2; at < words.length; at++) if (longest(at) < longest(split)) split = at;
+  if (words.length < 2) return [{ text: title, y: 1050, size: 64 }];
+  return [{ text: words.slice(0, split).join(' '), y: 1025, size: 46 }, { text: words.slice(split).join(' '), y: 1077, size: 46 }];
+}
+
 /** A standalone file with the label underneath, for a print shop. */
 export function qrSvgFile(url: string, label: QrLabel): string {
   const { size, path } = qrPath(url);
@@ -42,7 +53,7 @@ export function qrSvgFile(url: string, label: QrLabel): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1180" width="1000" height="1180">`
     + `<rect width="1000" height="1180" fill="#fff"/><path transform="scale(${scale})" d="${path}" fill="#102c35"/>`
     + `<g fill="#102c35" text-anchor="middle" font-family="${FONT}">`
-    + `<text x="500" y="1050" font-size="64" font-weight="700"${fit(label.title, 34)}>${escapeXml(label.title)}</text>`
+    + titleLines(label.title).map(({ text, y, size: letters }) => `<text x="500" y="${y}" font-size="${letters}" font-weight="700"${fit(text, letters * 0.53)}>${escapeXml(text)}</text>`).join('')
     + `<text x="500" y="1125" font-size="44"${fit(label.subtitle, 23)}>${escapeXml(label.subtitle)}</text></g></svg>`;
 }
 
@@ -64,8 +75,10 @@ export async function qrPngFile(url: string, label: QrLabel): Promise<Blob> {
   context.fill(new Path2D(path));
   context.restore();
   context.textAlign = 'center';
-  context.font = `700 ${width * 0.064}px ${FONT}`;
-  context.fillText(label.title, width / 2, width * 1.05, width * 0.92);
+  for (const { text, y, size: letters } of titleLines(label.title)) {
+    context.font = `700 ${(width * letters) / 1000}px ${FONT}`;
+    context.fillText(text, width / 2, (width * y) / 1000, width * 0.92);
+  }
   context.font = `400 ${width * 0.044}px ${FONT}`;
   context.fillText(label.subtitle, width / 2, width * 1.125, width * 0.92);
   return new Promise((resolve, reject) =>

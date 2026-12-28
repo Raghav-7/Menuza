@@ -41,10 +41,11 @@ export function SelectField({ label, hint, error, optional, children, ...select 
 }
 
 /** An on/off setting that applies immediately. The label says what "on" means. */
+/** `disabled` ignores changes but keeps the keyboard focus, which a truly disabled box would lose. */
 export function Switch({ label, checked, onChange, disabled, hideLabel }: { label: string; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; hideLabel?: boolean }) {
   return (
     <label className="switch">
-      <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+      <input type="checkbox" role="switch" checked={checked} aria-disabled={disabled || undefined} onChange={(event) => { if (!disabled) onChange(event.target.checked); }} />
       <span className="switch-track" aria-hidden="true" />
       <span className={hideLabel ? 'sr-only' : undefined}>{label}</span>
     </label>

@@ -36,6 +36,10 @@ describe('QR codes', () => {
     expect(svg).not.toContain('<script>');
     expect(new DOMParser().parseFromString(svg, 'image/svg+xml').querySelector('text')?.textContent).toBe('Tom & <script>');
   });
+  it('puts a long restaurant name on two lines', () => {
+    const svg = new DOMParser().parseFromString(qrSvgFile('https://x.test/m/a', { title: 'Sri Annapoorna Traditional Vegetarian Restaurant and Sweets, Mylapore', subtitle: 'Table T01' }), 'image/svg+xml');
+    expect([...svg.querySelectorAll('text')].map((line) => line.textContent)).toEqual(['Sri Annapoorna Traditional Vegetarian', 'Restaurant and Sweets, Mylapore', 'Table T01']);
+  });
   it('number new tables around existing ones', () => {
     expect(nextTableCodes(['T02', 'PATIO'], 3)).toEqual(['T01', 'T03', 'T04']);
   });
@@ -88,7 +92,7 @@ it('formats rupees the Indian way', () => {
 });
 
 describe('prices and amounts', () => {
-  it.each([['120', 120], ['₹ 120.50', 120.5], ['1,200', 1200], ['0', 0], ['-5', null], ['', null], ['12.345', null], ['1e3', null], ['100001', null], ['abc', null]])('price %s -> %s', (text, price) => {
+  it.each([['120', 120], ['₹ 120.50', 120.5], ['1,200', 1200], ['1,00,000', 100000], ['100,000', 100000], ['12,50', null], ['1,00', null], ['1,00,00', null], ['0', 0], ['-5', null], ['', null], ['12.345', null], ['1e3', null], ['100001', null], ['abc', null]])('price %s -> %s', (text, price) => {
     expect(parsePrice(text)).toBe(price);
   });
   it('treats empty nutrition as not supplied, never zero', () => {

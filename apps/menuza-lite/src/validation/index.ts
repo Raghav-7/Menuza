@@ -12,10 +12,10 @@ function finish<T>(value: T, errors: FieldErrors<T>): Validated<T> {
 
 export const PRICE_MAX = 100_000;
 
-/** Accepts "120", "120.50" or "1,200". Returns null for anything else, including negatives. */
+/** Accepts "120", "120.50", "1,200" and "1,00,000". Refuses "12,50", which might mean 12.50 or 1,250. */
 export function parsePrice(text: string): number | null {
   const clean = text.trim().replace(/^₹\s*/, '');
-  if (!/^(\d+|\d{1,3}(,\d{2,3})+)(\.\d{1,2})?$/.test(clean)) return null;
+  if (!/^(\d+|\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})*,\d{3})(\.\d{1,2})?$/.test(clean)) return null;
   const price = Number(clean.replace(/,/g, ''));
   return price <= PRICE_MAX ? price : null;
 }

@@ -25,7 +25,12 @@ export function ImagePicker({ label, hint, savedUrl, change, onChange, shape = '
       <span className="field-label" id={id}>{label}<span className="field-optional"> (optional)</span></span>
       {hint && <div className="field-hint" id={`${id}-hint`}>{hint}</div>}
       <div className="image-picker">
-        <div className={`image-frame image-${shape}`}>{shown ? <img src={shown} alt="" /> : <span aria-hidden="true">No picture</span>}</div>
+        <div className={`image-frame image-${shape}`}>{shown ? <img src={shown} alt="" onError={() => {
+          // An empty or damaged file: say so now, not after saving.
+          if (!change) return;
+          setError('This file could not be read as a picture. Try another one.');
+          onChange(undefined);
+        }} /> : <span aria-hidden="true">No picture</span>}</div>
         <div className="image-actions">
           <label className="btn btn-secondary">
             {shown ? 'Change picture' : 'Choose picture'}

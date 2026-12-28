@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '../services/api';
 import { Button } from './Button';
+import { focusPageTitle } from './focus';
 
 interface DialogProps {
   title: string;
@@ -23,7 +24,9 @@ export function Dialog({ title, onClose, children, variant = 'dialog', closeLabe
     dialog?.showModal();
     return () => {
       dialog?.close();
-      if (returnTo instanceof HTMLElement) returnTo.focus();
+      if (returnTo instanceof HTMLElement && returnTo.isConnected && returnTo !== document.body) returnTo.focus();
+      // Not while another dialog, such as a question about this one, is still open.
+      else if (!document.querySelector('dialog[open]')) focusPageTitle();
     };
   }, []);
 

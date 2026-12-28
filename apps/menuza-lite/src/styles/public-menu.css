@@ -95,7 +95,7 @@
 .pm-dish-text h3 { font-size: 1.125rem; font-weight: 650; line-height: 1.3; }
 .pm-dish-text p { grid-column: 1 / -1; color: var(--ink-soft); font-size: 0.9688rem; line-height: 1.4; margin-top: 2px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .pm-dish-text h3:lang(ta), .pm-dish-text p:lang(ta) { line-height: 1.5; }
-.pm-dish-open { padding: 0; border: 0; background: none; font-weight: inherit; text-align: left; line-height: inherit; }
+.pm-dish-open { overflow-wrap: anywhere; padding: 0; border: 0; background: none; font-weight: inherit; text-align: left; line-height: inherit; }
 /* The whole row opens the dish; the quantity buttons sit above this layer. */
 .pm-dish-open::after { content: ''; position: absolute; inset: 0; }
 .pm-dish-open:focus-visible { box-shadow: none; }
@@ -162,6 +162,7 @@
 .pm-lines { list-style: none; margin: 0; padding: 0; outline: none; }
 .pm-lines .pm-price { justify-self: end; }
 .pm-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 0; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.pm-line-name, .pm-changes li { overflow-wrap: anywhere; }
 .pm-line-name { grid-column: 1 / 3; padding-right: 16px; font-size: 1.0625rem; font-weight: 650; line-height: 1.35; }
 .pm-line-name:lang(ta) { line-height: 1.5; }
 .pm-line-each { align-self: center; color: var(--ink-soft); font-size: 0.9375rem; }
@@ -192,7 +193,8 @@
 .pm-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 3px 14px 14px 3px; overflow: hidden; border: 1px solid var(--line); }
 .pm-page { display: flex; flex-direction: column; background: #fffdf9; border-left: 6px solid var(--theme-deep); }
 .pm-page h2 { padding: 14px 12px 10px; color: var(--theme); font-size: 1.5rem; border-bottom: 1px solid var(--line); }
-.pm-page-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px; }
+/* A scroller does not inherit touch-action, and without it a sideways swipe leaves the menu. */
+.pm-page-body { touch-action: pan-y; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px; }
 .pm-book-cover, .pm-back { background: var(--theme-deep); color: #fff; border-color: var(--theme-deep); }
 .pm-face > .kolam { position: absolute; inset: 0; opacity: 0.4; }
 .pm-book-title { position: absolute; inset: 50% 28px auto; max-width: 380px; margin: 0 auto; transform: translateY(-50%); display: grid; gap: 20px; justify-items: center; text-align: center; padding: 28px 20px; background: var(--ground); color: var(--theme-deep); border-radius: 8px; }

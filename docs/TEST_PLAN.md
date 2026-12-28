@@ -1,6 +1,6 @@
 # Test plan
 
-Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when someone, or a named automated test, ran it on the commit given in the results.
+Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when someone, or a named automated test, ran it on the commit given in the results. `Fixed, to retest` means it failed, was corrected, and QA has not repeated it yet.
 
 ## Acceptance criteria
 
@@ -19,34 +19,56 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 
 | ID | Criterion | Case | Expected | Automated in | Status |
 |---|---|---|---|---|---|
-| TC-01 | AC-1 | Sign up, set up a restaurant with logo and cover, land on the dashboard | Draft restaurant with both pictures | | Not run |
-| TC-02 | AC-1 | Add a category and a dish in English and Tamil with a photo | Both appear in the preview | | Not run |
-| TC-03 | AC-1 | Enter a negative, empty and non-numeric price | Refused, with a message by the field | | Not run |
-| TC-04 | AC-1 | Edit, reorder, hide and delete categories; delete one that has dishes, both ways | Owner chooses move or delete; nothing happens without a choice | | Not run |
-| TC-05 | AC-1 | Publish, unpublish | Customers see the menu only while published | | Not run |
-| TC-06 | AC-1 | Download the restaurant and table codes as PNG and SVG, then decode them | Each decodes to this site, this slug and that table | | Not run |
-| TC-07 | AC-1 | Print the A4 sheet | Three across, labelled, no blank page | | Not run |
-| TC-08 | AC-2 | Open `/m/SLUG?table=T01` directly, with no account | Right restaurant, table shown | | Not run |
-| TC-09 | AC-2 | Switch to Tamil, reload | Stays Tamil; dishes without Tamil show English | | Not run |
-| TC-10 | AC-2 | Search in both languages, veg only, jump to a category | Only matching dishes; headings not hidden behind bars | | Not run |
-| TC-11 | AC-2 | Try to add a sold-out dish | Visible, marked, cannot be added | | Not run |
-| TC-12 | AC-2 | Add, increase, decrease, remove; add a note; check the subtotal | Correct figures | | Not run |
-| TC-13 | AC-2 | Read the WhatsApp link with `&`, `#`, Tamil and a line break in the note | Right number; decoded text matches the agreed message | | Not run |
-| TC-14 | AC-2 | Change a price and sell out a dish while the customer's order is open | Customer is told before sending; totals update | | Not run |
-| TC-15 | AC-2 | Open the menu book, by swipe, button and keyboard, and with reduced motion | Same dishes and cart; no animation when reduced | | Not run |
-| TC-16 | AC-3 | Visit as a customer, then open analytics as the owner | Counts match exactly what was done | | Not run |
-| TC-17 | AC-3 | Change a price and mark a dish sold out from the list | Next customer sees both | | Not run |
-| TC-18 | AC-3 | Analytics with no events | Empty state, no invented figures | | Not run |
-| TC-19 | AC-4 | Second owner signs up and creates a different restaurant | Separate menus, codes and figures | | Not run |
-| TC-20 | AC-4 | Owner B calls the API directly with owner A's ids | Nothing returned, nothing changed | | Not run |
-| TC-21 | AC-4 | Visitor opens every dashboard address | Sign-in page | | Not run |
-| TC-22 | AC-5 | Type check, build, full test run | All pass | | Not run |
-| TC-23 | AC-5 | Search the repository and the live build for secrets and fixed figures; watch what a live site downloads | None, and the demo file is never loaded | | Not run |
-| TC-24 | AC-6 | Production build with no settings | Clear explanation, no demo | | Not run |
-| TC-25 | AC-6 | Demo build | Labelled on every page | | Not run |
-| TC-26 | AC-7 | Every page at 360 and 1280 px | No sideways scroll, nothing cut off or covered | | Not run |
-| TC-27 | AC-7 | Main journeys with the keyboard only | Everything reachable, focus visible | | Not run |
-| TC-28 | AC-8 | Database unreachable: public menu, sign-in, saving a dish | Clear message and retry; the form keeps its content | | Not run |
-| TC-29 | AC-8 | Picture upload fails; wrong file type; file too large | Explained; the rest of the form is kept | | Not run |
-| TC-30 | AC-8 | Taken web address; changing an address already in use | Refused; warned about printed codes | | Not run |
+| TC-01 | AC-1 | Sign up, set up a restaurant with logo and cover, land on the dashboard | Draft restaurant with both pictures | | Pass |
+| TC-02 | AC-1 | Add a category and a dish in English and Tamil with a photo | Both appear in the preview | | Pass |
+| TC-03 | AC-1 | Enter a negative, empty and non-numeric price | Refused, with a message by the field | | Pass |
+| TC-04 | AC-1 | Edit, reorder, hide and delete categories; delete one that has dishes, both ways | Owner chooses move or delete; nothing happens without a choice | | Pass |
+| TC-05 | AC-1 | Publish, unpublish | Customers see the menu only while published | | Pass |
+| TC-06 | AC-1 | Download the restaurant and table codes as PNG and SVG, then decode them | Each decodes to this site, this slug and that table | | Pass |
+| TC-07 | AC-1 | Print the A4 sheet | Three across, labelled, no blank page | | Pass |
+| TC-08 | AC-2 | Open `/m/SLUG?table=T01` directly, with no account | Right restaurant, table shown | | Pass |
+| TC-09 | AC-2 | Switch to Tamil, reload | Stays Tamil; dishes without Tamil show English | | Pass |
+| TC-10 | AC-2 | Search in both languages, veg only, jump to a category | Only matching dishes; headings not hidden behind bars | | Pass |
+| TC-11 | AC-2 | Try to add a sold-out dish | Visible, marked, cannot be added | | Pass |
+| TC-12 | AC-2 | Add, increase, decrease, remove; add a note; check the subtotal | Correct figures | | Pass |
+| TC-13 | AC-2 | Read the WhatsApp link with `&`, `#`, Tamil and a line break in the note | Right number; decoded text matches the agreed message | | Pass |
+| TC-14 | AC-2 | Change a price and sell out a dish while the customer's order is open | Customer is told before sending; totals update | | Pass |
+| TC-15 | AC-2 | Open the menu book, by swipe, button and keyboard, and with reduced motion | Same dishes and cart; no animation when reduced | | Fixed, to retest |
+| TC-16 | AC-3 | Visit as a customer, then open analytics as the owner | Counts match exactly what was done | | Pass |
+| TC-17 | AC-3 | Change a price and mark a dish sold out from the list | Next customer sees both | | Pass |
+| TC-18 | AC-3 | Analytics with no events | Empty state, no invented figures | | Pass |
+| TC-19 | AC-4 | Second owner signs up and creates a different restaurant | Separate menus, codes and figures | | Pass |
+| TC-20 | AC-4 | Owner B calls the API directly with owner A's ids | Nothing returned, nothing changed | | Pass |
+| TC-21 | AC-4 | Visitor opens every dashboard address | Sign-in page | | Pass |
+| TC-22 | AC-5 | Type check, build, full test run | All pass | | Pass |
+| TC-23 | AC-5 | Search the repository and the live build for secrets and fixed figures; watch what a live site downloads | None, and the demo file is never loaded | | Fixed, to retest |
+| TC-24 | AC-6 | Production build with no settings | Clear explanation, no demo | | Pass |
+| TC-25 | AC-6 | Demo build | Labelled on every page | | Fixed, to retest |
+| TC-26 | AC-7 | Every page at 360 and 1280 px | No sideways scroll, nothing cut off or covered | | Fixed, to retest |
+| TC-27 | AC-7 | Main journeys with the keyboard only | Everything reachable, focus visible | | Pass |
+| TC-28 | AC-8 | Database unreachable: public menu, sign-in, saving a dish | Clear message and retry; the form keeps its content | | Pass |
+| TC-29 | AC-8 | Picture upload fails; wrong file type; file too large | Explained; the rest of the form is kept | | Pass |
+| TC-30 | AC-8 | Taken web address; changing an address already in use | Refused; warned about printed codes | | Pass |
 | TC-31 | AC-1 | Real hosted Supabase: email confirmation, password reset, storage, policies | Works as in `SUPABASE_SETUP.md` step 5 | Needs a project | Blocked |
+
+## Results
+
+**Independent QA on commit `45562fa`:** 26 passed, 4 failed (TC-15, TC-23, TC-25, TC-26), 1 blocked (TC-31). QA filed 13 defects and no blockers.
+
+| Defect | Outcome |
+|---|---|
+| Q-01 Unsaved edits lost without a warning | Fixed: every owner form asks first |
+| Q-02 A form open in one tab undid changes made in another | Fixed: only edited fields are saved |
+| Q-03 `12,50` was saved as ₹1,250 | Fixed: refused |
+| Q-04 Long words ran over the price and widened the page | Fixed |
+| Q-05 A swipe in the menu book left the page | Fixed in Chrome's phone emulation; not checked on a real phone |
+| Q-06 No notice of a new price after a reload | Fixed |
+| Q-07 Long names squeezed on the QR label | Fixed: two lines |
+| Q-08 "WhatsApp" broken in the middle on Analytics | Fixed |
+| Q-09 No demo label on three pages | Fixed |
+| Q-10 The unused demo file is part of a live build | Kept: it holds sample data only and a live site never downloads it (tested) |
+| Q-11 Very long names use more paper when printing | Kept: every code still prints correctly |
+| Q-12 Keyboard focus lost after some actions | Fixed |
+| Q-13 A damaged picture was reported only on saving | Fixed: reported at once |
+
+**Not covered by any test so far:** a hosted Supabase project, a real phone or printer, Safari, and a screen reader.

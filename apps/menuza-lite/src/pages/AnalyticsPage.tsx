@@ -49,7 +49,7 @@ function Figures({ data, days }: { data: AnalyticsSummary; days: 1 | 7 | 30 }) {
   }
   return (
     <>
-      <dl className="figures card">
+      <dl className="period-figures card">
         <div><dt>Menu opens</dt><dd>{data.menuOpens}</dd></div>
         <div><dt>Dish details opened</dt><dd>{data.itemViews}</dd></div>
         <div><dt>WhatsApp order taps</dt><dd>{data.whatsappClicks}</dd></div>

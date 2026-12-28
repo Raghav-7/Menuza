@@ -129,7 +129,7 @@ test('an owner opens a restaurant, a customer orders, and the owner sees it', as
 
   // The owner sees exactly that activity: two opens, one dish, one tap, one switch to Tamil and one back
   await page.goto('/dashboard/analytics');
-  const figure = (name: string) => page.locator('.figures > div', { hasText: name }).locator('dd');
+  const figure = (name: string) => page.locator('.period-figures > div', { hasText: name }).locator('dd');
   await expect(figure('Menu opens')).toHaveText('2');
   await expect(figure('Dish details opened')).toHaveText('1');
   await expect(figure('WhatsApp order taps')).toHaveText('1');
@@ -334,4 +334,53 @@ test('a customer whose connection drops while the app loads gets a way to try ag
   await expect(page.getByRole('heading', { name: 'Test Mess' })).toBeVisible();
   // The demo is a separate file that a live site never asks for.
   expect(loaded.filter((url) => /demoApi/.test(url))).toEqual([]);
+});
+
+test('long words wrap, and a sideways swipe stays inside the book', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const word = 'நாட்டுக்கோழிமிளகுவறுவல்';
+  const { business, email } = await seedOwner({}, [{ nameEn: 'x'.repeat(71), nameTa: word, price: 1250 }]);
+  await page.goto(`/m/${business.slug}`);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole('button', { name: 'தமிழ்' }).click();
+  const name = await page.getByRole('button', { name: word, exact: true }).evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect().right;
+  });
+  expect(name).toBeLessThanOrEqual((await page.locator('.pm-price').first().boundingBox())?.x ?? 0);
+  await page.getByRole('button', { name: 'புத்தகம்' }).click();
+  expect(await page.locator('.pm-page-body').first().evaluate((body) => getComputedStyle(body).touchAction)).toBe('pan-y');
+  await signIn(page, email);
+  for (const path of ['/dashboard/menu', '/dashboard/categories']) {
+    await page.goto(path);
+    await expect(page.locator('.row-list').first()).toBeVisible();
+    await expectNoSidewaysScroll(page);
+  }
+});
+
+test('the keyboard focus stays put, and a damaged picture is refused at once', async ({ page }) => {
+  const { email, api } = await seedOwner({ status: 'draft' });
+  await signIn(page, email);
+  await page.goto('/dashboard/menu');
+  const available = page.getByRole('switch', { name: 'Masala Dosa is available' });
+  await available.focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('Masala Dosa is marked sold out.')).toBeVisible();
+  await expect(available).toBeFocused();
+
+  await page.getByRole('button', { name: 'Edit Masala Dosa' }).click();
+  await page.getByLabel('Photo').setInputFiles({ name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') });
+  await expect(page.getByText('This file could not be read as a picture. Try another one.')).toBeVisible();
+
+  await page.goto('/dashboard/categories');
+  await page.getByRole('button', { name: /^Starters/ }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: /^Biryani/ })).toBeFocused();
+
+  await page.goto('/dashboard/settings');
+  await page.getByRole('button', { name: 'Publish menu' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Unpublish menu' })).toBeFocused();
+  expect((await api.business.getMine())?.status).toBe('published');
 });

@@ -6,10 +6,13 @@ const classes = (variant: Variant, className = '') => `btn btn-${variant} ${clas
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; busy?: boolean };
 
-/** Defaults to type="button" so that it never submits a form by accident. */
-export function Button({ variant = 'secondary', busy = false, className, disabled, type = 'button', children, ...rest }: ButtonProps) {
+/**
+ * Defaults to type="button" so that it never submits a form by accident.
+ * While busy it ignores clicks but is not disabled, because a disabled button loses the keyboard focus.
+ */
+export function Button({ variant = 'secondary', busy = false, className, type = 'button', onClick, children, ...rest }: ButtonProps) {
   return (
-    <button {...rest} type={type} className={classes(variant, className)} disabled={disabled || busy} aria-busy={busy || undefined}>
+    <button {...rest} type={type} className={classes(variant, className)} aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={busy ? (event) => event.preventDefault() : onClick}>
       {busy && <span className="spinner" aria-hidden="true" />}
       {children}
     </button>

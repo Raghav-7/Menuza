@@ -343,6 +343,29 @@ describe('session', () => {
     expect(await screen.findByText(/Medu Vada \(2\) is sold out/)).toBeInTheDocument();
   });
 
+  it('tells a returning customer about a new price until they accept it', async () => {
+    const { customer, asOwner } = twoPhones();
+    const first = renderApp(MARINA, customer);
+    await loaded();
+    await first.user.click(button('Add Masala Dosa'));
+    cleanup();
+    await asOwner((owner, items) => owner.menu.updateItem(itemId(items, 'Masala Dosa'), { price: 125 }));
+    for (const visit of ['after the change', 'again without accepting']) {
+      const { user } = renderApp(MARINA, customer);
+      await loaded();
+      const cart = await openCart(user);
+      expect(await within(cart).findByRole('alert'), visit).toHaveTextContent('Masala Dosa is now ₹125. It was ₹110.');
+      expect(sendLink(cart)).not.toHaveAttribute('href');
+      if (visit.startsWith('again')) await user.click(within(cart).getByRole('button', { name: 'OK, continue' }));
+      cleanup();
+    }
+    const { user } = renderApp(MARINA, customer);
+    await loaded();
+    const cart = await openCart(user);
+    await readyLink(cart);
+    expect(within(cart).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('survives corrupt and blocked storage', async () => {
     window.sessionStorage.setItem('menuza.menu.marina-spice.cart', '{"quantities":{"demo-marina-i2":-4,"x":"2"},"note":7');
     renderApp(MARINA);

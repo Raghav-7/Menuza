@@ -25,11 +25,12 @@ A single React page of about 1,000 lines. It builds, but nothing leaves the brow
 | Milestone | State |
 |---|---|
 | Audit and planning documents | Done |
-| Architecture, routing, data layer | In progress |
-| Database schema, RLS, storage | Pending |
-| Owner dashboard and onboarding | Pending |
-| Menu and category management | Pending |
-| Public menu | Pending |
-| QR and WhatsApp | Pending |
-| Analytics | Pending |
-| Tests, review, deployment docs | Pending |
+| Architecture, routing, data layer | Done |
+| Database schema, RLS, storage | Done, tested on the real migrations in a local PostgreSQL |
+| Owner dashboard and onboarding | Done |
+| Menu and category management | Done |
+| Public menu | Done |
+| QR and WhatsApp | Done |
+| Analytics | Done |
+| Independent review and QA | First round done and acted on; results in [TEST_PLAN.md](TEST_PLAN.md) |
+| Hosted Supabase project and live site | Waiting for accounts; steps in [PILOT_LAUNCH.md](PILOT_LAUNCH.md) |

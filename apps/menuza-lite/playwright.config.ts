@@ -3,8 +3,8 @@ import { TEST_ANON_KEY } from './tests/support/anonKey';
 import { DATABASE, DEMO, LIVE, UNSET } from './tests/support/ports';
 
 /** Each project tests a production build, made with exactly the settings a host would use. */
-const site = (name: string, port: number, env: Record<string, string>) => ({
-  command: `npx vite build --outDir node_modules/.e2e/${name} --emptyOutDir && npx vite preview --outDir node_modules/.e2e/${name} --host 127.0.0.1 --port ${port} --strictPort`,
+const site = (port: number, env: Record<string, string>) => ({
+  command: `npx vite build --outDir node_modules/.e2e/${port} --emptyOutDir && npx vite preview --outDir node_modules/.e2e/${port} --host 127.0.0.1 --port ${port} --strictPort`,
   port,
   // Empty values win over a developer's own .env.local.
   env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '', VITE_DEMO_MODE: '', VITE_PUBLIC_APP_URL: '', ...env },
@@ -34,8 +34,8 @@ export default defineConfig({
   ],
   webServer: [
     { command: `node tests/support/runEmulator.ts ${DATABASE}`, port: DATABASE, reuseExistingServer: false },
-    site('live', LIVE, { VITE_SUPABASE_URL: `http://127.0.0.1:${DATABASE}`, VITE_SUPABASE_ANON_KEY: TEST_ANON_KEY }),
-    site('demo', DEMO, { VITE_DEMO_MODE: 'true' }),
-    site('unset', UNSET, {}),
+    site(LIVE, { VITE_SUPABASE_URL: `http://127.0.0.1:${DATABASE}`, VITE_SUPABASE_ANON_KEY: TEST_ANON_KEY }),
+    site(DEMO, { VITE_DEMO_MODE: 'true' }),
+    site(UNSET, {}),
   ],
 });
