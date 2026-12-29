@@ -35,6 +35,19 @@
 .page-hero .kolam { position: absolute; inset: 0; z-index: -1; color: #fff; opacity: 0.16; mask-image: linear-gradient(to right, transparent 30%, #000); }
 .page-hero .page-hero-overline { margin: 0 0 6px; font-size: 0.875rem; font-weight: 600; letter-spacing: 0.04em; color: #c9f2e8; }
 
+.page-hero-pictures { display: none; }
+@media (min-width: 720px) {
+  .page-hero:has(.page-hero-pictures) { padding-right: 330px; }
+  .page-hero-pictures { position: absolute; inset: 0 24px 0 auto; display: flex; align-items: center; }
+  .page-hero-pictures img { width: 104px; height: 104px; margin-left: -14px; border: 4px solid #fff; border-radius: 22px; object-fit: cover; box-shadow: 0 8px 20px rgb(0 0 0 / 22%); transform: rotate(-5deg); }
+  .page-hero-pictures img:nth-child(2) { z-index: 1; transform: translateY(-5px) rotate(3deg); }
+  .page-hero-pictures img:nth-child(3) { transform: rotate(8deg); }
+}
+.thumb { --thumb: var(--brand-wash); flex: none; display: flex; align-items: center; justify-content: center; overflow: hidden; width: 60px; height: 60px; border-radius: 12px; background: var(--thumb); color: #075b4f; font-size: 1.375rem; font-weight: 700; }
+.thumb[style] { color: #fff; }
+.thumb img { flex: 1; min-width: 0; width: 0; height: 100%; object-fit: cover; }
+.thumb img + img { border-left: 2px solid #fff; }
+
 @media (max-width: 800px) {
   /* A thumb-reach bar at the bottom of the phone. */
   .owner-shell { display: block; padding-bottom: calc(66px + env(safe-area-inset-bottom)); }

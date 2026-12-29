@@ -7,6 +7,7 @@ import { ComboForm } from '../components/owner/ComboForm';
 import { MenuTabs } from '../components/owner/MenuTabs';
 import { PageHeader } from '../components/PageHeader';
 import { EmptyState, ErrorState, ListLoader } from '../components/States';
+import { Thumb } from '../components/Thumb';
 import { useToast } from '../components/Toast';
 import { useLoad } from '../hooks/useLoad';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -74,6 +75,7 @@ export default function CombosPage() {
             const warning = combo.enabled ? problem(combo, dishes, data.categories) : null;
             return (
               <li key={combo.id} className="category-row">
+                <Thumb name={combo.nameEn} pictures={dishes.map((dish) => api.images.url(dish.imagePath))} />
                 <div className="category-name">
                   <strong>{combo.nameEn}</strong>
                   {combo.nameTa ? <span className="muted" lang="ta">{combo.nameTa}</span> : <span className="dish-no-tamil">No Tamil name</span>}

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useBusiness } from '../auth/BusinessProvider';
+import { BarList } from '../components/analytics/BarList';
 import { Button, LinkButton } from '../components/Button';
 import { DemoBanner } from '../components/DemoBanner';
 import { SetupChecklist, type SetupStep } from '../components/owner/SetupChecklist';
@@ -9,6 +10,7 @@ import { ErrorState, ListLoader } from '../components/States';
 import { useLoad } from '../hooks/useLoad';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useApi } from '../services/ApiProvider';
+import '../styles/analytics.css';
 import '../styles/owner-pages.css';
 import { menuPath } from '../utils/links';
 
@@ -30,7 +32,8 @@ export default function OverviewPage() {
   const menu = useLoad(useCallback(async () => {
     const [categories, items] = await Promise.all([api.menu.listCategories(business.id), api.menu.listItems(business.id)]);
     const available = items.filter((item) => item.available).length;
-    return { categories: categories.length, items: items.length, available, soldOut: items.length - available, noTamil: items.filter((item) => !item.nameTa).length };
+    const picture = new Map(items.map((item) => [item.id, api.images.url(item.imagePath)]));
+    return { picture, categories: categories.length, items: items.length, available, soldOut: items.length - available, noTamil: items.filter((item) => !item.nameTa).length };
   }, [api, business.id]));
   const activity = useLoad(useCallback(() => api.analytics.summary(business.id, null), [api, business.id]));
 
@@ -46,11 +49,13 @@ export default function OverviewPage() {
 
   const visible = business.status !== 'published' ? 'Your menu is a draft. Only you can see it.'
     : business.suspended ? 'Customers cannot see your menu for now.' : 'Customers can see your menu.';
+  const pictures = [...new Set([...menu.data?.picture.values() ?? []].filter((url) => url !== null))].slice(0, 3);
+  const popular = activity.data?.topItems.slice(0, 4) ?? [];
   const dishes = menu.data?.items ? ` ${menu.data.available} of ${menu.data.items} dishes can be ordered.` : '';
 
   return (
     <>
-      <PageHero title="Overview">{visible}{business.status === 'published' && !business.suspended && dishes}</PageHero>
+      <PageHero title="Overview" pictures={pictures}>{visible}{business.status === 'published' && !business.suspended && dishes}</PageHero>
       {menu.error && <ErrorState message={menu.error} onRetry={menu.reload} />}
       {!menu.data && !menu.error && <ListLoader rows={3} />}
       {menu.data && (
@@ -84,6 +89,12 @@ export default function OverviewPage() {
         ) : <ListLoader rows={1} />}
         <p className="muted">A tap means a customer opened WhatsApp to send you a request. It is not a confirmed order.</p>
       </section>
+      {popular.length > 0 && (
+        <section className="figures-section" aria-labelledby="popular-title">
+          <h2 id="popular-title">Dishes customers look at most</h2>
+          <div className="card popular"><BarList unit="views" rows={popular.map((item) => ({ key: item.itemId, label: item.nameEn, value: item.views, picture: menu.data?.picture.get(item.itemId) ?? null }))} /></div>
+        </section>
+      )}
     </>
   );
 }

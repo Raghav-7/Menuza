@@ -1,5 +1,6 @@
 import { PageHeader } from '../components/PageHeader';
 import { EmptyState } from '../components/States';
+import { Thumb } from '../components/Thumb';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useAdmin } from '../layouts/AdminLayout';
 import '../styles/owner-pages.css';
@@ -15,6 +16,7 @@ export default function AdminAccountsPage() {
         <ul className="row-list">
           {waiting.map((account) => (
             <li key={account.id} className="admin-row">
+              <Thumb name={account.name || account.email} />
               <div className="admin-name">
                 <strong>{account.name || 'No name given'}</strong>
                 <p className="muted"><a href={`mailto:${account.email}`}>{account.email}</a>, signed up {shortDate(account.createdAt)}</p>

@@ -1,24 +1,14 @@
 import { Link } from 'react-router';
-import biryani from '../assets/dishes/chicken-biryani.svg?url&no-inline';
-import dosa from '../assets/dishes/dosa.svg?url&no-inline';
-import coffee from '../assets/dishes/filter-coffee.svg?url&no-inline';
 import { useAuth } from '../auth/AuthProvider';
 import { Brand } from '../components/Brand';
 import { LinkButton } from '../components/Button';
 import { DemoBanner } from '../components/DemoBanner';
-import { FoodMark } from '../components/FoodMark';
 import { Kolam } from '../components/Kolam';
+import { SamplePhone } from '../components/SamplePhone';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useApi } from '../services/ApiProvider';
 import '../styles/marketing.css';
-import type { FoodType } from '../types';
-import { formatInr } from '../utils/money';
 
-const SAMPLE: { en: string; ta: string; price: number; type: FoodType; picture: string }[] = [
-  { en: 'Masala Dosa', ta: 'மசாலா தோசை', price: 110, type: 'veg', picture: dosa },
-  { en: 'Chicken Biryani', ta: 'சிக்கன் பிரியாணி', price: 260, type: 'non_veg', picture: biryani },
-  { en: 'Filter Coffee', ta: 'ஃபில்டர் காபி', price: 55, type: 'veg', picture: coffee },
-];
 const STEPS = [
   { title: 'Add your dishes', text: 'Type the name and price. Add Tamil, a photo and a description when you have them.' },
   { title: 'Print your QR code', text: 'One for the restaurant, and one for each table if you want to know where an order comes from.' },
@@ -57,17 +47,7 @@ export default function LandingPage() {
               {isDemo && <Link className="hero-link" to="/m/marina-spice?table=T01">See a sample menu</Link>}
             </div>
           </div>
-          <div className="sample-phone" role="img" aria-label="A sample menu on a phone, with dish pictures, names in English and Tamil, and prices">
-            <div className="sample-head"><b>Marina Spice Kitchen</b><span>Table T01</span></div>
-            <div className="sample-tabs"><b>Tiffin</b><span>Biryani</span><span>Beverages</span></div>
-            {SAMPLE.map((dish) => (
-              <div className="sample-dish" key={dish.en}>
-                <div><strong><FoodMark type={dish.type} />{dish.en}</strong><span lang="ta">{dish.ta}</span><b>{formatInr(dish.price)}</b></div>
-                <img src={dish.picture} alt="" width={104} height={84} />
-              </div>
-            ))}
-            <div className="sample-order"><span>2 items</span><b>View order</b></div>
-          </div>
+          <SamplePhone />
         </div>
       </div>
       <main className="site-main">

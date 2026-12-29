@@ -40,7 +40,22 @@
 .auth-band a { text-decoration: none; }
 .auth-card { position: relative; width: min(440px, 100% - 32px); margin: -64px auto 48px; padding: 28px 24px; display: grid; gap: 20px; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); }
 .auth-foot { border-top: 1px solid var(--line); padding-top: 16px; }
-.demo-entry { display: grid; gap: 12px; padding: 16px; border-radius: var(--radius); background: var(--brand-wash); }
+.demo-entry { display: grid; gap: 10px; padding: 16px; border-radius: var(--radius); background: var(--brand-wash); }
+.demo-door { justify-content: flex-start; gap: 14px; padding: 12px 14px; border-color: var(--line); border-radius: 12px; text-align: left; line-height: 1.35; }
+.demo-door:hover:not(:disabled) { background: var(--surface); box-shadow: var(--shadow); }
+.demo-door > svg { flex: none; box-sizing: content-box; padding: 9px; border-radius: 10px; background: var(--brand-strong); color: #fff; }
+.demo-door small { display: block; font-size: 0.9375rem; font-weight: 400; color: var(--ink-soft); }
+.auth-welcome { display: none; }
+@media (min-width: 960px) {
+  /* The welcome stands beside the form. */
+  .auth { min-height: 100dvh; display: grid; grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1fr); }
+  .auth > .demo-banner { grid-column: 1 / -1; }
+  .auth-band { flex-direction: column; justify-content: flex-start; gap: 32px; padding: 32px clamp(32px, 5vw, 72px); background: linear-gradient(150deg, #102c35, #0e3c43 55%, #0b584f); }
+  .auth-band > a { align-self: flex-start; }
+  .auth-welcome { flex: 1; display: grid; align-content: center; justify-items: center; gap: 36px; }
+  .auth-welcome p { max-width: 17em; font-size: clamp(1.75rem, 2.6vw, 2.375rem); font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; }
+  .auth-card { align-self: center; width: min(480px, 100% - 64px); margin: 40px auto; padding: 36px 32px; }
+}
 .prose { width: min(68ch, 100% - 40px); margin: 0 auto; padding: 24px 0 64px; display: grid; gap: 14px; }
 .prose a:has(.brand) { width: fit-content; text-decoration: none; margin-bottom: 16px; }
 .prose h2 { margin-top: 16px; }

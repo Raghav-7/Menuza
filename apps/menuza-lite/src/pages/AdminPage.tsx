@@ -5,11 +5,13 @@ import { DemoBanner } from '../components/DemoBanner';
 import { Figure } from '../components/Figure';
 import { PageHero } from '../components/PageHero';
 import { EmptyState } from '../components/States';
+import { Thumb } from '../components/Thumb';
 import { useToast } from '../components/Toast';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useAdmin } from '../layouts/AdminLayout';
 import { useApi } from '../services/ApiProvider';
 import '../styles/owner-pages.css';
+import { lookOf } from '../templates/looks';
 import type { AdminBusiness } from '../types';
 import { shortDate } from '../utils/dates';
 import { menuPath } from '../utils/links';
@@ -64,6 +66,7 @@ export default function AdminPage() {
         <ul className="row-list">
           {shown.map((row) => (
             <li key={row.id} className="admin-row">
+              <Thumb name={row.name} colour={lookOf(row.template)?.colour} />
               <div className="admin-name">
                 <strong>{row.name}</strong> <span className={`badge ${stateOf(row) === 'live' ? '' : 'badge-off'}`}>{STATES[stateOf(row)]}</span>
                 <p className="muted">{row.ownerName ? `${row.ownerName}, ` : ''}<a href={`mailto:${row.ownerEmail}`}>{row.ownerEmail}</a></p>

@@ -100,4 +100,6 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 
 **Menu templates (TC-47 to TC-50):** 298 fast tests and 32 browser tests (in visible Chrome) pass. All 50 template cards were looked at on a desktop, and a real menu in each of the six layouts on a phone and a desktop, and in Tamil at 320 px with some photos missing. The Reviewer and QA have not looked at this change.
 
+**Second round on the look:** sign-in and sign-up beside a sample menu, dish pictures in categories, combos and analytics, most viewed dishes on the overview, and a demo sign-in without a password. All 301 fast tests and 32 browser tests (in visible Chrome) pass. The changed screens were looked at on phone and desktop sizes, and none scrolls sideways at 320 px. The Reviewer and QA have not looked at this change.
+
 **Not covered by any test so far:** a hosted Supabase project, a real phone or printer, Safari, and a screen reader.

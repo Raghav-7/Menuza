@@ -11,6 +11,7 @@ import { inOrder, moved, useSaveOrder } from '../components/owner/useSaveOrder';
 import { MenuTabs } from '../components/owner/MenuTabs';
 import { PageHeader } from '../components/PageHeader';
 import { EmptyState, ErrorState, ListLoader } from '../components/States';
+import { Thumb } from '../components/Thumb';
 import { useToast } from '../components/Toast';
 import { useLoad } from '../hooks/useLoad';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -115,6 +116,7 @@ export default function CategoriesPage() {
   };
 
   const countDishes = (id: string) => data?.items.filter((item) => item.categoryId === id).length ?? 0;
+  const picturesOf = (id: string) => [...new Set(data?.items.flatMap((item) => (item.categoryId === id && api.images.url(item.imagePath)) || []))];
   const unused = SUGGESTIONS.filter((suggestion) => !data?.categories.some((row) => row.nameEn.toLowerCase() === suggestion.nameEn.toLowerCase()));
 
   return (
@@ -129,11 +131,13 @@ export default function CategoriesPage() {
         <ul className="row-list">
           {data.categories.map((category, index) => (
             <li key={category.id} className="category-row">
+              <Thumb name={category.nameEn} pictures={picturesOf(category.id).slice(0, 1)} />
               <div className="category-name">
                 <strong>{category.nameEn}</strong>
                 {category.nameTa ? <span className="muted" lang="ta">{category.nameTa}</span> : <span className="dish-no-tamil">No Tamil name</span>}
                 <span className="muted">{dishes(countDishes(category.id))}</span>
               </div>
+              <span className="category-pictures" aria-hidden="true">{picturesOf(category.id).slice(1, 5).map((url) => <img key={url} src={url} alt="" loading="lazy" />)}</span>
               <div className="dish-actions">
                 <span className="dish-available">
                   <Switch hideLabel label={`${category.nameEn}: shown on menu`} checked={category.enabled} disabled={busyIds.has(category.id)} onChange={(enabled) => void toggle(category, enabled)} />
