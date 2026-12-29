@@ -10,7 +10,12 @@ const MYLAPORE = '/m/mylapore-coffee';
 beforeEach(() => window.sessionStorage.clear());
 afterEach(() => vi.useRealTimers());
 
-const loaded = (name = 'Marina Spice Kitchen') => screen.findByRole('heading', { level: 1, name });
+const opened = (name = 'Marina Spice Kitchen') => screen.findByRole('heading', { level: 1, name });
+/** Waits for the menu, which opens as a book, and shows every dish at once as a list. */
+const loaded = async (name?: string) => {
+  await opened(name);
+  fireEvent.click(button(/^(List|பட்டியல்)$/));
+};
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const openCart = async (user: ReturnType<typeof renderApp>['user']) => {
   await user.click(button(/View order/));
@@ -46,7 +51,7 @@ describe('opening a menu', () => {
   it('shows the restaurant the address names, and only its dishes', async () => {
     renderApp(MARINA);
     await loaded();
-    expect(button('Masala Dosa')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Masala Dosa' })).toBeInTheDocument();
     expect(screen.queryByText('Degree Coffee')).not.toBeInTheDocument();
     await waitFor(() => expect(document.title).toBe('Marina Spice Kitchen · Menuza'));
   });
@@ -168,19 +173,54 @@ describe('browsing', () => {
     expect(within(await screen.findByRole('dialog', { name: 'Chicken Biryani' })).getByText('540 kcal')).toBeInTheDocument();
   });
 
-  it('turns the pages of the book, keeps hidden pages inert and shares the cart', async () => {
+  it('opens as a book, keeps hidden pages inert and shares the cart', async () => {
     const { user } = renderApp(MARINA);
-    await loaded();
-    await user.click(button('Book'));
+    await opened();
     await user.click(await screen.findByRole('button', { name: 'Open the menu' }));
     expect(button('Add Lunch Combo')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /Menu book/ })).toHaveFocus();
     await user.click(button('Next page'));
     await user.click(button('Add Masala Dosa'));
     expect(button(/1 item.*₹110/)).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole('region', { name: /Menu book/ }), { key: 'ArrowRight' });
-    expect(screen.getByText('4 of 8')).toBeInTheDocument();
+    expect(screen.getByText('Page 4 of 9')).toBeInTheDocument();
     expect(button('Chicken 65')).toBeInTheDocument();
     expect(document.querySelectorAll('.pm-leaf:not([inert])')).toHaveLength(1);
+  });
+
+  it('says on the cover and the last page of the book what the header of the list says', async () => {
+    const { customer, asOwner } = twoPhones();
+    await asOwner((owner) => owner.business.update('demo-marina', { googleReviewUrl: 'https://g.page/r/abc/review' }));
+    const { user } = renderApp(`${MARINA}?table=T01`, customer);
+    await opened();
+    expect(screen.getByText('Table T01')).toBeInTheDocument();
+    expect(screen.getByText(/^(Open now|Closed now|Closed today)$/)).toBeInTheDocument();
+    await user.click(button('Visit us'));
+    expect(screen.getByRole('table', { name: 'Opening hours for the week' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Beach Road/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Review us on Google' })).toBeInTheDocument();
+    expect(button('Next page')).toBeDisabled();
+    await user.click(button('Back to cover'));
+    expect(button('Open the menu')).toBeInTheDocument();
+  });
+
+  it('opens the book at what a search finds', async () => {
+    const { user } = renderApp(MARINA);
+    await opened();
+    await user.click(button('Search dishes'));
+    await user.type(screen.getByRole('searchbox'), 'dosa');
+    expect(await screen.findByRole('button', { name: 'Masala Dosa' })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+  });
+
+  it('remembers after a reload that a customer prefers the list', async () => {
+    renderApp(MARINA);
+    await loaded();
+    cleanup();
+    renderApp(MARINA);
+    await opened();
+    expect(button('List')).toHaveAttribute('aria-pressed', 'true');
+    expect(button('Egg Biryani')).toBeInTheDocument();
   });
 });
 

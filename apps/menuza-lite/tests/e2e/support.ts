@@ -89,3 +89,9 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
   const { content, screen } = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, screen: document.documentElement.clientWidth }));
   expect(content, `${page.url()} is wider than the screen`).toBeLessThanOrEqual(screen);
 }
+
+/** Opens a menu, which starts as a book, and shows every dish at once as a list. */
+export async function openList(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await page.getByRole('button', { name: /^(List|பட்டியல்)$/ }).click();
+}

@@ -33,7 +33,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-12 | AC-2 | Add, increase, decrease, remove; add a note; check the subtotal | Correct figures | | Pass |
 | TC-13 | AC-2 | Read the WhatsApp link with `&`, `#`, Tamil and a line break in the note | Right number; decoded text matches the agreed message | | Pass |
 | TC-14 | AC-2 | Change a price and sell out a dish while the customer's order is open | Customer is told before sending; totals update | | Pass |
-| TC-15 | AC-2 | Open the menu book, by swipe, button and keyboard, and with reduced motion | Same dishes and cart; no animation when reduced | | Pass |
+| TC-15 | AC-2 | Open a menu: it is a book. Turn pages by swipe, button and keyboard, search, switch to the list, and use reduced motion | Same dishes and cart; the list is remembered; no animation when reduced | | Pass |
 | TC-16 | AC-3 | Visit as a customer, then open analytics as the owner | Counts match exactly what was done | | Pass |
 | TC-17 | AC-3 | Change a price and mark a dish sold out from the list | Next customer sees both | | Pass |
 | TC-18 | AC-3 | Analytics with no events | Empty state, no invented figures | | Pass |
@@ -79,6 +79,6 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 
 **Retest on commit `1eb3d9b`:** QA passed. All 11 corrected defects are fixed and TC-15, TC-23, TC-25 and TC-26 pass. The other cases were not all repeated by hand. The Reviewer found no blockers and nine smaller issues, and QA two more nits, one of them the same. All were corrected afterwards and are covered by automated tests or by reading; neither has repeated them.
 
-**Later additions (TC-32 to TC-37, new dashboard look, old addresses in TC-30):** all 256 fast tests and 26 browser tests pass, and the main screens were looked at on a phone size and a desktop size. The independent Reviewer checked commit `33bcac1`: no blockers, three findings to fix before the pilot and seven smaller ones (P-01 to P-10). All ten were corrected afterwards and have automated tests, except the wording of P-10. The Reviewer has not repeated them, and QA has not checked these additions.
+**Later additions (TC-32 to TC-37, new dashboard look, the menu opening as an animated book, old addresses in TC-30):** all 259 fast tests and 27 browser tests (in visible Chrome) pass, and the main screens were looked at on a phone size and a desktop size. The independent Reviewer checked commit `33bcac1`: no blockers, three findings to fix before the pilot and seven smaller ones (P-01 to P-10). All ten were corrected afterwards and have automated tests, except the wording of P-10. The Reviewer has not repeated them, and QA has not checked these additions.
 
 **Not covered by any test so far:** a hosted Supabase project, a real phone or printer, Safari, and a screen reader.

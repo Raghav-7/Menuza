@@ -3,9 +3,9 @@ import type { Language, PublicBusiness } from '../types';
 import { DAY_NAMES, formatRanges, isOpenAt, todayRanges } from '../utils/hours';
 import { localized, localizedLang } from '../utils/localized';
 import { isPhone, telHref } from '../utils/phone';
-import { ChevronIcon, PhoneIcon, PinIcon } from './Icons';
+import { ChevronIcon, PhoneIcon, PinIcon, StarIcon } from './Icons';
 import { MenuImage } from './MenuImage';
-import { STRINGS } from './strings';
+import { STRINGS, type Strings } from './strings';
 import { useNow } from './useNow';
 
 export function MenuHeader({ business, language, tableCode }: { business: PublicBusiness; language: Language; tableCode: string | null }) {
@@ -24,49 +24,86 @@ export function MenuHeader({ business, language, tableCode }: { business: Public
         <h1 lang="en">{business.name}</h1>
         {description && <p className="pm-about" lang={localizedLang(language, business.descriptionTa)}>{description}</p>}
         <OpeningHours business={business} language={language} />
-        <div className="pm-contact">
-          {business.address && (
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${business.name}, ${business.address}`)}`}
-              target="_blank" rel="noopener noreferrer"
-            >
-              <PinIcon /><span lang="en">{business.address}</span><span className="sr-only"> ({t.opensMaps})</span>
-            </a>
-          )}
-          {isPhone(business.phone) && <a className="pm-call" href={telHref(business.phone)} aria-label={t.call(business.phone)}><PhoneIcon /><span>{t.callShort}</span></a>}
-        </div>
+        <ContactLinks business={business} t={t} />
       </div>
     </header>
   );
 }
 
-function OpeningHours({ business: { openingHours }, language }: { business: PublicBusiness; language: Language }) {
+export function ContactLinks({ business, t }: { business: PublicBusiness; t: Strings }) {
+  return (
+    <div className="pm-contact">
+      {business.address && (
+        <a
+          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${business.name}, ${business.address}`)}`}
+          target="_blank" rel="noopener noreferrer"
+        >
+          <PinIcon /><span lang="en">{business.address}</span><span className="sr-only"> ({t.opensMaps})</span>
+        </a>
+      )}
+      {isPhone(business.phone) && <a className="pm-call" href={telHref(business.phone)} aria-label={t.call(business.phone)}><PhoneIcon /><span>{t.callShort}</span></a>}
+    </div>
+  );
+}
+
+export function ReviewLink({ business, t }: { business: PublicBusiness; t: Strings }) {
+  if (!business.googleReviewUrl) return null;
+  return (
+    <p className="pm-review">
+      <span>{t.enjoyed}</span>
+      <a href={business.googleReviewUrl} target="_blank" rel="noopener noreferrer"><StarIcon />{t.review}</a>
+    </p>
+  );
+}
+
+interface HoursProps { business: PublicBusiness; language: Language }
+/** No hours at all means the owner has not filled them in, not that the restaurant never opens. */
+const hasHours = ({ openingHours }: PublicBusiness) => openingHours.some((day) => day.length);
+
+export function OpenStatus({ business, language }: HoursProps) {
   const now = useNow();
   const t = STRINGS[language];
-  // No hours at all means the owner has not filled them in, not that the restaurant never opens.
-  if (!openingHours.some((day) => day.length)) return null;
-  const open = isOpenAt(openingHours, now);
-  const today = todayRanges(openingHours, now);
-  const todayIndex = openingHours.indexOf(today);
+  if (!hasHours(business)) return null;
+  const open = isOpenAt(business.openingHours, now);
+  const today = todayRanges(business.openingHours, now);
+  return (
+    <>
+      <span className={`pm-status ${open ? 'pm-status-open' : ''}`}>{open ? t.openNow : today.length ? t.closedNow : t.closedToday}</span>
+      {today.length > 0 && <span className="pm-today">{formatRanges(today)}</span>}
+    </>
+  );
+}
+
+export function HoursTable({ business, language }: HoursProps) {
+  const { openingHours } = business;
+  const todayIndex = openingHours.indexOf(todayRanges(openingHours, useNow()));
+  const t = STRINGS[language];
+  if (!hasHours(business)) return null;
+  return (
+    <table className="pm-hours-table">
+      <caption className="sr-only">{t.allHours}</caption>
+      <tbody>
+        {openingHours.map((ranges, day) => (
+          <tr key={day} aria-current={day === todayIndex ? 'date' : undefined}>
+            <th scope="row">{DAY_NAMES[language][day]}</th>
+            <td>{ranges.length ? ranges.map((range) => <div key={range.open}>{formatRanges([range])}</div>) : t.closed}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function OpeningHours({ business, language }: HoursProps) {
+  if (!hasHours(business)) return null;
   return (
     <details className="pm-hours">
       <summary>
-        <span className={`pm-status ${open ? 'pm-status-open' : ''}`}>{open ? t.openNow : today.length ? t.closedNow : t.closedToday}</span>
-        {today.length > 0 && <span className="pm-today">{formatRanges(today)}</span>}
-        <span className="sr-only">. {t.allHours}</span>
+        <OpenStatus business={business} language={language} />
+        <span className="sr-only">. {STRINGS[language].allHours}</span>
         <ChevronIcon />
       </summary>
-      <table>
-        <caption className="sr-only">{t.allHours}</caption>
-        <tbody>
-          {openingHours.map((ranges, day) => (
-            <tr key={day} aria-current={day === todayIndex ? 'date' : undefined}>
-              <th scope="row">{DAY_NAMES[language][day]}</th>
-              <td>{ranges.length ? ranges.map((range) => <div key={range.open}>{formatRanges([range])}</div>) : t.closed}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <HoursTable business={business} language={language} />
     </details>
   );
 }

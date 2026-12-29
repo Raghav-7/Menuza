@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { DEMO_SLUG } from '../../src/services/demo/demoData';
-import { blockWhatsApp, expectNoSidewaysScroll, whatsAppRequest } from './support';
+import { blockWhatsApp, expectNoSidewaysScroll, openList, whatsAppRequest } from './support';
 
 const banner = /Sample data, saved only in this browser/;
 
@@ -24,6 +24,13 @@ for (const width of [320, 360, 768, 1280]) {
       await expect(page.getByRole('heading').first()).toBeVisible();
       await expectNoSidewaysScroll(page);
     }
+    await page.goto(`/m/${DEMO_SLUG}?table=T01`);
+    for (const next of ['Open the menu', 'Next page', 'Visit us', 'தமிழ்']) {
+      await page.getByRole('button', { name: next }).click();
+      await expectNoSidewaysScroll(page);
+    }
+    await openList(page, `/m/${DEMO_SLUG}?table=T01`);
+    await expectNoSidewaysScroll(page);
     await page.goto('/login');
     await page.getByRole('button', { name: 'Open the demo dashboard' }).click();
     await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
@@ -46,7 +53,7 @@ for (const width of [320, 360, 768, 1280]) {
 
 test('a customer can order with the keyboard only', async ({ page }) => {
   await blockWhatsApp(page);
-  await page.goto(`/m/${DEMO_SLUG}?table=T01`);
+  await openList(page, `/m/${DEMO_SLUG}?table=T01`);
   const add = page.getByRole('button', { name: 'Add Masala Dosa' });
   await add.focus();
   await page.keyboard.press('Enter');
@@ -63,9 +70,43 @@ test('a customer can order with the keyboard only', async ({ page }) => {
   await expect(page.getByRole('button', { name: /View order/ })).toBeFocused();
 });
 
+test('the menu opens as a book whose pages turn by button, key and swipe', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto(`/m/${DEMO_SLUG}?table=T01`);
+  await expect(page.getByText('Table T01')).toBeVisible();
+  // On the smallest phones the texts scroll and the button stays.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page.getByRole('button', { name: 'Open the menu' })).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 390, height: 780 });
+  const cover = page.locator('.pm-leaf').first();
+  await page.getByRole('button', { name: 'Open the menu' }).click();
+  // Part of the way round, so it really turns.
+  await expect.poll(() => cover.evaluate((leaf) => leaf.getAnimations().length)).toBeGreaterThan(0);
+  await expect(page.getByRole('button', { name: 'Add Lunch Combo' })).toBeInViewport();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByText('Page 3 of 9')).toBeVisible();
+  // The whole book, with its buttons, stays above the order bar.
+  await page.getByRole('button', { name: 'Add Masala Dosa' }).tap();
+  const bar = page.getByRole('button', { name: /View order/ });
+  await expect.poll(async () => {
+    await page.evaluate(() => window.scrollTo(0, 60));
+    return ((await bar.boundingBox())?.y ?? 0) - ((await page.getByRole('button', { name: 'Next page' }).boundingBox())?.y ?? 0);
+  }).toBeGreaterThan(40);
+
+  const touch = await context.newCDPSession(page);
+  const at = (x: number) => [{ x, y: 420 }];
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(320) });
+  for (const x of [260, 180, 100]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(x) });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.getByText('Page 4 of 9')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Starters' })).toBeVisible();
+  await context.close();
+});
+
 test('the menu book shows the same dishes and order, with or without animation', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(`/m/${DEMO_SLUG}`);
+  await openList(page, `/m/${DEMO_SLUG}`);
   await page.getByRole('button', { name: 'Add Masala Dosa' }).click();
   await page.getByRole('button', { name: 'Book', exact: true }).click();
   await page.getByRole('button', { name: 'Open the menu' }).click();

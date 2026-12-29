@@ -11,6 +11,9 @@ export interface Seen { price: number; itemIds?: string[] }
 export const sameDishes = (a: Seen, b: Seen) => [...(a.itemIds ?? [])].sort().join() === [...(b.itemIds ?? [])].sort().join();
 
 export const COMBOS = 'combos';
+/** The first and last page of the book. Category ids are UUIDs, so these cannot clash with one. */
+export const COVER = 'cover';
+export const VISIT = 'visit';
 const COMBO_SECTION: PublicCategory = { id: COMBOS, nameEn: 'Combos', nameTa: 'காம்போ' };
 
 export function menuCombos(menu: PublicMenu): MenuCombo[] {

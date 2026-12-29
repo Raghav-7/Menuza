@@ -10,7 +10,7 @@ A single React page of about 1,000 lines. It builds, but nothing leaves the brow
 | Persistence | One JSON blob in `localStorage` | Not shared between devices. Replaced by PostgreSQL. |
 | Menu editing | Add, edit, sold-out toggle | Useful flow, kept as a concept. No delete, no categories, no validation (negative prices accepted). |
 | Tamil | Fields for both languages | Kept. The "Auto-Translate" button used a six-word dictionary and otherwise appended "(தமிழ்)" to the English name. Removed. |
-| Customer menu | 3D page-turning book inside a drawn phone frame | Book kept as an optional view. Phone frame and fake status bar removed. |
+| Customer menu | 3D page-turning book inside a drawn phone frame | The menu opens as this book: framed cover, page tabs, cream pages, slow 3D turn, dishes sliding in, and a last page with address, hours and review link. A plain list is one tap away. Phone frame and fake status bar removed. |
 | WhatsApp | `wa.me` link with a basic message | Rebuilt: table, note, line prices, normalised number, price re-check. |
 | QR | Real encoder, but always pointing at `https://menuza.in/m/marina-spice` | Encoder kept, destination now comes from the running site. |
 | Analytics | "1,428 scans", "78% Android", "38% Tamil" typed into the JSX | Invented. Replaced by stored events. |

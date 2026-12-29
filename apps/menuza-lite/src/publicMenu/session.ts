@@ -15,4 +15,4 @@ export function writeSession(key: string, value: string): void {
   }
 }
 
-export const sessionKey = (slug: string, name: 'language' | 'cart' | 'prices') => `menuza.menu.${slug}.${name}`;
+export const sessionKey = (slug: string, name: 'language' | 'cart' | 'prices' | 'view') => `menuza.menu.${slug}.${name}`;

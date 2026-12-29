@@ -1,22 +1,23 @@
-import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../components/Button';
 import { DemoBanner } from '../components/DemoBanner';
-import { EmptyState, PageLoader } from '../components/States';
+import { EmptyState } from '../components/States';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useApi } from '../services/ApiProvider';
-import type { Language, PublicMenu } from '../types';
+import type { Language, PublicCategory, PublicMenu } from '../types';
 import { menuColours } from '../utils/colour';
 import { localized, localizedLang } from '../utils/localized';
 import { formatInr } from '../utils/money';
 import { orderSubtotal } from '../utils/whatsapp';
+import { BookView } from './BookView';
 import { CartSheet } from './CartSheet';
 import { ComboRow } from './ComboRow';
 import { DishDetails } from './DishDetails';
 import { DishRow } from './DishRow';
-import { ChevronIcon, StarIcon } from './Icons';
-import { MenuHeader } from './MenuHeader';
-import { buildSections, cartLines, findChanges, mergeChanges, orderName, type CartChange, type MenuSection } from './menuModel';
+import { ChevronIcon } from './Icons';
+import { MenuHeader, ReviewLink } from './MenuHeader';
+import { COVER, VISIT, buildSections, cartLines, findChanges, mergeChanges, orderName, type CartChange, type MenuSection } from './menuModel';
 import { MenuToolbar } from './MenuToolbar';
 import { asLastSeen, saveSeenPrices } from './seenPrices';
 import { readSession, sessionKey, writeSession } from './session';
@@ -24,7 +25,6 @@ import { STRINGS } from './strings';
 import { useCart } from './useCart';
 import { sectionId, useScrollSpy } from './useScrollSpy';
 
-const BookView = lazy(() => import('./BookView'));
 const idsToDrop = (changes: CartChange[]) => changes.filter((change) => change.kind === 'soldOut' || change.kind === 'removed').map((change) => change.id);
 
 interface Props {
@@ -43,8 +43,8 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
     const chosen = readSession(sessionKey(business.slug, 'language'));
     return chosen === 'en' || chosen === 'ta' ? chosen : business.defaultLanguage;
   });
-  const [view, setView] = useState<'list' | 'book'>('list');
-  const [bookPage, setBookPage] = useState<string | null>(null);
+  const [view, setView] = useState<'list' | 'book'>(() => (readSession(sessionKey(business.slug, 'view')) === 'list' ? 'list' : 'book'));
+  const [bookPage, setBookPage] = useState(COVER);
   const [vegOnly, setVegOnly] = useState(false);
   const [query, setQuery] = useState('');
   const [openDish, setOpenDish] = useState<string | null>(null);
@@ -112,17 +112,24 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
   const sections = useMemo(() => buildSections(menu, deferredQuery, vegOnly), [menu, deferredQuery, vegOnly]);
   const categories = sections.map((section) => section.category);
   const spy = useScrollSpy(categories.map((category) => category.id), view === 'list');
+  const pages: PublicCategory[] = [
+    { id: COVER, nameEn: STRINGS.en.cover, nameTa: STRINGS.ta.cover }, ...categories, { id: VISIT, nameEn: STRINGS.en.visit, nameTa: STRINGS.ta.visit },
+  ];
+  // A filter can take away the page being read; the book then opens at the first one with dishes.
+  const openPage = pages.some((page) => page.id === bookPage) ? bookPage : (categories[0]?.id ?? COVER);
   const lines = cartLines(menu, cart.quantities);
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   const subtotal = orderSubtotal(lines.map(({ item, quantity }) => ({ name: orderName(item), quantity, price: item.price })));
   const dish = menu.items.find((item) => item.id === openDish);
   const hasDishes = menu.items.length > 0;
+  const asBook = view === 'book' && hasDishes;
   const filtering = vegOnly || deferredQuery.trim() !== '';
 
   const showView = (next: 'list' | 'book') => {
     if (next === view) return;
-    if (next === 'book') setBookPage(null);
+    if (next === 'book') setBookPage(COVER);
     setView(next);
+    writeSession(sessionKey(business.slug, 'view'), next);
     content.current?.scrollIntoView();
   };
   const colours = useMemo(() => {
@@ -139,18 +146,24 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
   const barVisible = count > 0 || changes.length > 0;
 
   return (
-    <div className={`pm ${barVisible ? 'pm-with-bar' : ''}`} data-theme={business.theme} style={colours}>
+    <div className={`pm ${asBook ? 'pm-as-book' : ''} ${barVisible ? 'pm-with-bar' : ''}`} data-theme={business.theme} style={colours}>
       <DemoBanner />
       {business.status === 'draft' && <p className="pm-preview" role="note">{t.preview}</p>}
-      <MenuHeader business={business} language={language} tableCode={tableCode} />
+      {/* The cover and the last page of the book hold what the header says. */}
+      {asBook ? <h1 className="sr-only" lang="en">{business.name}</h1> : <MenuHeader business={business} language={language} tableCode={tableCode} />}
       <MenuToolbar
         language={language} onLanguage={switchLanguage}
         browse={hasDishes ? {
-          categories,
-          current: view === 'book' ? bookPage : spy.current,
+          categories: asBook ? pages : categories,
+          current: asBook ? openPage : spy.current,
           onCategory: view === 'book' ? setBookPage : spy.jumpTo,
           vegOnly, onVegOnly: setVegOnly,
-          query, onQuery: (next) => { setQuery(next); content.current?.scrollIntoView(); },
+          query, onQuery: (next) => { 
+            setQuery(next);
+            // What was found is not on the cover or the last page.
+            if (next.trim() && (bookPage === COVER || bookPage === VISIT)) setBookPage('');
+            content.current?.scrollIntoView();
+          },
         } : null}
       />
       <main className="pm-content" ref={content}>
@@ -165,9 +178,7 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
           : sections.length === 0 ? (
             <EmptyState title={t.noMatches} action={<Button onClick={() => { setQuery(''); setVegOnly(false); }}>{t.showAll}</Button>}>{t.noMatchesBody}</EmptyState>
           ) : view === 'book' ? (
-            <Suspense fallback={<PageLoader label={t.loading} />}>
-              <BookView business={business} sections={sections} language={language} current={bookPage} onTurn={setBookPage} renderDishes={renderDishes} />
-            </Suspense>
+            <BookView business={business} tableCode={tableCode} pages={pages} sections={sections} language={language} current={openPage} onTurn={setBookPage} renderDishes={renderDishes} />
           ) : sections.map((section) => (
             <section key={section.category.id} id={sectionId(section.category.id)} className="pm-section" aria-labelledby={`${sectionId(section.category.id)}-title`}>
               <h2 id={`${sectionId(section.category.id)}-title`} tabIndex={-1} lang={localizedLang(language, section.category.nameTa)}>
@@ -176,12 +187,7 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
               {renderDishes(section)}
             </section>
           ))}
-        {business.googleReviewUrl && hasDishes && (
-          <p className="pm-review">
-            <span>{t.enjoyed}</span>
-            <a href={business.googleReviewUrl} target="_blank" rel="noopener noreferrer"><StarIcon />{t.review}</a>
-          </p>
-        )}
+        {hasDishes && !asBook && <ReviewLink business={business} t={t} />}
       </main>
       <footer className="pm-footer">
         <span>{t.menuBy} <Link to="/" lang="en">Menuza</Link></span>

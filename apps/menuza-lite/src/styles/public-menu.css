@@ -45,9 +45,9 @@
 .pm-status { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
 .pm-status::before { content: ''; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; }
 .pm-status-open::before { background: #8df0a8; border-color: #8df0a8; }
-.pm-hours table { border-collapse: collapse; margin-bottom: 8px; }
-.pm-hours th, .pm-hours td { padding: 5px 20px 5px 0; line-height: 1.35; white-space: nowrap; text-align: left; font-weight: 400; vertical-align: top; }
-.pm-hours [aria-current] > * { font-weight: 700; }
+.pm-hours-table { border-collapse: collapse; margin-bottom: 8px; }
+.pm-hours-table th, .pm-hours-table td { padding: 5px 20px 5px 0; line-height: 1.35; white-space: nowrap; text-align: left; font-weight: 400; vertical-align: top; }
+.pm-hours-table [aria-current] > * { font-weight: 700; }
 .pm-contact { display: flex; justify-content: space-between; gap: 14px; border-top: 1px solid rgb(255 255 255 / 28%); padding-top: 6px; }
 .pm-contact a { display: flex; align-items: center; gap: 10px; min-height: 44px; color: #fff; text-decoration-color: rgb(255 255 255 / 50%); }
 .pm-contact svg { flex: none; }
@@ -190,27 +190,89 @@
 .pm-send-info { font-size: 0.9375rem; color: var(--ink-soft); }
 .pm-after-send { display: grid; gap: 10px; justify-items: start; padding-top: 12px; border-top: 1px solid var(--line); }
 
-/* Book */
-.pm-book { padding-top: 66px; overflow-x: clip; margin: 0 calc(-1 * var(--side)); padding-inline: 10px; touch-action: pan-y; }
+/* Book: a framed cover, cream pages that turn on their left edge, and dishes that slide in. */
+.pm-as-book { --paper: #fffdf8; --paper-shade: #faf6ec; --paper-line: #ebe4d5; --bar: 0px; }
+.pm-as-book.pm-with-bar { --bar: 76px; }
+.pm-as-book .pm-view-switch { margin: 4px -8px 4px 0; }
+.pm-as-book .pm-tabs { gap: 8px; align-items: start; }
+.pm-as-book .pm-tabs button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 99px; font-size: 1rem; transition: background 0.2s, color 0.2s, transform 0.2s, box-shadow 0.2s; }
+.pm-as-book .pm-tabs [aria-current] { background: var(--theme); border-color: var(--theme); color: #fff; transform: translateY(-2px); box-shadow: 0 5px 12px rgb(16 44 53 / 20%); }
+.pm-as-book .pm-tabs button:focus-visible { box-shadow: inset 0 0 0 2px var(--ground), inset 0 0 0 5px var(--ink); }
+.pm-as-book .pm-tabs { padding-top: 3px; height: 54px; }
+
+.pm-book { overflow-x: clip; margin: 0 calc(-1 * var(--side)); padding: 0 12px; touch-action: pan-y; }
 .pm-book:focus-visible { box-shadow: none; }
 .pm-book:focus-visible .pm-page, .pm-book:focus-visible .pm-book-cover { box-shadow: inset 0 0 0 3px var(--ink); }
-.pm-book-stage { position: relative; height: clamp(360px, calc(100dvh - var(--toolbar) - 214px), 640px); perspective: 1800px; }
-.pm-leaf { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; transition: transform 0.65s cubic-bezier(0.4, 0.05, 0.3, 1); }
+.pm-book-stage { position: relative; height: clamp(380px, calc(100dvh - var(--toolbar) - 132px - var(--bar)), 660px); perspective: 1600px; transition: transform 0.88s cubic-bezier(0.6, 0.02, 0.24, 1), height 0.3s; animation: pm-book-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.pm-leaf { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; transition: transform 0.88s cubic-bezier(0.6, 0.02, 0.24, 1); }
 .pm-leaf-turned { transform: rotateY(-180deg); }
-.pm-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 3px 14px 14px 3px; overflow: hidden; border: 1px solid var(--line); }
-.pm-page { display: flex; flex-direction: column; background: #fffdf9; border-left: 6px solid var(--theme-deep); }
-.pm-page h2 { padding: 14px 12px 10px; color: var(--theme); font-size: 1.5rem; border-bottom: 1px solid var(--line); }
+.pm-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 4px 18px 18px 4px; overflow: hidden; border: 1px solid #e4ddd0; box-shadow: 0 10px 26px rgb(16 44 53 / 16%); }
+/* Light on the paper: a page darkens as it lifts, and its back brightens as it lands. */
+.pm-face::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(to right, rgb(16 44 53 / 42%), rgb(16 44 53 / 8%)); opacity: 0; transition: opacity 0.88s cubic-bezier(0.6, 0.02, 0.24, 1); }
+.pm-leaf-turned > .pm-face:not(.pm-back)::after, .pm-leaf:not(.pm-leaf-turned) > .pm-back::after { opacity: 1; }
+.pm-page { display: flex; flex-direction: column; background: linear-gradient(to right, rgb(16 44 53 / 13%), transparent 16px) var(--paper); }
+.pm-page-head, .pm-page-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; }
+.pm-page-head { padding-block: 13px 11px; border-bottom: 1px solid var(--paper-line); background: linear-gradient(to right, rgb(16 44 53 / 13%), transparent 16px), linear-gradient(var(--paper), var(--paper-shade)); }
+.pm-page-head h2 { min-width: 0; overflow-wrap: anywhere; font-size: 1.375rem; font-weight: 750; color: var(--theme-deep); }
+.pm-page-head span { flex: none; padding: 3px 12px; border-radius: 99px; background: var(--theme-wash); color: var(--theme-deep); font-size: 0.875rem; font-weight: 650; }
 /* A scroller does not inherit touch-action, and without it a sideways swipe leaves the menu. */
-.pm-page-body { touch-action: pan-y; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px; }
-.pm-book-cover, .pm-back { background: var(--theme-deep); color: #fff; border-color: var(--theme-deep); }
-.pm-face > .kolam { position: absolute; inset: 0; opacity: 0.4; }
-.pm-book-title { position: absolute; inset: 50% 28px auto; max-width: 380px; margin: 0 auto; transform: translateY(-50%); display: grid; gap: 20px; justify-items: center; text-align: center; padding: 28px 20px; background: var(--ground); color: var(--theme-deep); border-radius: 8px; }
-.pm-book-title h2 { font-size: 1.875rem; font-weight: 750; line-height: 1.1; }
-.pm-book-title button { min-height: 48px; padding: 0 22px; border: 0; border-radius: 10px; background: var(--theme); color: #fff; font-weight: 700; }
-.pm-back { transform: rotateY(180deg); display: grid; place-items: center; border-radius: 14px 3px 3px 14px; }
-.pm-back span { position: relative; padding: 20px 28px; border-radius: 8px; background: var(--ground); color: var(--theme-deep); font-size: 1.875rem; font-weight: 750; line-height: 1.3; text-align: center; max-width: 80%; }
-.pm-book-controls { display: flex; align-items: center; justify-content: center; gap: 20px; padding-top: 8px; font-weight: 600; }
+.pm-page-body { touch-action: pan-y; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 18px; }
+.pm-page-body .pm-dish { border-bottom: 1px dashed #dcd2bd; }
+.pm-page-body .pm-dish:last-child { border-bottom: 0; }
+.pm-page-foot { min-height: 48px; border-top: 1px solid var(--paper-line); background: linear-gradient(to right, rgb(16 44 53 / 13%), transparent 16px) var(--paper-shade); color: var(--ink-soft); font-size: 0.9375rem; }
+.pm-page-foot span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-page-foot button { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--theme); font-weight: 700; }
+.pm-page-foot svg, .pm-book-frame button svg, .pm-book-controls svg { width: 18px; height: 18px; }
+.pm-leaf-open .pm-dish, .pm-leaf-open .pm-visit > * { animation: pm-line-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.24s backwards; }
+.pm-leaf-open .pm-dish:nth-child(2), .pm-leaf-open .pm-visit > :nth-child(2) { animation-delay: 0.32s; }
+.pm-leaf-open .pm-dish:nth-child(3), .pm-leaf-open .pm-visit > :nth-child(3) { animation-delay: 0.4s; }
+.pm-leaf-open .pm-dish:nth-child(n + 4), .pm-leaf-open .pm-visit > :nth-child(n + 4) { animation-delay: 0.48s; }
+
+.pm-book-cover { --deep: color-mix(in srgb, var(--theme-deep) 60%, #0c1a22); padding: 18px; border: 0; background: linear-gradient(145deg, var(--deep), var(--theme)); color: #fff; }
+.pm-book-cover > .kolam { position: absolute; inset: 0; opacity: 0.13; }
+.pm-book-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pm-book-photo::before { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--deep); opacity: 0.84; }
+.pm-book-frame { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; height: 100%; padding: 22px 16px 18px; border: 1.5px solid rgb(255 255 255 / 38%); border-radius: 14px; outline: 1px solid rgb(255 255 255 / 14%); outline-offset: -9px; text-align: center; line-height: 1.45; }
+/* Long texts scroll here, so that the button below is always in sight. */
+.pm-book-text, .pm-page-body { scrollbar-width: thin; }
+.pm-book-text { scrollbar-color: rgb(255 255 255 / 50%) transparent; flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding-top: 8px; }
+.pm-book-text > div { display: grid; gap: 8px; justify-items: center; width: 100%; max-width: 380px; }
+.pm-book-kind { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+.pm-book-kind:lang(ta) { letter-spacing: 0; }
+.pm-crest { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 8px; border: 1.5px solid rgb(255 255 255 / 55%); border-radius: 50%; overflow: hidden; background: rgb(255 255 255 / 12%); font-size: 2.125rem; font-weight: 700; line-height: 1; animation: pm-crest 4.5s ease-in-out infinite; }
+.pm-leaf:not(.pm-leaf-open) .pm-crest { animation-play-state: paused; }
+.pm-book-name { font-size: clamp(1.625rem, 7.6vw, 2.125rem); font-weight: 750; line-height: 1.12; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.pm-book-table { padding: 3px 14px; border-radius: 99px; background: #fff; color: var(--theme-deep); font-weight: 700; }
+.pm-book-frame .pm-status { margin-right: 10px; }
+.pm-book-frame > button { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; max-width: 380px; min-height: 50px; border: 0; border-radius: 10px; background: #fff; color: var(--theme-deep); font-weight: 750; }
+.pm-book-frame button:focus-visible { box-shadow: 0 0 0 2px var(--deep), 0 0 0 5px #fff; }
+
+.pm-back { transform: rotateY(180deg); display: grid; place-items: center; border-radius: 18px 4px 4px 18px; background: linear-gradient(135deg, #f3efe6, #eae3d5); border-color: #ddd5c5; color: #8a7c5f; }
+.pm-back > .kolam { position: absolute; inset: 0; opacity: 0.22; }
+.pm-back span { position: relative; max-width: 80%; padding: 14px 26px; border-radius: 10px; background: #f3efe6; color: var(--theme-deep); font-size: 1.625rem; font-weight: 750; line-height: 1.35; text-align: center; }
+
+.pm-visit { display: grid; gap: 14px; padding: 14px 0; }
+.pm-visit > p:last-child { text-align: center; color: var(--ink-soft); font-weight: 600; }
+.pm-visit .pm-contact { border-top: 0; padding-top: 0; }
+.pm-visit .pm-contact a { color: var(--theme-deep); text-decoration-color: currentcolor; }
+.pm-visit .pm-call { border-color: var(--line); }
+.pm-visit .pm-review { margin: 0; }
+
+.pm-book-controls { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 600px; margin: 0 auto; padding-top: 12px; font-weight: 600; }
+.pm-book-controls button { display: inline-flex; align-items: center; gap: 4px; min-height: 46px; padding: 0 16px 0 10px; border: 1px solid var(--theme); border-radius: 10px; background: transparent; color: var(--theme); font-weight: 700; transition: transform 0.2s, box-shadow 0.2s; }
+.pm-book-controls .pm-next { padding: 0 10px 0 16px; background: var(--theme); color: #fff; }
+.pm-book-controls button:disabled { opacity: 0.4; cursor: default; }
 .pm-previous svg { transform: scaleX(-1); }
+@media (hover: hover) {
+  .pm-book-controls button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 12px rgb(16 44 53 / 18%); }
+}
+@media (max-height: 640px) {
+  .pm-book-kind { display: none; }
+  .pm-crest { width: 56px; height: 56px; font-size: 1.625rem; }
+}
+@keyframes pm-book-in { from { opacity: 0; transform: translateY(16px) scale(0.985); } }
+@keyframes pm-line-in { from { opacity: 0; transform: translateX(14px); } }
+@keyframes pm-crest { 50% { transform: translateY(-7px); box-shadow: 0 12px 28px rgb(255 255 255 / 9%); } }
 
 /* Loading and messages */
 .pm-loading .pm-header { height: 300px; background: #e8ddcd; }
@@ -258,7 +320,10 @@
   /* An open spread: the reading page on the right, turned pages on the left. */
   .pm-book-stage { max-width: 1000px; perspective: 2600px; }
   .pm-leaf { left: 50%; }
+  /* Closed, only the right half is there, so it stands in the middle until it is opened. */
+  .pm-book-closed .pm-book-stage { transform: translateX(-25%); }
+  .pm-as-book .pm-tabs { height: 68px; align-items: center; padding: 0; gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pm-leaf { transition: none; }
+  .pm-leaf, .pm-book-stage { transition: none; }
 }

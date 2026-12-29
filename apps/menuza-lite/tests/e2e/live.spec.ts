@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
 import { TEST_ANON_KEY } from '../support/anonKey';
-import { blockWhatsApp, DATABASE_URL, enforceHeaders, expectNoSidewaysScroll, PASSWORD, picture, seedOwner, signIn, unique, whatsAppRequest } from './support';
+import { blockWhatsApp, DATABASE_URL, enforceHeaders, expectNoSidewaysScroll, openList, PASSWORD, picture, seedOwner, signIn, unique, whatsAppRequest } from './support';
 
 const PHONE = { width: 360, height: 740 };
 
@@ -95,7 +95,7 @@ test('an owner opens a restaurant, a customer orders, and the owner sees it', as
   expect(jsQR(new Uint8ClampedArray(drawn.data), drawn.width, drawn.height)?.data).toBe(table.text);
 
   // The customer scans that code
-  await customer.goto(table.text ?? '');
+  await openList(customer, table.text ?? '');
   await expect(customer.getByRole('heading', { name: 'Anna & Sons Mess' })).toBeVisible();
   await expect(customer.getByText('Table T01')).toBeVisible();
   const photo = customer.locator('.pm-dish-photo img, img.pm-dish-photo').first();
@@ -215,7 +215,7 @@ test('an owner sells a combo in their own colour, and the Menuza team can pause 
 
   const visitor = await browser.newContext({ baseURL });
   const customer = await visitor.newPage();
-  await customer.goto(`/m/${business.slug}`);
+  await openList(customer, `/m/${business.slug}`);
   await customer.getByRole('button', { name: 'Add Morning Set' }).click();
   expect(await customer.locator('.pm').evaluate((menu) => getComputedStyle(menu).getPropertyValue('--theme'))).toBe('#7a1f5c');
   await expect(customer.getByRole('link', { name: 'Review us on Google' })).toHaveAttribute('href', 'https://g.page/r/abc/review');
@@ -266,7 +266,7 @@ test('sold-out dishes are shown but cannot be added; search and veg only work in
   const { business } = await seedOwner({ defaultLanguage: 'ta' }, [
     { nameEn: 'Masala Dosa', nameTa: 'மசாலா தோசை' }, { nameEn: 'Chicken Biryani', nameTa: 'சிக்கன் பிரியாணி', foodType: 'non_veg' }, { nameEn: 'Vadai', nameTa: 'வடை', available: false },
   ]);
-  await page.goto(`/m/${business.slug}`);
+  await openList(page, `/m/${business.slug}`);
   const dish = (name: string) => page.getByRole('button', { name, exact: true });
   await expect(dish('வடை')).toBeVisible();
   await expect(page.getByText('தீர்ந்துவிட்டது')).toBeVisible();
@@ -408,7 +408,7 @@ test('long words wrap, and a sideways swipe stays inside the book', async ({ pag
   await page.setViewportSize(PHONE);
   const word = 'நாட்டுக்கோழிமிளகுவறுவல்';
   const { business, email } = await seedOwner({}, [{ nameEn: 'x'.repeat(71), nameTa: word, price: 1250 }]);
-  await page.goto(`/m/${business.slug}`);
+  await openList(page, `/m/${business.slug}`);
   await expectNoSidewaysScroll(page);
   await page.getByRole('button', { name: 'தமிழ்' }).click();
   const name = await page.getByRole('button', { name: word, exact: true }).evaluate((element) => {
