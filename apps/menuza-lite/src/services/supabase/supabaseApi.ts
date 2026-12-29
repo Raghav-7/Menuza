@@ -1,9 +1,11 @@
 import { createClient, type User } from '@supabase/supabase-js';
-import type { BusinessInput, CategoryInput, MenuItemInput, SessionUser } from '../../types';
+import type { BusinessInput, CategoryInput, ComboInput, MenuItemInput, SessionUser } from '../../types';
 import { imageExtension, prepareImage } from '../../utils/image';
 import { ApiError, type MenuzaApi } from '../api';
 import type { Database } from './database.types';
-import { businessColumns, categoryColumns, itemColumns, toAnalytics, toBusiness, toCategory, toItem, toPublicMenu, toTable } from './mappers';
+import {
+  businessColumns, categoryColumns, comboColumns, itemColumns, toAdminOverview, toAnalytics, toBusiness, toCategory, toCombo, toItem, toPublicMenu, toTable,
+} from './mappers';
 
 const BUCKET = 'menu-images';
 
@@ -71,6 +73,8 @@ export function createSupabaseApi(url: string, anonKey: string): MenuzaApi {
   const client = createClient<Database>(url, anonKey);
   const updateItem = async (id: string, patch: Partial<MenuItemInput>) =>
     toItem(unwrapRow(await client.from('menu_items').update(itemColumns(patch)).eq('id', id).select('*').single()));
+  const updateCombo = async (id: string, patch: Partial<ComboInput>) =>
+    toCombo(unwrapRow(await client.from('menu_combos').update(comboColumns(patch)).eq('id', id).select('*').single()));
 
   return {
     mode: 'live',
@@ -171,6 +175,20 @@ export function createSupabaseApi(url: string, anonKey: string): MenuzaApi {
       async reorderItems(ids) {
         unwrap(await client.rpc('reorder_items', { p_ids: ids }));
       },
+      async listCombos(businessId) {
+        const rows = unwrap(await client.from('menu_combos').select('*').eq('business_id', businessId).order('created_at').order('id'));
+        return (rows ?? []).map(toCombo);
+      },
+      async createCombo(businessId, input: ComboInput, id = crypto.randomUUID()) {
+        const values = { ...comboColumns(input), id, business_id: businessId } as Database['public']['Tables']['menu_combos']['Insert'];
+        const result = await client.from('menu_combos').insert(values).select('*').single();
+        if (result.error?.code === '23505') return updateCombo(id, input);
+        return toCombo(unwrapRow(result));
+      },
+      updateCombo,
+      async deleteCombo(id) {
+        unwrap(await client.from('menu_combos').delete().eq('id', id));
+      },
     },
 
     tables: {
@@ -226,6 +244,18 @@ export function createSupabaseApi(url: string, anonKey: string): MenuzaApi {
     analytics: {
       async summary(businessId, days) {
         return toAnalytics(unwrapRow(await client.rpc('get_analytics', { p_business_id: businessId, ...(days && { p_days: days }) })));
+      },
+    },
+
+    admin: {
+      async isAdmin() {
+        return unwrap(await client.rpc('is_platform_admin', {})) === true;
+      },
+      async overview() {
+        return toAdminOverview(unwrapRow(await client.rpc('admin_overview', {})));
+      },
+      async setSuspended(businessId, suspended) {
+        unwrap(await client.rpc('admin_set_suspended', { p_business_id: businessId, p_suspended: suspended }));
       },
     },
   };

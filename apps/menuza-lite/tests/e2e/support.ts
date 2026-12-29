@@ -33,7 +33,7 @@ export async function seedOwner(patch: Partial<BusinessInput> = {}, dishes: Dish
   await api.auth.signUp({ email, password: PASSWORD, fullName: 'Test Owner' });
   const business = await api.business.create({
     slug, name: 'Test Mess', description: '', descriptionTa: '', address: '1 Main Road, Chennai', phone: '+91 98400 12345', whatsapp: '919840012345',
-    openingHours: everyDay({ open: '00:00', close: '23:59' }), logoPath: null, coverPath: null, defaultLanguage: 'en', theme: 'teal', status: 'published', ...patch,
+    openingHours: everyDay({ open: '00:00', close: '23:59' }), logoPath: null, coverPath: null, defaultLanguage: 'en', theme: 'teal', brandColor: null, googleReviewUrl: '', status: 'published', ...patch,
   });
   const items: MenuItem[] = [];
   if (dishes.length) {

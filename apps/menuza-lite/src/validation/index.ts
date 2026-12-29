@@ -1,5 +1,7 @@
-import type { BusinessInput, CategoryInput, MenuItemInput, OpeningHours } from '../types';
+import type { BusinessInput, CategoryInput, ComboInput, MenuItemInput, OpeningHours } from '../types';
+import { COMBO_MAX, COMBO_MIN } from '../utils/combo';
 import { isPhone, normalizeWhatsApp } from '../utils/phone';
+import { normalizeReviewLink } from '../utils/reviewLink';
 import { slugError } from '../utils/slug';
 
 /** Field name -> message. Empty means valid. The limits match the checks in supabase/migrations. */
@@ -35,6 +37,21 @@ export function validateCategory(draft: CategoryDraft): Validated<CategoryInput>
   if (!value.nameEn) errors.nameEn = 'Enter the category name in English.';
   else if (value.nameEn.length > 60) errors.nameEn = 'Use at most 60 characters.';
   if (value.nameTa.length > 60) errors.nameTa = 'Use at most 60 characters.';
+  return finish(value, errors);
+}
+
+/** The combo form as typed: the price is still text. */
+export type ComboDraft = Omit<ComboInput, 'price'> & { price: string };
+export function validateCombo(draft: ComboDraft): Validated<ComboInput> {
+  const errors: FieldErrors<ComboInput> = {};
+  const price = parsePrice(draft.price);
+  const value = { ...draft, nameEn: draft.nameEn.trim(), nameTa: draft.nameTa.trim(), price: price ?? 0 };
+  if (!value.nameEn) errors.nameEn = 'Enter the combo name in English.';
+  else if (value.nameEn.length > 80) errors.nameEn = 'Use at most 80 characters.';
+  if (value.nameTa.length > 80) errors.nameTa = 'Use at most 80 characters.';
+  if (value.itemIds.length < COMBO_MIN) errors.itemIds = `Add at least ${COMBO_MIN} dishes.`;
+  else if (value.itemIds.length > COMBO_MAX) errors.itemIds = `Use at most ${COMBO_MAX} dishes.`;
+  if (price === null) errors.price = 'Enter the price in rupees, like 120 or 120.50.';
   return finish(value, errors);
 }
 
@@ -100,8 +117,9 @@ export type BusinessDraft = Omit<BusinessInput, 'logoPath' | 'coverPath' | 'stat
 export function validateBusiness(draft: BusinessDraft): Validated<BusinessDraft> {
   const errors: FieldErrors<BusinessDraft> = {};
   const whatsapp = normalizeWhatsApp(draft.whatsapp);
+  const googleReviewUrl = normalizeReviewLink(draft.googleReviewUrl);
   const value: BusinessDraft = {
-    ...draft,
+    ...draft, googleReviewUrl: googleReviewUrl ?? draft.googleReviewUrl,
     name: draft.name.trim(), slug: draft.slug.trim(), description: draft.description.trim(),
     descriptionTa: draft.descriptionTa.trim(), address: draft.address.trim(), phone: draft.phone.trim(),
     whatsapp: whatsapp ?? draft.whatsapp,
@@ -116,6 +134,7 @@ export function validateBusiness(draft: BusinessDraft): Validated<BusinessDraft>
   else if (value.address.length > 250) errors.address = 'Use at most 250 characters.';
   if (!isPhone(value.phone)) errors.phone = 'Enter a phone number, like +91 98400 12345.';
   if (!whatsapp) errors.whatsapp = 'Enter a WhatsApp number, like 98400 12345 or +91 98400 12345.';
+  if (googleReviewUrl === null) errors.googleReviewUrl = 'Paste the review link Google gives you, like https://g.page/r/…/review.';
   const hoursProblem = hoursError(value.openingHours);
   if (hoursProblem) errors.openingHours = hoursProblem;
   return finish(value, errors);

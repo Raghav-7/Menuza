@@ -49,7 +49,13 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-28 | AC-8 | Database unreachable: public menu, sign-in, saving a dish | Clear message and retry; the form keeps its content | | Pass |
 | TC-29 | AC-8 | Picture upload fails; wrong file type; file too large | Explained; the rest of the form is kept | | Pass |
 | TC-30 | AC-8 | Taken web address; changing an address already in use | Refused; warned about printed codes | | Pass |
-| TC-31 | AC-1 | Real hosted Supabase: email confirmation, password reset, storage, policies | Works as in `SUPABASE_SETUP.md` step 5 | Needs a project | Blocked |
+| TC-31 | AC-1 | Real hosted Supabase: email confirmation, password reset, storage, policies | Works as in `SUPABASE_SETUP.md` step 6 | Needs a project | Blocked |
+| TC-32 | AC-2 | Order a combo; then change its price, its dishes, or mark one dish sold out | The price shown is charged and sent with the dishes named; every change is explained before sending | `public-menu.test.tsx`, `live.spec.ts` | Pass |
+| TC-33 | AC-4 | A combo with another restaurant's dish, a hidden dish or an unknown id | Never shown to customers | `security.test.ts` | Pass |
+| TC-34 | AC-7 | Nine own colours from white to black | Text contrast is at least 4.5 to 1 | `combo-colour.test.ts` | Pass |
+| TC-35 | AC-4 | Owner and visitor call the administrator functions, write to `platform_admins`, or lift a pause | Refused by the database | `security.test.ts`, `service-contract.test.ts` | Pass |
+| TC-36 | AC-3 | An administrator pauses a menu and switches it on again | Customers cannot open it and nothing is counted; the owner is told; it returns unchanged | `security.test.ts`, `live.spec.ts` | Pass |
+| TC-37 | AC-5 | Save a review link that is not Google's | Refused by the form and the database | `security.test.ts`, `combo-colour.test.ts` | Pass |
 
 ## Results
 
@@ -72,5 +78,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | Q-13 A damaged picture was reported only on saving | Fixed: reported at once |
 
 **Retest on commit `1eb3d9b`:** QA passed. All 11 corrected defects are fixed and TC-15, TC-23, TC-25 and TC-26 pass. The other cases were not all repeated by hand. The Reviewer found no blockers and nine smaller issues, and QA two more nits, one of them the same. All were corrected afterwards and are covered by automated tests or by reading; neither has repeated them.
+
+**Later additions (TC-32 to TC-37, new dashboard look):** all 239 fast tests and 26 browser tests pass, and the main screens were looked at on a phone size and a desktop size. The independent Reviewer and QA have not checked these yet.
 
 **Not covered by any test so far:** a hosted Supabase project, a real phone or printer, Safari, and a screen reader.

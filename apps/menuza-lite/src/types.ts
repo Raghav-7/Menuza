@@ -22,9 +22,14 @@ export interface PublicBusiness {
   coverPath: string | null;
   defaultLanguage: Language;
   theme: Theme;
+  /** "#rrggbb", used instead of the theme's colour. */
+  brandColor: string | null;
+  /** '' when there is none. */
+  googleReviewUrl: string;
   status: BusinessStatus;
 }
-export type Business = PublicBusiness & { ownerId: string };
+/** `suspended`: an administrator has paused the menu, so customers cannot see it even when published. */
+export type Business = PublicBusiness & { ownerId: string; suspended: boolean; createdAt: string };
 export type BusinessInput = Omit<PublicBusiness, 'id'>;
 
 export interface PublicCategory { id: string; nameEn: string; nameTa: string }
@@ -53,13 +58,19 @@ export interface PublicItem {
 export interface MenuItem extends PublicItem { businessId: string; position: number }
 export type MenuItemInput = Omit<PublicItem, 'id'>;
 
+/** Dishes sold together at one price. A dish listed twice is served twice. */
+export interface PublicCombo { id: string; nameEn: string; nameTa: string; price: number; itemIds: string[] }
+export interface Combo extends PublicCombo { businessId: string; enabled: boolean }
+export type ComboInput = Omit<PublicCombo, 'id'> & { enabled: boolean };
+
 export interface RestaurantTable { id: string; businessId: string; code: string }
 
-/** What a customer receives. Hidden categories and their dishes are already left out. */
+/** What a customer receives. Hidden categories, their dishes and combos with such dishes are already left out. */
 export interface PublicMenu {
   business: PublicBusiness;
   categories: PublicCategory[];
   items: PublicItem[];
+  combos: PublicCombo[];
 }
 
 export type AnalyticsEvent = {
@@ -80,6 +91,28 @@ export interface AnalyticsSummary {
   series: { bucket: string; opens: number }[];
   topItems: { itemId: string; nameEn: string; views: number }[];
   tables: { code: string; opens: number; whatsappClicks: number }[];
+}
+
+/** One restaurant as the Menuza team sees it. The figures cover the last 30 days. */
+export interface AdminBusiness {
+  id: string;
+  slug: string;
+  name: string;
+  phone: string;
+  status: BusinessStatus;
+  suspended: boolean;
+  createdAt: string;
+  ownerName: string;
+  ownerEmail: string;
+  dishes: number;
+  menuOpens: number;
+  whatsappClicks: number;
+}
+export interface AdminOverview {
+  /** Newest first. */
+  businesses: AdminBusiness[];
+  /** Accounts that have not set up a restaurant yet, newest first. */
+  waiting: { id: string; name: string; email: string; createdAt: string }[];
 }
 
 export interface SessionUser { id: string; email: string; fullName: string }

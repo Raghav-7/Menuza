@@ -1,18 +1,20 @@
 import type {
-  AnalyticsSummary, Business, BusinessInput, Category, CategoryInput, MenuItem, MenuItemInput, PublicBusiness,
-  PublicItem, PublicMenu, RestaurantTable,
+  AdminOverview, AnalyticsSummary, Business, BusinessInput, Category, CategoryInput, Combo, ComboInput, MenuItem, MenuItemInput,
+  PublicBusiness, PublicCombo, PublicItem, PublicMenu, RestaurantTable,
 } from '../../types';
-import type { AnalyticsJson, BusinessRow, CategoryRow, ItemRow, PublicMenuJson, TableRow } from './database.types';
+import type { AdminJson, AnalyticsJson, BusinessRow, CategoryRow, ComboRow, ItemRow, PublicMenuJson, TableRow } from './database.types';
 
 function toPublicBusiness(row: PublicMenuJson['business']): PublicBusiness {
   return {
     id: row.id, slug: row.slug, name: row.name, description: row.description, descriptionTa: row.description_ta,
     address: row.address, phone: row.phone, whatsapp: row.whatsapp, openingHours: row.opening_hours,
     logoPath: row.logo_path, coverPath: row.cover_path, defaultLanguage: row.default_language,
-    theme: row.theme, status: row.status,
+    theme: row.theme, brandColor: row.brand_color, googleReviewUrl: row.google_review_url, status: row.status,
   };
 }
-export const toBusiness = (row: BusinessRow): Business => ({ ...toPublicBusiness(row), ownerId: row.owner_id });
+export const toBusiness = (row: BusinessRow): Business => ({
+  ...toPublicBusiness(row), ownerId: row.owner_id, suspended: row.suspended_at !== null, createdAt: row.created_at,
+});
 
 export const toCategory = (row: CategoryRow): Category => ({
   id: row.id, businessId: row.business_id, nameEn: row.name_en, nameTa: row.name_ta,
@@ -32,12 +34,18 @@ export const toItem = (row: ItemRow): MenuItem => ({
   ...toPublicItem(row), businessId: row.business_id, position: row.position,
 });
 
+const toPublicCombo = (row: PublicMenuJson['combos'][number]): PublicCombo => ({
+  id: row.id, nameEn: row.name_en, nameTa: row.name_ta, price: Number(row.price), itemIds: row.item_ids,
+});
+export const toCombo = (row: ComboRow): Combo => ({ ...toPublicCombo(row), businessId: row.business_id, enabled: row.enabled });
+
 export const toTable = (row: TableRow): RestaurantTable => ({ id: row.id, businessId: row.business_id, code: row.code });
 
 export const toPublicMenu = (json: PublicMenuJson): PublicMenu => ({
   business: toPublicBusiness(json.business),
   categories: json.categories.map((row) => ({ id: row.id, nameEn: row.name_en, nameTa: row.name_ta })),
   items: json.items.map(toPublicItem),
+  combos: json.combos.map(toPublicCombo),
 });
 
 export const toAnalytics = (json: AnalyticsJson): AnalyticsSummary => ({
@@ -47,15 +55,28 @@ export const toAnalytics = (json: AnalyticsJson): AnalyticsSummary => ({
   tables: json.tables.map((row) => ({ code: row.code, opens: row.opens, whatsappClicks: row.whatsapp_clicks })),
 });
 
+export const toAdminOverview = (json: AdminJson): AdminOverview => ({
+  businesses: json.businesses.map((row) => ({
+    id: row.id, slug: row.slug, name: row.name, phone: row.phone, status: row.status, suspended: row.suspended,
+    createdAt: row.created_at, ownerName: row.owner_name, ownerEmail: row.owner_email,
+    dishes: row.dishes, menuOpens: row.menu_opens, whatsappClicks: row.whatsapp_clicks,
+  })),
+  waiting: json.waiting.map((row) => ({ id: row.id, name: row.name, email: row.email, createdAt: row.created_at })),
+});
+
 const BUSINESS_COLUMNS = {
   slug: 'slug', name: 'name', description: 'description', descriptionTa: 'description_ta', address: 'address',
   phone: 'phone', whatsapp: 'whatsapp', openingHours: 'opening_hours', logoPath: 'logo_path', coverPath: 'cover_path',
-  defaultLanguage: 'default_language', theme: 'theme', status: 'status',
+  defaultLanguage: 'default_language', theme: 'theme', brandColor: 'brand_color', googleReviewUrl: 'google_review_url', status: 'status',
 } as const satisfies Record<keyof BusinessInput, keyof BusinessRow>;
 
 const CATEGORY_COLUMNS = {
   nameEn: 'name_en', nameTa: 'name_ta', enabled: 'enabled',
 } as const satisfies Record<keyof CategoryInput, keyof CategoryRow>;
+
+const COMBO_COLUMNS = {
+  nameEn: 'name_en', nameTa: 'name_ta', price: 'price', itemIds: 'item_ids', enabled: 'enabled',
+} as const satisfies Record<keyof ComboInput, keyof ComboRow>;
 
 const ITEM_COLUMNS = {
   categoryId: 'category_id', nameEn: 'name_en', nameTa: 'name_ta', descriptionEn: 'description_en',
@@ -76,4 +97,5 @@ function rename<T extends object, M extends Record<keyof T, string>>(columns: M,
 
 export const businessColumns = (value: Partial<BusinessInput>) => rename<BusinessInput, typeof BUSINESS_COLUMNS>(BUSINESS_COLUMNS, value);
 export const categoryColumns = (value: Partial<CategoryInput>) => rename<CategoryInput, typeof CATEGORY_COLUMNS>(CATEGORY_COLUMNS, value);
+export const comboColumns = (value: Partial<ComboInput>) => rename<ComboInput, typeof COMBO_COLUMNS>(COMBO_COLUMNS, value);
 export const itemColumns = (value: Partial<MenuItemInput>) => rename<MenuItemInput, typeof ITEM_COLUMNS>(ITEM_COLUMNS, value);

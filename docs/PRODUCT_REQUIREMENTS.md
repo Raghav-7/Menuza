@@ -12,7 +12,14 @@
 3. Change a price or mark a dish sold out from the dish list, without opening a form.
 4. Upload a logo, a cover and dish photos.
 5. Download or print one restaurant QR code and one per table.
-6. See menu opens, most viewed dishes, language choice, table activity and WhatsApp taps.
+6. Sell dishes together as a combo at one price.
+7. Choose a colour, or use the restaurant's own. The app darkens it if text would be hard to read.
+8. Add a link to the restaurant's Google reviews.
+9. See menu opens, most viewed dishes, language choice, table activity and WhatsApp taps.
+
+## What the Menuza team can do
+
+See every restaurant with its owner, state and last 30 days of use; see who signed up without adding a restaurant; pause a menu and switch it on again.
 
 ## What a customer can do
 
@@ -24,9 +31,10 @@ Scan, see the right restaurant, switch language, browse, search, filter to veg, 
 - Opening a menu is a **menu open**, never a "verified scan".
 - Analytics show stored events only. No events means an empty state.
 - A missing translation falls back to English. Missing allergen or nutrition details are not shown, never guessed.
-- Sold-out dishes stay visible and cannot be added.
+- Sold-out dishes stay visible and cannot be added. A combo is sold out when one of its dishes is.
+- The price shown for a combo is the price in the order and in the message.
 - Demo data and real data never share a store.
 
 ## Not in version 1
 
-POS, kitchen displays, delivery, payments, WhatsApp Business API, payroll, inventory, subscription billing, recommendations, several branches per owner, a platform administrator interface.
+POS, kitchen displays, delivery, payments, WhatsApp Business API, payroll, inventory, subscription billing, recommendations, several branches per owner, uploaded HTML templates, automatic translation.

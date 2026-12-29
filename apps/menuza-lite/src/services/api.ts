@@ -1,5 +1,5 @@
 import type {
-  AnalyticsDays, AnalyticsEvent, AnalyticsSummary, Business, BusinessInput, Category, CategoryInput,
+  AdminOverview, AnalyticsDays, AnalyticsEvent, AnalyticsSummary, Business, BusinessInput, Category, CategoryInput, Combo, ComboInput,
   MenuItem, MenuItemInput, PublicMenu, RestaurantTable, SessionUser,
 } from '../types';
 
@@ -60,6 +60,11 @@ export interface MenuzaApi {
     updateItem(id: string, patch: Partial<MenuItemInput>): Promise<MenuItem>;
     deleteItem(id: string): Promise<void>;
     reorderItems(idsInOrder: string[]): Promise<void>;
+    listCombos(businessId: string): Promise<Combo[]>;
+    /** The same `id` makes trying again safe, as for a dish. */
+    createCombo(businessId: string, input: ComboInput, id?: string): Promise<Combo>;
+    updateCombo(id: string, patch: Partial<ComboInput>): Promise<Combo>;
+    deleteCombo(id: string): Promise<void>;
   };
 
   tables: {
@@ -85,5 +90,12 @@ export interface MenuzaApi {
 
   analytics: {
     summary(businessId: string, days: AnalyticsDays): Promise<AnalyticsSummary>;
+  };
+
+  /** For the Menuza team. Everyone else gets "forbidden" from the database, whatever the page shows. */
+  admin: {
+    isAdmin(): Promise<boolean>;
+    overview(): Promise<AdminOverview>;
+    setSuspended(businessId: string, suspended: boolean): Promise<void>;
   };
 }

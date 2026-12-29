@@ -6,11 +6,11 @@ import type { BusinessDraft } from '../../validation';
 export function newBusinessDraft(): BusinessDraft {
   return {
     name: '', slug: '', description: '', descriptionTa: '', address: '', phone: '', whatsapp: '',
-    openingHours: everyDay({ open: '08:00', close: '22:00' }), defaultLanguage: 'en', theme: 'teal',
+    openingHours: everyDay({ open: '08:00', close: '22:00' }), defaultLanguage: 'en', theme: 'teal', brandColor: null, googleReviewUrl: '',
   };
 }
 
 export function toBusinessDraft(business: Business): BusinessDraft {
-  const { name, slug, description, descriptionTa, address, phone, whatsapp, openingHours, defaultLanguage, theme } = business;
-  return { name, slug, description, descriptionTa, address, phone, whatsapp: formatWhatsApp(whatsapp), openingHours, defaultLanguage, theme };
+  const { name, slug, description, descriptionTa, address, phone, whatsapp, openingHours, defaultLanguage, theme, brandColor, googleReviewUrl } = business;
+  return { name, slug, description, descriptionTa, address, phone, whatsapp: formatWhatsApp(whatsapp), openingHours, defaultLanguage, theme, brandColor, googleReviewUrl };
 }

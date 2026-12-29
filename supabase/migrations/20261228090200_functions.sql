@@ -10,7 +10,10 @@ language sql stable security definer set search_path = '' as $$
       'description', b.description, 'description_ta', b.description_ta,
       'address', b.address, 'phone', b.phone, 'whatsapp', b.whatsapp,
       'opening_hours', b.opening_hours, 'logo_path', b.logo_path, 'cover_path', b.cover_path,
-      'default_language', b.default_language, 'theme', b.theme, 'status', b.status
+      'default_language', b.default_language, 'theme', b.theme, 'brand_color', b.brand_color,
+      'google_review_url', b.google_review_url,
+      -- A suspended menu is again only a preview for its owner.
+      'status', case when b.suspended_at is null then b.status else 'draft' end
     ),
     'categories', coalesce((
       select jsonb_agg(jsonb_build_object(
@@ -30,10 +33,24 @@ language sql stable security definer set search_path = '' as $$
       from public.menu_items i
       join public.menu_categories c on c.id = i.category_id and c.enabled
       where i.business_id = b.id
+    ), '[]'::jsonb),
+    'combos', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', m.id, 'name_en', m.name_en, 'name_ta', m.name_ta, 'price', m.price, 'item_ids', m.item_ids
+      ) order by m.created_at, m.id)
+      from public.menu_combos m
+      where m.business_id = b.id and m.enabled and not exists (
+        select 1 from unnest(m.item_ids) wanted(id)
+        where not exists (
+          select 1 from public.menu_items i
+          join public.menu_categories c on c.id = i.category_id and c.enabled
+          where i.id = wanted.id and i.business_id = b.id
+        )
+      )
     ), '[]'::jsonb)
   )
   from public.businesses b
-  where b.slug = p_slug and (b.status = 'published' or b.owner_id = (select auth.uid()));
+  where b.slug = p_slug and ((b.status = 'published' and b.suspended_at is null) or b.owner_id = (select auth.uid()));
 $$;
 
 -- The only way to write analytics. Anything that does not check out is dropped quietly:
@@ -51,7 +68,7 @@ declare
   v_table text;
 begin
   select b.owner_id into v_owner from public.businesses b
-  where b.id = p_business_id and b.status = 'published';
+  where b.id = p_business_id and b.status = 'published' and b.suspended_at is null;
   if not found then return; end if;
 
   -- An owner checking their own menu is not customer interest.
@@ -214,6 +231,65 @@ language sql set search_path = '' as $$
   from unnest(p_ids) with ordinality o(id, n) where i.id = o.id;
 $$;
 
+-- Says only whether the caller is an administrator, never who else is.
+create function public.is_platform_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.platform_admins a where a.user_id = (select auth.uid()));
+$$;
+
+-- Every restaurant with its owner and its last 30 days, and the accounts that have not set one up yet.
+create function public.admin_overview() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_platform_admin() then
+    raise exception 'Administrators only' using errcode = '42501';
+  end if;
+  return jsonb_build_object(
+    'businesses', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', b.id, 'slug', b.slug, 'name', b.name, 'phone', b.phone, 'status', b.status,
+        'suspended', b.suspended_at is not null, 'created_at', b.created_at,
+        'owner_name', p.full_name, 'owner_email', coalesce(u.email, ''),
+        'dishes', (select count(*) from public.menu_items i where i.business_id = b.id),
+        'menu_opens', coalesce(e.opens, 0), 'whatsapp_clicks', coalesce(e.clicks, 0)
+      ) order by b.created_at desc, b.id)
+      from public.businesses b
+      join public.profiles p on p.id = b.owner_id
+      join auth.users u on u.id = b.owner_id
+      left join (
+        select a.business_id,
+          count(*) filter (where a.event_type = 'menu_open') opens,
+          count(*) filter (where a.event_type = 'whatsapp_click') clicks
+        from public.analytics_events a
+        where a.created_at > now() - interval '30 days'
+        group by a.business_id
+      ) e on e.business_id = b.id
+    ), '[]'::jsonb),
+    'waiting', coalesce((
+      select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.full_name, 'email', coalesce(u.email, ''), 'created_at', p.created_at)
+        order by p.created_at desc, p.id)
+      from public.profiles p
+      join auth.users u on u.id = p.id
+      where not exists (select 1 from public.businesses b where b.owner_id = p.id)
+        and not exists (select 1 from public.platform_admins a where a.user_id = p.id)
+    ), '[]'::jsonb)
+  );
+end $$;
+
+create function public.admin_set_suspended(p_business_id uuid, p_suspended boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_platform_admin() then
+    raise exception 'Administrators only' using errcode = '42501';
+  end if;
+  update public.businesses b
+  set suspended_at = case when p_suspended then coalesce(b.suspended_at, now()) end
+  where b.id = p_business_id;
+  if not found then
+    raise exception 'Restaurant not found' using errcode = 'P0002';
+  end if;
+end $$;
+
 -- Functions are executable by everyone unless revoked.
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.get_public_menu(text) to anon, authenticated;
@@ -221,5 +297,6 @@ grant execute on function public.track_event(uuid, text, text, uuid, text) to an
 grant execute on function
   public.is_valid_opening_hours(jsonb),
   public.is_slug_available(text), public.get_analytics(uuid, integer),
-  public.delete_category(uuid, uuid, integer), public.reorder_categories(uuid[]), public.reorder_items(uuid[])
+  public.delete_category(uuid, uuid, integer), public.reorder_categories(uuid[]), public.reorder_items(uuid[]),
+  public.is_platform_admin(), public.admin_overview(), public.admin_set_suspended(uuid, boolean)
   to authenticated;

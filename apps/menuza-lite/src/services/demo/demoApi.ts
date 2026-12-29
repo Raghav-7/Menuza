@@ -2,10 +2,10 @@ import type { AnalyticsDays, AnalyticsSummary, Business, Language, SessionUser }
 import { imageExtension, prepareImage } from '../../utils/image';
 import { normalizeTableCode } from '../../utils/links';
 import { ApiError, type MenuzaApi } from '../api';
-import { createDemoDb, type DemoDb } from './demoData';
+import { createDemoDb, type DemoDb, type StoredEvent } from './demoData';
 
-const DB_KEY = 'menuza.demo.v1.db';
-const SESSION_KEY = 'menuza.demo.v1.session';
+const DB_KEY = 'menuza.demo.v2.db';
+const SESSION_KEY = 'menuza.demo.v2.session';
 const DAY = 86_400_000;
 const IST = 330 * 60_000;
 
@@ -65,6 +65,10 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
     const user = requireUser();
     return db.businesses.find((business) => business.ownerId === user.id);
   };
+  const requireAdmin = (db: DemoDb) => {
+    const { id } = requireUser();
+    if (!db.accounts.find((account) => account.id === id)?.admin) throw new ApiError('forbidden', 'You do not have access to this. Try signing in again.');
+  };
   const requireMine = (db: DemoDb, businessId: string): Business => {
     const business = mine(db);
     if (!business || business.id !== businessId) throw new ApiError('forbidden', 'You do not have access to this. Try signing in again.');
@@ -106,7 +110,7 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
           if (db.accounts.some((account) => account.email === email.toLowerCase())) {
             throw new ApiError('conflict', 'There is already an account with this email. Sign in instead.');
           }
-          const account = { id: crypto.randomUUID(), email: email.toLowerCase(), fullName };
+          const account = { id: crypto.randomUUID(), email: email.toLowerCase(), fullName, createdAt: new Date(now()).toISOString() };
           db.accounts.push(account);
           return account;
         });
@@ -137,7 +141,7 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
           const user = requireUser();
           if (mine(db)) throw new ApiError('conflict', 'This account already has a restaurant.');
           requireFreeSlug(db, input.slug, user.id);
-          const business = { ...input, id: crypto.randomUUID(), ownerId: user.id };
+          const business = { ...input, id: crypto.randomUUID(), ownerId: user.id, suspended: false, createdAt: new Date(now()).toISOString() };
           db.businesses.push(business);
           return business;
         }),
@@ -209,6 +213,25 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
           db.items = db.items.filter((item) => item.id !== id);
         }),
       reorderItems: async (ids) => write((db) => reorder(db.items, mine(db)?.id, ids)),
+      listCombos: async (businessId) => {
+        const db = read();
+        requireMine(db, businessId);
+        return db.combos.filter((row) => row.businessId === businessId);
+      },
+      createCombo: async (businessId, input, id = crypto.randomUUID()) =>
+        write((db) => {
+          requireMine(db, businessId);
+          if (db.combos.some((combo) => combo.id === id)) return Object.assign(findMine(db, db.combos, id), input);
+          const combo = { ...input, id, businessId };
+          db.combos.push(combo);
+          return combo;
+        }),
+      updateCombo: async (id, patch) => write((db) => Object.assign(findMine(db, db.combos, id), patch)),
+      deleteCombo: async (id) =>
+        write((db) => {
+          findMine(db, db.combos, id);
+          db.combos = db.combos.filter((combo) => combo.id !== id);
+        }),
     },
 
     tables: {
@@ -254,20 +277,25 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
       async get(slug) {
         const db = read();
         const business = db.businesses.find((row) => row.slug === slug);
-        if (!business || (business.status !== 'published' && business.ownerId !== currentUser()?.id)) return null;
-        const { ownerId: _private, ...publicBusiness } = business;
+        if (!business || ((business.status !== 'published' || business.suspended) && business.ownerId !== currentUser()?.id)) return null;
+        const { ownerId: _owner, createdAt: _since, suspended, ...publicBusiness } = business;
         const categories = db.categories.filter((row) => row.businessId === business.id && row.enabled).sort(byPosition);
         const visible = new Set(categories.map((category) => category.id));
+        const items = db.items.filter((item) => visible.has(item.categoryId)).sort(byPosition);
+        const onMenu = new Set(items.map((item) => item.id));
         return {
-          business: publicBusiness,
+          business: { ...publicBusiness, status: suspended ? 'draft' : business.status },
           categories,
-          items: db.items.filter((item) => visible.has(item.categoryId)).sort(byPosition),
+          items,
+          combos: db.combos
+            .filter((combo) => combo.businessId === business.id && combo.enabled && combo.itemIds.every((id) => onMenu.has(id)))
+            .map(({ id, nameEn, nameTa, price, itemIds }) => ({ id, nameEn, nameTa, price, itemIds })),
         };
       },
       async track(event) {
         try {
           write((db) => {
-            const business = db.businesses.find((row) => row.id === event.businessId && row.status === 'published');
+            const business = db.businesses.find((row) => row.id === event.businessId && row.status === 'published' && !row.suspended);
             if (!business || business.ownerId === currentUser()?.id) return;
             const code = normalizeTableCode(event.tableCode);
             const known = db.tables.some((table) => table.businessId === business.id && table.code === code);
@@ -285,6 +313,41 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
         requireMine(db, businessId);
         return summarize(db, businessId, days, now());
       },
+    },
+
+    admin: {
+      isAdmin: async () => {
+        const id = currentUser()?.id;
+        return read().accounts.some((account) => account.id === id && account.admin);
+      },
+      overview: async () => {
+        const db = read();
+        requireAdmin(db);
+        const newest = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
+        const recent = db.events.filter((event) => event.at > now() - 30 * DAY);
+        const count = (businessId: string, type: StoredEvent['type']) => recent.filter((event) => event.businessId === businessId && event.type === type).length;
+        return {
+          businesses: db.businesses.map(({ id, slug, name, phone, status, suspended, createdAt, ownerId }) => {
+            const owner = db.accounts.find((account) => account.id === ownerId);
+            return {
+              id, slug, name, phone, status, suspended, createdAt, ownerName: owner?.fullName ?? '', ownerEmail: owner?.email ?? '',
+              dishes: db.items.filter((item) => item.businessId === id).length,
+              menuOpens: count(id, 'menu_open'), whatsappClicks: count(id, 'whatsapp_click'),
+            };
+          }).sort(newest),
+          waiting: db.accounts
+            .filter((account) => !account.admin && !db.businesses.some((business) => business.ownerId === account.id))
+            .map(({ id, fullName, email, createdAt }) => ({ id, name: fullName, email, createdAt }))
+            .sort(newest),
+        };
+      },
+      setSuspended: async (businessId, suspended) =>
+        write((db) => {
+          requireAdmin(db);
+          const business = db.businesses.find((row) => row.id === businessId);
+          if (!business) throw gone();
+          business.suspended = suspended;
+        }),
     },
   };
   return api;

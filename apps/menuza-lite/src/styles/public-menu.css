@@ -120,6 +120,13 @@
   .pm-dish:hover .pm-dish-open { text-decoration: underline 1px; text-underline-offset: 4px; }
 }
 
+.pm-dish-text .pm-combo-dishes { display: block; overflow: visible; color: var(--ink); }
+.pm-dish-text .pm-combo-saving { color: var(--theme); font-weight: 600; }
+.pm-line-dishes { grid-column: 1 / -1; grid-row: 2; color: var(--ink-soft); font-size: 0.9375rem; line-height: 1.4; }
+.pm-review { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-top: 32px; padding: 12px 18px; border-radius: 12px; background: var(--theme-wash); font-weight: 600; }
+.pm-review a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--theme-deep); }
+.pm-review svg { flex: none; }
+
 .pm-footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; max-width: 1120px; margin: 24px auto 0; padding: 8px var(--side); color: var(--ink-soft); font-size: 0.9375rem; border-top: 1px solid var(--line); }
 .pm-footer a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
 

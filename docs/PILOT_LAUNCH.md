@@ -73,7 +73,7 @@ One visit, about an hour:
 | Prices or sold-out dishes changed by the owner without help | Whether they own it or you do |
 | What staff or customers complained about | What to fix next |
 
-Ask to see the Analytics page on the owner's phone. Do not open their account.
+The administrator area at `/admin` shows opens and taps of the last 30 days for every restaurant. For more, ask to see the Analytics page on the owner's phone. Do not open their account.
 
 **Collecting payment by hand:** agree the amount and date in writing, use your business UPI or bank transfer, and give a receipt. Ask an accountant about invoices and GST before the first payment. Charging even a small amount teaches more than a free trial: people are polite about free things.
 
@@ -92,6 +92,7 @@ If these are not met, talk to the owners before building more.
 | Every menu says "did not load" | Check [Supabase status](https://status.supabase.com), then whether the project is paused |
 | The site is broken after an update | In Cloudflare Pages, open **Deployments** and roll back to the last good one |
 | An owner deleted something | Restore needs a daily backup and affects **every** restaurant. For a few dishes, type them in again |
+| A restaurant misuses its menu, or stops paying | In `/admin`, pause its menu. Nothing is deleted. Tell the owner first: every printed code stops working |
 | An owner wants to leave | In Supabase, delete their pictures from the `menu-images` bucket, then delete the user. That removes the restaurant, menu and events |
 | A key was shared by mistake | Replace it in Supabase at once, then publish the site again |
 

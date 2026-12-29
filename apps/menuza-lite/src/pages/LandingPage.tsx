@@ -26,6 +26,8 @@ const FEATURES = [
   { title: 'Change a price in seconds', text: 'The next customer to open your menu sees the new price. Nothing to reprint.' },
   { title: 'Mark a dish sold out', text: 'It stays on the menu, clearly marked, and cannot be added to an order.' },
   { title: 'English and Tamil', text: 'Customers choose. You write the Tamil yourself, so it reads the way you speak.' },
+  { title: 'Combos at one price', text: 'Put a biryani and a drink together. Customers see what is inside and what they save.' },
+  { title: 'Your colours, your name', text: 'Use your restaurant’s own colour, logo and cover photo. Text always stays easy to read.' },
   { title: 'See what people look at', text: 'Menu opens, most viewed dishes and busy tables. No customer names or numbers are collected.' },
 ];
 

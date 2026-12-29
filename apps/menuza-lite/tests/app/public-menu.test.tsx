@@ -71,7 +71,7 @@ describe('opening a menu', () => {
     const track = vi.spyOn(customer.publicMenu, 'track');
     renderApp(MARINA, customer);
     await loaded();
-    expect(screen.getByText('Preview: only you can see this until you publish.')).toBeInTheDocument();
+    expect(screen.getByText('Preview: only you can see this.')).toBeInTheDocument();
     expect(track).not.toHaveBeenCalled();
   });
 
@@ -173,12 +173,74 @@ describe('browsing', () => {
     await loaded();
     await user.click(button('Book'));
     await user.click(await screen.findByRole('button', { name: 'Open the menu' }));
+    expect(button('Add Lunch Combo')).toBeInTheDocument();
+    await user.click(button('Next page'));
     await user.click(button('Add Masala Dosa'));
     expect(button(/1 item.*₹110/)).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole('region', { name: /Menu book/ }), { key: 'ArrowRight' });
-    expect(screen.getByText('3 of 7')).toBeInTheDocument();
+    expect(screen.getByText('4 of 8')).toBeInTheDocument();
     expect(button('Chicken 65')).toBeInTheDocument();
     expect(document.querySelectorAll('.pm-leaf:not([inert])')).toHaveLength(1);
+  });
+});
+
+describe('combos', () => {
+  it('charge the price they show, and tell the restaurant what is inside', async () => {
+    const { user } = renderApp(MARINA);
+    await loaded();
+    expect(screen.getByText('₹315 separately. Save ₹26.')).toBeInTheDocument();
+    await user.click(button('Add Lunch Combo'));
+    await user.click(button('One more Lunch Combo'));
+    await user.click(button('Add Masala Dosa'));
+    const cart = await openCart(user);
+    expect(within(cart).getByText('₹688')).toBeInTheDocument();
+    const text = (await readyLink(cart)).searchParams.get('text');
+    expect(text).toContain('Lunch Combo (Chicken Biryani + Filter Coffee) x 2 — ₹578');
+    expect(text).toContain('Subtotal: ₹688');
+  });
+
+  it('are sold out with any of their dishes, and never count as veg with a non-veg dish', async () => {
+    const { customer, asOwner } = twoPhones();
+    const { user } = renderApp(MARINA, customer);
+    await loaded();
+    await user.click(button('Add Lunch Combo'));
+    await asOwner((owner, items) => owner.menu.updateItem(itemId(items, 'Filter Coffee'), { available: false }));
+    const cart = await openCart(user);
+    expect(await within(cart).findByText(/Lunch Combo.*sold out/i)).toBeInTheDocument();
+    cleanup();
+    window.sessionStorage.clear();
+    const again = renderApp(MARINA, customer);
+    await loaded();
+    expect(screen.queryByRole('button', { name: 'Add Lunch Combo' })).not.toBeInTheDocument();
+    await again.user.click(button('Veg only'));
+    await waitFor(() => expect(screen.queryByText('Lunch Combo')).not.toBeInTheDocument());
+  });
+
+  it('ask the customer to look again when their price or dishes change', async () => {
+    const { customer, asOwner } = twoPhones();
+    const { user } = renderApp(MARINA, customer);
+    await loaded();
+    await user.click(button('Add Lunch Combo'));
+    await asOwner(async (owner, items) => {
+      const [combo] = await owner.menu.listCombos('demo-marina');
+      if (combo) await owner.menu.updateCombo(combo.id, { itemIds: [itemId(items, 'Masala Dosa'), itemId(items, 'Filter Coffee')] });
+    });
+    const cart = await openCart(user);
+    expect(await within(cart).findByText('Lunch Combo now has: Masala Dosa + Filter Coffee.')).toBeInTheDocument();
+    expect(sendLink(cart)).not.toHaveAttribute('href');
+  });
+});
+
+describe('the restaurant’s own look', () => {
+  it('uses its colour and links to its Google reviews', async () => {
+    const { customer, asOwner } = twoPhones();
+    await asOwner((owner) => owner.business.update('demo-marina', { brandColor: '#7a1f5c', googleReviewUrl: 'https://g.page/r/abc/review' }));
+    renderApp(MARINA, customer);
+    await loaded();
+    expect(document.querySelector<HTMLElement>('.pm')?.style.getPropertyValue('--theme')).toBe('#7a1f5c');
+    const link = screen.getByRole('link', { name: 'Review us on Google' });
+    expect(link).toHaveAttribute('href', 'https://g.page/r/abc/review');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 });
 

@@ -43,7 +43,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => db.close());
 
-const TABLES = ['profiles', 'businesses', 'menu_categories', 'menu_items', 'restaurant_tables', 'analytics_events'];
+const TABLES = ['profiles', 'businesses', 'menu_categories', 'menu_items', 'menu_combos', 'restaurant_tables', 'analytics_events', 'platform_admins'];
 
 describe('every table', () => {
   it('has row level security on', async () => {
@@ -126,7 +126,66 @@ describe('accounts', () => {
   });
 });
 
+describe('combos', () => {
+  const add = (user: string, biz: string, items: string[], price = 200) =>
+    one(user, `insert into menu_combos (business_id, name_en, price, item_ids) values ($1, 'Lunch', $2, $3) returning id`, [biz, price, items]);
+  const shown = async () => ((await one(null, `select get_public_menu('arun-mess') as m`)).m as { combos: object[] }).combos;
+
+  it('belong to one restaurant and never show a dish of another, or a hidden one', async () => {
+    await expect(add(MEENA, ids.arunBiz, [ids.dosa, ids.dosa])).rejects.toThrow(/row-level security/);
+    await expect(add(ARUN, ids.arunBiz, [ids.dosa])).rejects.toThrow(/check constraint/);
+    const { id } = await add(ARUN, ids.arunBiz, [ids.dosa, ids.dosa]);
+    expect(await query(MEENA, 'select * from menu_combos')).toEqual([]);
+    expect(await query(MEENA, 'delete from menu_combos where id = $1 returning id', [id])).toEqual([]);
+    expect(await shown()).toEqual([{ id, name_en: 'Lunch', name_ta: '', price: 200, item_ids: [ids.dosa, ids.dosa] }]);
+    for (const other of [ids.meenaDish, ids.hidden, KAVYA]) {
+      await query(ARUN, 'update menu_combos set item_ids = array[$1, $2]::uuid[]', [ids.dosa, other]);
+      expect(await shown()).toEqual([]);
+    }
+    await query(ARUN, 'delete from menu_combos where id = $1', [id]);
+  });
+});
+
+describe('administrators', () => {
+  const suspend = (user: string | null, suspended: boolean) => query(user, 'select admin_set_suspended($1, $2)', [ids.arunBiz, suspended]);
+  const published = async (user: string | null) => (await one(user, `select get_public_menu('arun-mess') as m`)).m as { business: { status: string } } | null;
+
+  it('are nobody by default, whatever a sign-up claims', async () => {
+    expect((await one(ARUN, 'select is_platform_admin() a')).a).toBe(false); // signed up with "role": "admin"
+    await expect(query(ARUN, 'select admin_overview()')).rejects.toThrow(/Administrators only/);
+    await expect(suspend(ARUN, true)).rejects.toThrow(/Administrators only/);
+    for (const run of ['select admin_overview()', 'select is_platform_admin()']) await expect(query(null, run)).rejects.toThrow(/permission denied/);
+    await expect(suspend(null, true)).rejects.toThrow(/permission denied/);
+    for (const run of ['select * from platform_admins', `insert into platform_admins (user_id) values ('${ARUN}')`, 'delete from platform_admins']) {
+      await expect(query(ARUN, run)).rejects.toThrow(/permission denied/);
+    }
+  });
+  it('see every restaurant, and can pause a menu that its owner cannot switch on again', async () => {
+    await db.query('insert into platform_admins (user_id) values ($1)', [KAVYA]);
+    const { r } = await one(KAVYA, 'select admin_overview() as r');
+    expect(r).toMatchObject({ businesses: expect.arrayContaining([expect.objectContaining({ slug: 'arun-mess', owner_email: 'arun@test', dishes: 2, suspended: false })]), waiting: [] });
+    await suspend(KAVYA, true);
+    expect(await published(null)).toBeNull();
+    expect((await published(ARUN))?.business.status).toBe('draft');
+    const before = (await events(ids.arunBiz)).length;
+    await query(null, `select track_event($1, 'menu_open', 'en')`, [ids.arunBiz]);
+    expect(await events(ids.arunBiz)).toHaveLength(before);
+    await expect(query(ARUN, 'update businesses set suspended_at = null')).rejects.toThrow(/permission denied/);
+    await query(ARUN, `update businesses set name = 'Arun Mess', status = 'published'`);
+    expect(await published(null)).toBeNull();
+    // The pause is not a way into the restaurant's own rows.
+    expect(await query(KAVYA, 'select * from menu_items')).toEqual([]);
+    await suspend(KAVYA, false);
+    expect((await published(null))?.business.status).toBe('published');
+    await expect(query(KAVYA, 'select admin_set_suspended($1, true)', [KAVYA])).rejects.toThrow(/not found/);
+    await db.query('delete from platform_admins');
+  });
+});
+
 describe('data checks', () => {
+  it.each(['https://g.page/r/CabcDEF/review', 'https://maps.app.goo.gl/abc123', 'https://search.google.com/local/writereview?placeid=ChIJ', 'https://www.google.com/maps/place/X', ''])('accepts the review link %s', async (link) => {
+    await expect(query(ARUN, 'update businesses set google_review_url = $1', [link])).resolves.toBeDefined();
+  });
   it.each([
     ['price', -1], ['price', 100001], ['food_type', 'vegan'], ['name_en', '  '], ['calories', -5], ['calories', 'NaN'],
     ['image_path', 'https://evil.example/x.png'], ['image_path', '../x.webp'],
@@ -135,6 +194,8 @@ describe('data checks', () => {
   });
   it.each([
     ['slug', 'Bad Slug'], ['slug', '-x-'], ['whatsapp', '+91 98400'], ['whatsapp', '0984001234'], ['theme', '<style>'], ['status', 'live'],
+    ['brand_color', 'red'], ['brand_color', '#0C8A78'], ['google_review_url', 'https://evil.example/g.page/'], ['google_review_url', 'http://g.page/r/x'],
+    ['google_review_url', 'https://www.google.com/url?q=https://evil.example'], ['google_review_url', 'https://www.google.com.evil.example/maps/'], ['google_review_url', 'javascript:alert(1)'],
     ['opening_hours', '[]'], ['opening_hours', '[[{"open":"25:00","close":"01:00"}],[],[],[],[],[],[]]'],
   ])('rejects business %s = %s', async (column, value) => {
     await expect(query(ARUN, `update businesses set ${column} = $1`, [value])).rejects.toThrow(/check constraint/);
@@ -150,8 +211,8 @@ describe('public menu', () => {
     expect(result?.categories).toHaveLength(1);
     expect(JSON.stringify(result)).not.toContain(ARUN);
     const keys = (value: unknown) => Object.keys(value as object).sort();
-    expect(keys(result)).toEqual(['business', 'categories', 'items']);
-    expect(keys(result?.business)).toEqual(['address', 'cover_path', 'default_language', 'description', 'description_ta', 'id', 'logo_path', 'name', 'opening_hours', 'phone', 'slug', 'status', 'theme', 'whatsapp']);
+    expect(keys(result)).toEqual(['business', 'categories', 'combos', 'items']);
+    expect(keys(result?.business)).toEqual(['address', 'brand_color', 'cover_path', 'default_language', 'description', 'description_ta', 'google_review_url', 'id', 'logo_path', 'name', 'opening_hours', 'phone', 'slug', 'status', 'theme', 'whatsapp']);
     expect(keys(result?.categories[0])).toEqual(['id', 'name_en', 'name_ta']);
     expect(keys(result?.items[0])).toEqual(['allergens', 'available', 'calories', 'carbs_g', 'category_id', 'description_en', 'description_ta', 'fat_g', 'food_type', 'id', 'image_path', 'ingredients', 'name_en', 'name_ta', 'price', 'protein_g', 'serving_g']);
   });

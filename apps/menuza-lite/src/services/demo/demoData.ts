@@ -1,15 +1,16 @@
-import type { AnalyticsEvent, Business, Category, FoodType, MenuItem, RestaurantTable } from '../../types';
+import type { AnalyticsEvent, Business, Category, Combo, FoodType, MenuItem, RestaurantTable } from '../../types';
 import { everyDay } from '../../utils/hours';
 
 /** Fictional restaurants for demonstrations. Never loaded when a real database is configured. */
 
-export interface DemoAccount { id: string; email: string; fullName: string }
+export interface DemoAccount { id: string; email: string; fullName: string; createdAt: string; admin?: true }
 export type StoredEvent = AnalyticsEvent & { at: number };
 export interface DemoDb {
   accounts: DemoAccount[];
   businesses: Business[];
   categories: Category[];
   items: MenuItem[];
+  combos: Combo[];
   tables: RestaurantTable[];
   events: StoredEvent[];
 }
@@ -117,6 +118,15 @@ function buildMenu(businessId: string, sections: Section[]): { categories: Categ
   return { categories, items };
 }
 
+function combo(businessId: string, items: MenuItem[], name: [en: string, ta: string], dishes: string[], price: number): Combo {
+  const itemIds = dishes.map((dish) => {
+    const item = items.find((candidate) => candidate.nameEn === dish);
+    if (!item) throw new Error(`No demo dish called ${dish}`);
+    return item.id;
+  });
+  return { id: `${businessId}-combo1`, businessId, nameEn: name[0], nameTa: name[1], price, itemIds, enabled: true };
+}
+
 /** Sample activity for the last two weeks, spread by a fixed pattern so every demo looks the same. */
 function sampleEvents(businessId: string, items: MenuItem[], tables: RestaurantTable[], now: number): StoredEvent[] {
   const events: StoredEvent[] = [];
@@ -139,9 +149,11 @@ function sampleEvents(businessId: string, items: MenuItem[], tables: RestaurantT
 }
 
 export const DEMO_OWNER_EMAIL = 'arun@demo.menuza';
+export const DEMO_ADMIN_EMAIL = 'priya@demo.menuza';
 export const DEMO_SLUG = 'marina-spice';
 
 export function createDemoDb(now: number): DemoDb {
+  const daysAgo = (days: number) => new Date(now - days * 86_400_000).toISOString();
   const marina = 'demo-marina';
   const mylapore = 'demo-mylapore';
   const marinaMenu = buildMenu(marina, MARINA);
@@ -149,8 +161,10 @@ export function createDemoDb(now: number): DemoDb {
   const tables = ['T01', 'T02', 'T03', 'T04'].map((code) => ({ id: `${marina}-${code}`, businessId: marina, code }));
   return {
     accounts: [
-      { id: 'demo-arun', email: DEMO_OWNER_EMAIL, fullName: 'Arun Kumar' },
-      { id: 'demo-meena', email: 'meena@demo.menuza', fullName: 'Meena Ravi' },
+      { id: 'demo-arun', email: DEMO_OWNER_EMAIL, fullName: 'Arun Kumar', createdAt: daysAgo(40) },
+      { id: 'demo-meena', email: 'meena@demo.menuza', fullName: 'Meena Ravi', createdAt: daysAgo(21) },
+      { id: 'demo-kavya', email: 'kavya@demo.menuza', fullName: 'Kavya Selvam', createdAt: daysAgo(3) },
+      { id: 'demo-priya', email: DEMO_ADMIN_EMAIL, fullName: 'Priya Raman', createdAt: daysAgo(60), admin: true },
     ],
     businesses: [
       {
@@ -159,18 +173,21 @@ export function createDemoDb(now: number): DemoDb {
         descriptionTa: 'கடற்கரைக்கு அருகில் டிபன், சீரக சம்பா பிரியாணி, ஃபில்டர் காபி.',
         address: '12 Beach Road, Triplicane, Chennai 600005', phone: '+91 90000 00000', whatsapp: '919000000000',
         openingHours: everyDay({ open: '07:00', close: '15:30' }, { open: '18:00', close: '22:30' }),
-        logoPath: null, coverPath: null, defaultLanguage: 'en', theme: 'teal', status: 'published',
+        logoPath: null, coverPath: null, defaultLanguage: 'en', theme: 'teal', brandColor: null, googleReviewUrl: '',
+        status: 'published', suspended: false, createdAt: daysAgo(40),
       },
       {
         id: mylapore, ownerId: 'demo-meena', slug: 'mylapore-coffee', name: 'Mylapore Coffee House',
         description: 'Degree coffee and evening snacks near the tank.', descriptionTa: 'குளத்தருகே டிகிரி காபியும் மாலை சிற்றுண்டியும்.',
         address: '4 North Mada Street, Mylapore, Chennai 600004', phone: '+91 90000 00001', whatsapp: '919000000001',
         openingHours: everyDay({ open: '06:00', close: '21:00' }),
-        logoPath: null, coverPath: null, defaultLanguage: 'ta', theme: 'coffee', status: 'published',
+        logoPath: null, coverPath: null, defaultLanguage: 'ta', theme: 'coffee', brandColor: null, googleReviewUrl: '',
+        status: 'published', suspended: false, createdAt: daysAgo(21),
       },
     ],
     categories: [...marinaMenu.categories, ...mylaporeMenu.categories],
     items: [...marinaMenu.items, ...mylaporeMenu.items],
+    combos: [combo(marina, marinaMenu.items, ['Lunch Combo', 'மதிய காம்போ'], ['Chicken Biryani', 'Filter Coffee'], 289)],
     tables,
     events: sampleEvents(marina, marinaMenu.items, tables, now),
   };

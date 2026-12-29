@@ -5,6 +5,7 @@ export type BusinessRow = {
   id: string; owner_id: string; slug: string; name: string; description: string; description_ta: string;
   address: string; phone: string; whatsapp: string; opening_hours: OpeningHours;
   logo_path: string | null; cover_path: string | null; default_language: Language; theme: Theme;
+  brand_color: string | null; google_review_url: string; suspended_at: string | null;
   status: BusinessStatus; created_at: string; updated_at: string;
 };
 export type CategoryRow = {
@@ -18,12 +19,24 @@ export type ItemRow = {
   calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null;
   position: number; created_at: string; updated_at: string;
 };
+export type ComboRow = {
+  id: string; business_id: string; name_en: string; name_ta: string; price: number; item_ids: string[]; enabled: boolean;
+  created_at: string; updated_at: string;
+};
 export type TableRow = { id: string; business_id: string; code: string; created_at: string };
 
 export type PublicMenuJson = {
-  business: Omit<BusinessRow, 'owner_id' | 'created_at' | 'updated_at'>;
+  business: Omit<BusinessRow, 'owner_id' | 'suspended_at' | 'created_at' | 'updated_at'>;
   categories: Pick<CategoryRow, 'id' | 'name_en' | 'name_ta'>[];
   items: Omit<ItemRow, 'business_id' | 'position' | 'created_at' | 'updated_at'>[];
+  combos: Pick<ComboRow, 'id' | 'name_en' | 'name_ta' | 'price' | 'item_ids'>[];
+};
+export type AdminJson = {
+  businesses: {
+    id: string; slug: string; name: string; phone: string; status: BusinessStatus; suspended: boolean; created_at: string;
+    owner_name: string; owner_email: string; dishes: number; menu_opens: number; whatsapp_clicks: number;
+  }[];
+  waiting: { id: string; name: string; email: string; created_at: string }[];
 };
 export type AnalyticsJson = {
   menu_opens: number; item_views: number; whatsapp_clicks: number;
@@ -44,9 +57,10 @@ type TableOf<Row, Optional extends keyof Row> = {
 export type Database = {
   public: {
     Tables: {
-      businesses: TableOf<BusinessRow, Generated | 'owner_id'>;
+      businesses: TableOf<BusinessRow, Generated | 'owner_id' | 'suspended_at'>;
       menu_categories: TableOf<CategoryRow, Generated | 'position'>;
       menu_items: TableOf<ItemRow, Generated | 'position'>;
+      menu_combos: TableOf<ComboRow, Generated>;
       restaurant_tables: TableOf<TableRow, 'id' | 'created_at'>;
     };
     Views: Record<never, never>;
@@ -61,6 +75,9 @@ export type Database = {
       delete_category: { Args: { p_category_id: string; p_move_to?: string; p_dish_count?: number }; Returns: undefined };
       reorder_categories: { Args: { p_ids: string[] }; Returns: undefined };
       reorder_items: { Args: { p_ids: string[] }; Returns: undefined };
+      is_platform_admin: { Args: Record<never, never>; Returns: boolean };
+      admin_overview: { Args: Record<never, never>; Returns: AdminJson };
+      admin_set_suspended: { Args: { p_business_id: string; p_suspended: boolean }; Returns: undefined };
     };
   };
 };

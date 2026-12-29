@@ -1,20 +1,22 @@
-import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../components/Button';
 import { DemoBanner } from '../components/DemoBanner';
 import { EmptyState, PageLoader } from '../components/States';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useApi } from '../services/ApiProvider';
-import type { Language, PublicItem, PublicMenu } from '../types';
+import type { Language, PublicMenu } from '../types';
+import { menuColours } from '../utils/colour';
 import { localized, localizedLang } from '../utils/localized';
 import { formatInr } from '../utils/money';
 import { orderSubtotal } from '../utils/whatsapp';
 import { CartSheet } from './CartSheet';
+import { ComboRow } from './ComboRow';
 import { DishDetails } from './DishDetails';
 import { DishRow } from './DishRow';
-import { ChevronIcon } from './Icons';
+import { ChevronIcon, StarIcon } from './Icons';
 import { MenuHeader } from './MenuHeader';
-import { buildSections, cartLines, findChanges, mergeChanges, type CartChange } from './menuModel';
+import { buildSections, cartLines, findChanges, mergeChanges, orderName, type CartChange, type MenuSection } from './menuModel';
 import { MenuToolbar } from './MenuToolbar';
 import { asLastSeen, saveSeenPrices } from './seenPrices';
 import { readSession, sessionKey, writeSession } from './session';
@@ -23,7 +25,7 @@ import { useCart } from './useCart';
 import { sectionId, useScrollSpy } from './useScrollSpy';
 
 const BookView = lazy(() => import('./BookView'));
-const idsToDrop = (changes: CartChange[]) => changes.filter((change) => change.kind !== 'price').map((change) => change.id);
+const idsToDrop = (changes: CartChange[]) => changes.filter((change) => change.kind === 'soldOut' || change.kind === 'removed').map((change) => change.id);
 
 interface Props {
   menu: PublicMenu;
@@ -112,7 +114,7 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
   const spy = useScrollSpy(categories.map((category) => category.id), view === 'list');
   const lines = cartLines(menu, cart.quantities);
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const subtotal = orderSubtotal(lines.map(({ item, quantity }) => ({ name: item.nameEn, quantity, price: item.price })));
+  const subtotal = orderSubtotal(lines.map(({ item, quantity }) => ({ name: orderName(item), quantity, price: item.price })));
   const dish = menu.items.find((item) => item.id === openDish);
   const hasDishes = menu.items.length > 0;
   const filtering = vegOnly || deferredQuery.trim() !== '';
@@ -123,15 +125,21 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
     setView(next);
     content.current?.scrollIntoView();
   };
-  const renderDishes = ({ items }: { items: PublicItem[] }) => (
+  const colours = useMemo(() => {
+    if (!business.brandColor) return undefined;
+    const { theme, deep, wash } = menuColours(business.brandColor);
+    return { '--theme': theme, '--theme-deep': deep, '--theme-wash': wash } as CSSProperties;
+  }, [business.brandColor]);
+  const renderDishes = ({ items, combos }: MenuSection) => (
     <ul className="pm-dishes">
+      {combos.map((combo) => <ComboRow key={combo.id} combo={combo} language={language} quantity={cart.quantities[combo.id] ?? 0} onChange={change} />)}
       {items.map((item) => <DishRow key={item.id} item={item} language={language} quantity={cart.quantities[item.id] ?? 0} onOpen={showDish} onChange={change} />)}
     </ul>
   );
   const barVisible = count > 0 || changes.length > 0;
 
   return (
-    <div className={`pm ${barVisible ? 'pm-with-bar' : ''}`} data-theme={business.theme}>
+    <div className={`pm ${barVisible ? 'pm-with-bar' : ''}`} data-theme={business.theme} style={colours}>
       <DemoBanner />
       {business.status === 'draft' && <p className="pm-preview" role="note">{t.preview}</p>}
       <MenuHeader business={business} language={language} tableCode={tableCode} />
@@ -152,7 +160,7 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
             <button type="button" aria-pressed={view === 'book'} onClick={() => showView('book')}>{t.book}</button>
           </div>
         )}
-        <p className="sr-only" role="status">{filtering ? t.found(sections.reduce((sum, section) => sum + section.items.length, 0)) : ''}</p>
+        <p className="sr-only" role="status">{filtering ? t.found(sections.reduce((sum, section) => sum + section.items.length + section.combos.length, 0)) : ''}</p>
         {!hasDishes ? <EmptyState title={t.emptyTitle}>{t.emptyBody}</EmptyState>
           : sections.length === 0 ? (
             <EmptyState title={t.noMatches} action={<Button onClick={() => { setQuery(''); setVegOnly(false); }}>{t.showAll}</Button>}>{t.noMatchesBody}</EmptyState>
@@ -168,6 +176,12 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
               {renderDishes(section)}
             </section>
           ))}
+        {business.googleReviewUrl && hasDishes && (
+          <p className="pm-review">
+            <span>{t.enjoyed}</span>
+            <a href={business.googleReviewUrl} target="_blank" rel="noopener noreferrer"><StarIcon />{t.review}</a>
+          </p>
+        )}
       </main>
       <footer className="pm-footer">
         <span>{t.menuBy} <Link to="/" lang="en">Menuza</Link></span>

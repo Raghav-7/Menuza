@@ -106,6 +106,11 @@ export function BusinessForm({ initial, logoPath = null, coverPath = null, isNew
             onChange={(event) => change({ whatsapp: event.target.value })}
           />
         </div>
+        <TextField
+          label="Google review link" optional type="url" inputMode="url" value={draft.googleReviewUrl} error={errors.googleReviewUrl}
+          hint="In your Google Business Profile, choose “Ask for reviews” and copy the link. Customers see it at the end of your menu."
+          onChange={(event) => change({ googleReviewUrl: event.target.value })}
+        />
       </section>
 
       <section className="card">
@@ -116,7 +121,7 @@ export function BusinessForm({ initial, logoPath = null, coverPath = null, isNew
         <h2>How your menu looks</h2>
         {isNew && <p className="muted">You can leave these for later and change them in Settings.</p>}
         <LanguageChoice value={draft.defaultLanguage} onChange={(defaultLanguage) => change({ defaultLanguage })} />
-        <ThemePicker value={draft.theme} onChange={(theme) => change({ theme })} />
+        <ThemePicker theme={draft.theme} brandColor={draft.brandColor} onChange={change} />
         <div className="form-grid">
           <TextArea label="About your restaurant, in English" optional value={draft.description} error={errors.description} onChange={(event) => change({ description: event.target.value })} />
           <TextArea label="About your restaurant, in Tamil" optional lang="ta" value={draft.descriptionTa} error={errors.descriptionTa} onChange={(event) => change({ descriptionTa: event.target.value })} />

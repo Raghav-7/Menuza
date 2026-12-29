@@ -8,6 +8,7 @@ import { DeleteCategoryDialog } from '../components/owner/DeleteCategoryDialog';
 import { MoveButtons } from '../components/owner/MoveButtons';
 import { dishes } from '../components/owner/plural';
 import { inOrder, moved, useSaveOrder } from '../components/owner/useSaveOrder';
+import { MenuTabs } from '../components/owner/MenuTabs';
 import { PageHeader } from '../components/PageHeader';
 import { EmptyState, ErrorState, ListLoader } from '../components/States';
 import { useToast } from '../components/Toast';
@@ -118,6 +119,7 @@ export default function CategoriesPage() {
 
   return (
     <>
+      <MenuTabs />
       <PageHeader title="Categories" action={data && <Button variant="primary" onClick={() => setOpen({ form: null })}>Add a category</Button>}>
         Customers see your categories in this order.
       </PageHeader>

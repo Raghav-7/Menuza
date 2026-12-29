@@ -159,7 +159,7 @@ test('an owner opens a restaurant, a customer orders, and the owner sees it', as
 test('two owners never see or change each other’s restaurant', async ({ page }) => {
   const [arun, meena] = await Promise.all([seedOwner({ name: 'Arun Mess' }), seedOwner({ name: 'Meena Cafe', status: 'draft' }, [{ nameEn: 'Secret Vadai' }])]);
   await signIn(page, arun.email);
-  await expect(page.getByText('Arun Mess')).toBeVisible();
+  await expect(page.getByText('Arun Mess', { exact: true })).toBeVisible();
   await page.goto('/dashboard/menu');
   await expect(page.getByText('Masala Dosa', { exact: true })).toBeVisible();
   await expect(page.getByText(/Secret Vadai/)).toHaveCount(0);
@@ -191,8 +191,66 @@ test('two owners never see or change each other’s restaurant', async ({ page }
   expect(await meena.api.menu.listCategories(meena.business.id)).toHaveLength(1);
 });
 
+test('an owner sells a combo in their own colour, and the Menuza team can pause the menu', async ({ page, browser, baseURL }) => {
+  const { email, business } = await seedOwner();
+  const blocked = await enforceHeaders(page);
+  await signIn(page, email);
+  await page.goto('/dashboard/combos');
+  await page.getByRole('button', { name: 'Add a combo' }).click();
+  const form = page.getByRole('dialog', { name: 'Add a combo' });
+  await form.getByLabel('Name in English').fill('Morning Set');
+  for (const dish of [/^Masala Dosa/, /^Filter Coffee/]) {
+    await form.getByLabel('Dishes in this combo').selectOption(await form.getByRole('option', { name: dish }).getAttribute('value'));
+    await form.getByRole('button', { name: 'Add to combo' }).click();
+  }
+  await form.getByLabel('Combo price').fill('150');
+  await form.getByRole('button', { name: 'Add combo' }).click();
+  await expect(page.getByText('instead of ₹165.50')).toBeVisible();
+  await page.goto('/dashboard/settings');
+  await page.getByRole('radio', { name: 'Your own colour' }).check();
+  await page.getByLabel('Choose your colour').fill('#7a1f5c');
+  await page.getByLabel(/Google review link/).fill('https://g.page/r/abc/review');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByText('Settings saved.')).toBeVisible();
+
+  const visitor = await browser.newContext({ baseURL });
+  const customer = await visitor.newPage();
+  await customer.goto(`/m/${business.slug}`);
+  await customer.getByRole('button', { name: 'Add Morning Set' }).click();
+  expect(await customer.locator('.pm').evaluate((menu) => getComputedStyle(menu).getPropertyValue('--theme'))).toBe('#7a1f5c');
+  await expect(customer.getByRole('link', { name: 'Review us on Google' })).toHaveAttribute('href', 'https://g.page/r/abc/review');
+  await customer.getByRole('button', { name: /View order/ }).click();
+  const send = customer.getByRole('dialog', { name: 'Your order' }).getByRole('link', { name: 'Send on WhatsApp' });
+  expect((await whatsAppRequest(send)).text).toContain('1. Morning Set (Masala Dosa + Filter Coffee) x 1 — ₹150');
+
+  // The team pauses it; the owner is told and cannot undo it.
+  const team = await browser.newContext({ baseURL });
+  const admin = await team.newPage();
+  const adminEmail = `admin-${unique('team')}@example.com`;
+  await admin.goto('/signup');
+  await admin.getByLabel('Your name').fill('Team');
+  await admin.getByLabel('Email').fill(adminEmail);
+  await admin.getByLabel('Password').fill(PASSWORD);
+  await admin.getByRole('button', { name: 'Create account' }).click();
+  await expect(admin.getByRole('button', { name: 'Create account' })).toBeHidden();
+  await admin.goto('/admin');
+  await admin.getByLabel('Search restaurants').fill(email);
+  await admin.getByRole('button', { name: 'Pause Test Mess' }).click();
+  await admin.getByRole('button', { name: 'Pause menu' }).click();
+  await expect(admin.getByRole('button', { name: 'Switch on Test Mess' })).toBeVisible();
+  await customer.goto(`/m/${business.slug}`);
+  await expect(customer.getByRole('heading', { name: 'This menu is not available' })).toBeVisible();
+  await page.goto('/dashboard');
+  await expect(page.getByText('Your menu is paused.')).toBeVisible();
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+  await expect(page.getByLabel('Search restaurants')).toHaveCount(0);
+  expect(blocked).toEqual([]);
+  await Promise.all([visitor.close(), team.close()]);
+});
+
 test('visitors are sent to sign in from every dashboard address, and signing out closes them again', async ({ page }) => {
-  for (const path of ['/dashboard', '/dashboard/menu', '/dashboard/categories', '/dashboard/qr', '/dashboard/settings', '/dashboard/analytics', '/onboarding']) {
+  for (const path of ['/dashboard', '/dashboard/menu', '/dashboard/categories', '/dashboard/qr', '/dashboard/settings', '/dashboard/analytics', '/dashboard/combos', '/onboarding', '/admin']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: 'Sign in' }), path).toBeVisible();
   }

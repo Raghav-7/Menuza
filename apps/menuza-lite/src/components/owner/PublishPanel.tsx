@@ -38,7 +38,7 @@ export function PublishPanel() {
     <section className="card publish-panel">
       <div>
         <h2>{published ? 'Your menu is published' : 'Your menu is a draft'}</h2>
-        <p className="muted">{published ? 'Anyone with your link or QR code can see it.' : 'Only you can see it. Publish it so that customers can open it with your QR code.'}</p>
+        <p className="muted">{business.suspended ? 'Menuza has paused this menu, so customers cannot see it for now.' : published ? 'Anyone with your link or QR code can see it.' : 'Only you can see it. Publish it so that customers can open it with your QR code.'}</p>
       </div>
       {published ? <Button onClick={() => setAsking('unpublish')}>Unpublish menu</Button> : <Button variant="primary" busy={busy} onClick={() => void publish()}>Publish menu</Button>}
       {asking === 'unpublish' && (

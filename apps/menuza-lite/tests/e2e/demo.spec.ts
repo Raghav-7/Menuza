@@ -8,7 +8,7 @@ test('the demo is labelled on every page, for owners and customers', async ({ pa
   await page.goto('/login');
   await page.getByRole('button', { name: 'Open the demo dashboard' }).click();
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
-  for (const path of ['/dashboard', '/dashboard/menu', '/dashboard/categories', '/dashboard/qr', '/dashboard/analytics', '/dashboard/settings', '/privacy', '/nothing-here', '/m/not-a-restaurant', `/m/${DEMO_SLUG}`]) {
+  for (const path of ['/dashboard', '/dashboard/menu', '/dashboard/categories', '/dashboard/combos', '/dashboard/qr', '/dashboard/analytics', '/dashboard/settings', '/privacy', '/nothing-here', '/m/not-a-restaurant', `/m/${DEMO_SLUG}`]) {
     await page.goto(path);
     await expect(page.getByText(banner).first(), path).toBeVisible();
   }
@@ -27,10 +27,18 @@ for (const width of [320, 360, 768, 1280]) {
     await page.goto('/login');
     await page.getByRole('button', { name: 'Open the demo dashboard' }).click();
     await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
-    for (const path of ['', '/menu', '/menu?add=1', '/categories', '/qr', '/analytics', '/settings']) {
+    for (const path of ['', '/menu', '/menu?add=1', '/categories', '/combos', '/qr', '/analytics', '/settings']) {
       await page.goto(`/dashboard${path}`);
       await expect(page.getByRole('heading').first()).toBeVisible();
       await page.waitForLoadState('networkidle');
+      await expectNoSidewaysScroll(page);
+    }
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('button', { name: 'See the Menuza team’s view' }).click();
+    for (const name of ['Restaurants', 'New accounts']) {
+      await page.getByRole('link', { name, exact: true }).click();
+      await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+      await expect(page.getByText(banner).first()).toBeVisible();
       await expectNoSidewaysScroll(page);
     }
   });
@@ -61,6 +69,8 @@ test('the menu book shows the same dishes and order, with or without animation',
   await page.getByRole('button', { name: 'Add Masala Dosa' }).click();
   await page.getByRole('button', { name: 'Book', exact: true }).click();
   await page.getByRole('button', { name: 'Open the menu' }).click();
+  await expect(page.getByRole('heading', { name: 'Combos' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next page' }).click();
   await expect(page.getByRole('group', { name: '1 Masala Dosa in your order' })).toBeVisible();
   await page.getByRole('button', { name: 'Next page' }).click();
   await expect(page.getByRole('heading', { name: 'Starters' })).toBeVisible();

@@ -13,6 +13,8 @@ const site = (port: number, env: Record<string, string>) => ({
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  // One folder for each run, because a run empties its own when it starts.
+  outputDir: `test-results/${LIVE}`,
   fullyParallel: true,
   workers: 3,
   timeout: 45_000,

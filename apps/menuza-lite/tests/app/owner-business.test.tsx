@@ -235,7 +235,7 @@ describe('overview', () => {
     api.analytics.summary = () => Promise.reject(new ApiError('network', 'Could not reach Menuza.'));
     renderApp('/dashboard', api);
     const figures = await screen.findByRole('region', { name: 'Your menu' });
-    expect(within(figures).getByText('Sold out').nextSibling).toHaveTextContent('2');
+    expect(within(figures).getByText('Sold out').closest('div')).toHaveTextContent('2');
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach Menuza.');
     expect(screen.queryByText(/of 4 done/)).not.toBeInTheDocument();
   });
@@ -244,7 +244,7 @@ describe('overview', () => {
     await signUp();
     await api.business.create({
       slug: 'new-place', name: 'New Place', description: '', descriptionTa: '', address: 'Adyar', phone: '044 24420000', whatsapp: '919840012345',
-      openingHours: [[], [], [], [], [], [], []], logoPath: null, coverPath: null, defaultLanguage: 'en', theme: 'teal', status: 'draft',
+      openingHours: [[], [], [], [], [], [], []], logoPath: null, coverPath: null, defaultLanguage: 'en', theme: 'teal', brandColor: null, googleReviewUrl: '', status: 'draft',
     });
     const { user } = renderApp('/dashboard/menu?add=1', api);
     await user.click(await screen.findByRole('link', { name: 'Add a category' }));

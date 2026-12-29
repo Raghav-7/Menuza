@@ -31,7 +31,21 @@ In **Authentication**:
 3. **Passwords**: set the minimum length to 8 to match the form. Turn on leaked-password protection if your plan has it.
 4. **Emails**: the built-in sender delivers only to members of your Supabase team, a few an hour. Add your own SMTP provider before inviting restaurants, or their sign-up and password-reset emails will not arrive. Turn off link tracking in that service.
 
-## 4. Connect the app
+## 4. Name the administrators
+
+Do this for each person of your team who may see every restaurant and pause menus.
+
+1. They sign up on the site like anyone else and confirm their email. They do not add a restaurant.
+2. In the **SQL Editor**, run this with their email. It must report one row:
+
+```sql
+insert into public.platform_admins (user_id)
+select id from auth.users where email = 'YOUR_COLLEAGUE@example.com';
+```
+
+They now arrive at `/admin` when they sign in. To take the right away, run `delete from public.platform_admins where user_id = (select id from auth.users where email = '...');`.
+
+## 5. Connect the app
 
 In **Project settings > API**, copy the project URL and the **anon** (or *publishable*) key.
 
@@ -49,12 +63,12 @@ cp .env.example .env.local
 
 The anon key is meant to be public. The `service_role` or `sb_secret_` key bypasses every rule: never put it here. The app refuses to start if it finds one.
 
-## 5. Check it works
+## 6. Check it works
 
 1. Sign up, confirm the email, and create a restaurant with one category and one dish.
 2. Open its menu in a private window. It should say the menu is not available, because it is a draft.
 3. Publish in Settings and reload. The dish appears.
-4. Sign up with a second email. The first restaurant must not be visible anywhere.
+4. Sign up with a second email. The first restaurant must not be visible anywhere, and `/admin` must send you to setup.
 5. In the SQL Editor, this must return no rows:
 
 ```sql

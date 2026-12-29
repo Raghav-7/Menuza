@@ -8,7 +8,7 @@ const en = {
   loadFailedTitle: 'The menu did not load',
   loadFailedBody: 'Check your internet connection and try again.',
   retry: 'Try again',
-  preview: 'Preview: only you can see this until you publish.',
+  preview: 'Preview: only you can see this.',
   emptyTitle: 'The menu is on its way',
   emptyBody: 'The restaurant has not added its dishes yet. Please ask the staff what is cooking today.',
 
@@ -42,6 +42,7 @@ const en = {
   oneLess: (name: string) => `One less ${name}`,
   inOrder: (count: number, name: string) => `${count} ${name} in your order`,
   soldOut: 'Sold out',
+  comboSaving: (regular: string, saving: string) => `${regular} separately. Save ${saving}.`,
 
   // Dish details
   close: 'Close',
@@ -72,6 +73,7 @@ const en = {
   checkFailed: 'We could not check the latest prices. Check your internet connection and try again.',
   changesTitle: 'The menu has just changed',
   priceChanged: (name: string, from: string, to: string) => `${name} is now ${to}. It was ${from}.`,
+  contentsChanged: (name: string, dishes: string) => `${name} now has: ${dishes}.`,
   becameSoldOut: (name: string) => `${name} is sold out. We took it out of your order.`,
   wasRemoved: (name: string | null) => `${name ?? 'A dish you chose'} is no longer on the menu. We took it out of your order.`,
   acceptChanges: 'OK, continue',
@@ -91,6 +93,8 @@ const en = {
   nextPage: 'Next page',
   page: (page: number, total: number) => `${page} of ${total}`,
 
+  enjoyed: 'Enjoyed your meal?',
+  review: 'Review us on Google',
   menuBy: 'Menu by',
   privacy: 'Privacy',
 };
@@ -104,7 +108,7 @@ const ta: Strings = {
   loadFailedTitle: 'மெனு திறக்கவில்லை',
   loadFailedBody: 'இன்டர்நெட் இருக்கிறதா என்று பார்த்து மீண்டும் முயலுங்கள்.',
   retry: 'மீண்டும் முயலுங்கள்',
-  preview: 'முன்னோட்டம்: நீங்கள் வெளியிடும் வரை இது உங்களுக்கு மட்டுமே தெரியும்.',
+  preview: 'முன்னோட்டம்: இது உங்களுக்கு மட்டுமே தெரியும்.',
   emptyTitle: 'மெனு விரைவில் வரும்',
   emptyBody: 'உணவகம் இன்னும் உணவுகளைச் சேர்க்கவில்லை. இன்று என்ன இருக்கிறது என்று ஊழியரிடம் கேளுங்கள்.',
 
@@ -136,6 +140,7 @@ const ta: Strings = {
   oneLess: (name) => `${name} ஒன்று குறை`,
   inOrder: (count, name) => `உங்கள் ஆர்டரில் ${name}: ${count}`,
   soldOut: 'தீர்ந்துவிட்டது',
+  comboSaving: (regular, saving) => `தனித்தனியாக ${regular}. ${saving} மிச்சம்.`,
 
   close: 'மூடு',
   addToOrder: 'ஆர்டரில் சேர்',
@@ -164,6 +169,7 @@ const ta: Strings = {
   checkFailed: 'புதிய விலையைச் சரிபார்க்க முடியவில்லை. இன்டர்நெட் இருக்கிறதா என்று பார்த்து மீண்டும் முயலுங்கள்.',
   changesTitle: 'மெனு இப்போது மாறியுள்ளது',
   priceChanged: (name, from, to) => `${name}: விலை இப்போது ${to}. முன்பு ${from}.`,
+  contentsChanged: (name, dishes) => `${name} காம்போவில் இப்போது இருப்பவை: ${dishes}.`,
   becameSoldOut: (name) => `${name} தீர்ந்துவிட்டது. உங்கள் ஆர்டரிலிருந்து எடுத்துவிட்டோம்.`,
   wasRemoved: (name) => `${name ?? 'நீங்கள் தேர்ந்தெடுத்த ஒரு உணவு'} இப்போது மெனுவில் இல்லை. உங்கள் ஆர்டரிலிருந்து எடுத்துவிட்டோம்.`,
   acceptChanges: 'சரி, தொடரலாம்',
@@ -182,6 +188,8 @@ const ta: Strings = {
   nextPage: 'அடுத்த பக்கம்',
   page: (page, total) => `${page} / ${total}`,
 
+  enjoyed: 'உணவு பிடித்திருந்ததா?',
+  review: 'Google-இல் கருத்து சொல்லுங்கள்',
   menuBy: 'மெனு வழங்குவது',
   privacy: 'தனியுரிமை',
 };

@@ -67,7 +67,7 @@ await check('The published code uses this database and holds no secret key', asy
   return connected ? null : `None of the ${seen.size} code files mentions ${database}. Were the settings in place when the site was built?`;
 });
 
-for (const table of ['profiles', 'businesses', 'menu_categories', 'menu_items', 'restaurant_tables', 'analytics_events']) {
+for (const table of ['profiles', 'businesses', 'menu_categories', 'menu_items', 'menu_combos', 'restaurant_tables', 'analytics_events', 'platform_admins']) {
   await check(`Strangers cannot read the table ${table}`, async () => {
     const response = await get(`${database}/rest/v1/${table}?select=*`, { headers: { ...headers, Range: '0-0' } });
     const body = await response.json().catch(() => null);
@@ -82,6 +82,11 @@ await check('Customers can ask for a menu', async () => {
 });
 await check('Strangers cannot read analytics', async () => {
   const response = await rpc('get_analytics', { p_business_id: '00000000-0000-0000-0000-000000000000', p_days: 7 });
+  const body = await response.json().catch(() => null);
+  return !response.ok && body?.code === '42501' ? null : `Expected "permission denied", got ${response.status} ${JSON.stringify(body)?.slice(0, 120)}`;
+});
+await check('Strangers cannot use the admin area', async () => {
+  const response = await rpc('admin_overview', {});
   const body = await response.json().catch(() => null);
   return !response.ok && body?.code === '42501' ? null : `Expected "permission denied", got ${response.status} ${JSON.stringify(body)?.slice(0, 120)}`;
 });

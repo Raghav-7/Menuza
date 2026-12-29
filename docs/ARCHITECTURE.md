@@ -19,8 +19,10 @@ There is no custom server. PostgreSQL enforces every permission, so a modified b
 | Composite foreign keys `(category_id, business_id)` | A dish cannot point at another restaurant's category even if RLS had a gap. |
 | One restaurant per account, by unique constraint | Several branches are out of scope. |
 | Analytics are aggregated by `get_analytics` in SQL | Correct beyond the API's row limit, and days are cut in Indian time. |
-| No admin role column | No admin interface exists, so there is nothing to be promoted to. |
-| Themes are a fixed list of names mapped to CSS variables | Owners get choice without any HTML or CSS injection. |
+| Administrators are a separate table that the app cannot read or write | A column on the profile could be set by mistake through the owner's own update rights. |
+| Administrators work through two functions, not wider row policies | They get a list and one switch, never write access to a restaurant's data. |
+| A combo stores an array of dish ids, checked when the menu is read | A deleted dish hides the combo and tells the owner, where a foreign key would block the deletion or change the combo silently. |
+| Themes are a fixed list of names mapped to CSS variables | Owners get choice without any HTML or CSS injection. A restaurant's own colour is stored as `#rrggbb` only, and its shades are calculated. |
 | Images are resized to WebP in the browser before upload | Small files on mobile data; re-encoding also drops location metadata. |
 
 ## Database migration plan
@@ -29,7 +31,7 @@ Files in `supabase/migrations`, applied in name order:
 
 1. `..._schema.sql`: tables, checks, indexes, timestamps, profile trigger.
 2. `..._security.sql`: grants and row level security.
-3. `..._functions.sql`: public menu, event intake, analytics, category deletion, reordering.
+3. `..._functions.sql`: public menu, event intake, analytics, category deletion, reordering, administrator functions.
 4. `..._storage.sql`: image bucket and its policies.
 
 ## Source layout
@@ -39,7 +41,7 @@ apps/menuza-lite/src
   auth/          session provider, route guard
   components/    shared UI
   hooks/  utils/  validation/
-  layouts/       owner workspace, sign-in pages
+  layouts/       owner workspace, administrator area, sign-in pages
   pages/         one file per route
   publicMenu/    customer menu, cart, book view
   services/      MenuzaApi, supabase/ and demo/ implementations

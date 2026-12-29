@@ -11,11 +11,12 @@ import { useApi } from '../services/ApiProvider';
 import { emailError } from '../validation';
 
 const DEMO_OWNER = 'arun@demo.menuza';
+const DEMO_ADMIN = 'priya@demo.menuza';
 
 /** Only paths inside this app, never an address someone put in a link. */
 function returnPath(state: unknown): string {
   const from = typeof state === 'object' && state !== null && 'from' in state ? state.from : null;
-  return typeof from === 'string' && /^\/(dashboard|onboarding)/.test(from) ? from : '/dashboard';
+  return typeof from === 'string' && /^\/(dashboard|onboarding|admin)/.test(from) ? from : '/dashboard';
 }
 
 export default function LoginPage() {
@@ -44,6 +45,7 @@ export default function LoginPage() {
         <div className="demo-entry">
           <p>Look around as the owner of a sample restaurant.</p>
           <Button variant="primary" busy={busy} onClick={() => void submit(() => api.auth.signIn({ email: DEMO_OWNER, password: '' }))}>Open the demo dashboard</Button>
+          <Button busy={busy} onClick={() => void submit(() => api.auth.signIn({ email: DEMO_ADMIN, password: '' }))}>See the Menuza team’s view</Button>
         </div>
       )}
       <form className="stack" onSubmit={onSubmit} noValidate>

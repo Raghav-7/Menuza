@@ -6,6 +6,7 @@ import { DishRow } from '../components/owner/DishRow';
 import { isFiltering, matches, NO_FILTER, STATUS_LABELS, toDishStatus, type DishFilter } from '../components/owner/dishFilters';
 import { ItemForm } from '../components/owner/ItemForm';
 import { inOrder, moved, useSaveOrder } from '../components/owner/useSaveOrder';
+import { MenuTabs } from '../components/owner/MenuTabs';
 import { PageHeader } from '../components/PageHeader';
 import { EmptyState, ErrorState, ListLoader } from '../components/States';
 import { useToast } from '../components/Toast';
@@ -36,6 +37,7 @@ export default function MenuItemsPage() {
   if (!data.categories.length) {
     return (
       <>
+        <MenuTabs />
         <PageHeader title="Menu" />
         <EmptyState title="Start with a category" action={<LinkButton variant="primary" to="/dashboard/categories">Add a category</LinkButton>}>
           Every dish belongs to a category, like Tiffin or Beverages. Add one first, then come back to add dishes.
@@ -111,6 +113,7 @@ function DishList({ businessId, menu: { categories, items }, setItems }: ListPro
 
   return (
     <>
+      <MenuTabs />
       <PageHeader title="Menu" action={<Button variant="primary" onClick={() => setAdding(true)}>Add a dish</Button>}>
         Tap a price to change it. Switch a dish off when it is sold out.
       </PageHeader>

@@ -115,7 +115,7 @@ describe('forms', () => {
     expect(result.ok ? {} : Object.keys(result.errors).sort()).toEqual(['calories', 'categoryId', 'nameEn', 'price']);
   });
   it('saves the WhatsApp number in the form the link needs', () => {
-    const draft = { name: 'Cafe', slug: 'cafe', description: '', descriptionTa: '', address: '1 Main Road', phone: '044 2811 1234', whatsapp: '98400 12345', openingHours: everyDay(), defaultLanguage: 'en', theme: 'teal' } as const;
+    const draft = { name: 'Cafe', slug: 'cafe', description: '', descriptionTa: '', address: '1 Main Road', phone: '044 2811 1234', whatsapp: '98400 12345', openingHours: everyDay(), defaultLanguage: 'en', theme: 'teal', brandColor: null, googleReviewUrl: '' } as const;
     expect(validateBusiness({ ...draft })).toMatchObject({ ok: true, value: { whatsapp: '919840012345' } });
     expect(validateBusiness({ ...draft, whatsapp: '12', slug: 'No Good' })).toMatchObject({ ok: false, errors: { whatsapp: expect.any(String), slug: expect.any(String) } });
   });

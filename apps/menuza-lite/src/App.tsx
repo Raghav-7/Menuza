@@ -22,9 +22,13 @@ const DashboardLayout = lazy(() => import('./layouts/DashboardLayout'));
 const OverviewPage = lazy(() => import('./pages/OverviewPage'));
 const MenuItemsPage = lazy(() => import('./pages/MenuItemsPage'));
 const CategoriesPage = lazy(() => import('./pages/CategoriesPage'));
+const CombosPage = lazy(() => import('./pages/CombosPage'));
 const QrCodesPage = lazy(() => import('./pages/QrCodesPage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const AdminLayout = lazy(() => import('./layouts/AdminLayout'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const AdminAccountsPage = lazy(() => import('./pages/AdminAccountsPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 export function App({ api }: { api: MenuzaApi }) {
@@ -45,11 +49,16 @@ export function App({ api }: { api: MenuzaApi }) {
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
                 <Route element={<RequireAuth />}>
                   <Route path="/onboarding" element={<OnboardingPage />} />
+                  <Route path="/admin" element={<AdminLayout />}>
+                    <Route index element={<AdminPage />} />
+                    <Route path="accounts" element={<AdminAccountsPage />} />
+                  </Route>
                   <Route element={<RequireBusiness />}>
                     <Route path="/dashboard" element={<DashboardLayout />}>
                       <Route index element={<OverviewPage />} />
                       <Route path="menu" element={<MenuItemsPage />} />
                       <Route path="categories" element={<CategoriesPage />} />
+                      <Route path="combos" element={<CombosPage />} />
                       <Route path="qr" element={<QrCodesPage />} />
                       <Route path="analytics" element={<AnalyticsPage />} />
                       <Route path="settings" element={<SettingsPage />} />

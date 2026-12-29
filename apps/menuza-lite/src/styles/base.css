@@ -4,7 +4,7 @@
   --brand: #0c8a78;
   --brand-strong: #087969;
   --brand-wash: #e6f4f0;
-  --ground: #f4f7f6;
+  --ground: #f4f6f8;
   --surface: #fff;
   --line: #d9e4e1;
   --line-strong: #7d9590;
@@ -12,8 +12,8 @@
   --danger-wash: #fdecea;
   --warn-ink: #6b4700;
   --warn-wash: #fff3d6;
-  --radius: 12px;
-  --shadow: 0 1px 2px rgb(16 44 53 / 6%), 0 8px 24px rgb(16 44 53 / 6%);
+  --radius: 16px;
+  --shadow: 0 1px 2px rgb(16 44 53 / 5%), 0 8px 30px rgb(16 44 53 / 6%);
   --focus: 0 0 0 3px #fff, 0 0 0 6px var(--ink);
   font-family: 'Anek Tamil Variable', 'Noto Sans Tamil', 'Nirmala UI', Latha, system-ui, sans-serif;
   font-size: 16px;

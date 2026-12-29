@@ -153,6 +153,7 @@ export function ItemForm({ businessId, item, categories, defaultCategoryId, onSa
       {asking === 'delete' && item && (
         <ConfirmDialog title={`Delete ${item.nameEn}?`} confirmLabel="Delete dish" onConfirm={async () => { await onDelete(item); onClose(); }} onClose={() => setAsking(null)}>
           <p>It will be removed from your menu for good. If it is only finished for today, mark it sold out instead.</p>
+          <p>A combo with this dish is hidden from customers until you edit the combo.</p>
         </ConfirmDialog>
       )}
     </>

@@ -3,13 +3,14 @@ import { Button, ExternalButton } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { TextArea } from '../components/Field';
 import type { Language, PublicBusiness, PublicMenu } from '../types';
+import { comboText } from '../utils/combo';
 import { isOpenAt } from '../utils/hours';
 import { localized, localizedLang } from '../utils/localized';
 import { formatInr, lineTotal } from '../utils/money';
 import { isPhone, telHref } from '../utils/phone';
 import { NOTE_MAX, buildOrderMessage, orderSubtotal, whatsAppUrl } from '../utils/whatsapp';
 import { PhoneIcon, WhatsAppIcon } from './Icons';
-import type { CartChange, CartLine } from './menuModel';
+import { orderName, type CartChange, type CartLine } from './menuModel';
 import { QuantityControl } from './QuantityControl';
 import { STRINGS, type Strings } from './strings';
 import { useFreshOrder } from './useFreshOrder';
@@ -40,7 +41,7 @@ export function CartSheet({ business, language, tableCode, lines, note, changes,
   const list = useRef<HTMLUListElement>(null);
   const closed = !isOpenAt(business.openingHours, useNow()) && business.openingHours.some((day) => day.length);
 
-  const orderLines = lines.map(({ item, quantity }) => ({ name: item.nameEn, quantity, price: item.price }));
+  const orderLines = lines.map(({ item, quantity }) => ({ name: orderName(item), quantity, price: item.price }));
   const url = whatsAppUrl(business.whatsapp, buildOrderMessage({ restaurantName: business.name, tableCode, lines: orderLines, note }));
   const canSend = status === 'ready' && changes.length === 0;
 
@@ -60,6 +61,7 @@ export function CartSheet({ business, language, tableCode, lines, note, changes,
                     <span className="pm-line-name" lang={localizedLang(language, item.nameTa)}>{name}</span>
                     <strong className="pm-price">{formatInr(lineTotal(item.price, quantity))}</strong>
                     <span className="pm-line-each">{t.each(formatInr(item.price))}</span>
+                    {item.dishes && <span className="pm-line-dishes" lang={language}>{comboText(item.dishes, (dish) => localized(language, dish.nameEn, dish.nameTa))}</span>}
                     <div className="pm-line-actions">
                       <button
                         type="button" className="pm-remove" aria-label={t.removeNamed(name)}
@@ -103,6 +105,7 @@ function ChangesNotice({ changes, language, t, onAccept }: { changes: CartChange
   const describe = (change: CartChange) => {
     const name = change.item && localized(language, change.item.nameEn, change.item.nameTa);
     if (change.kind === 'price') return t.priceChanged(name ?? '', formatInr(change.from), formatInr(change.to));
+    if (change.kind === 'contents') return t.contentsChanged(name ?? '', comboText(change.item.dishes ?? [], (dish) => localized(language, dish.nameEn, dish.nameTa)));
     return change.kind === 'soldOut' ? t.becameSoldOut(name ?? '') : t.wasRemoved(name);
   };
   return (

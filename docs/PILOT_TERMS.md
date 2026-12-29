@@ -16,6 +16,8 @@ Between **[your name or business, address]** ("we") and **[restaurant, owner's n
 
 **Data.** Your menu, address, phone and WhatsApp number are public once you publish. Your name and email are used only to run your account. We do not collect customers' names or numbers, and we do not sell data. The menu data is yours.
 
+**Pausing.** We may pause your menu if [payment is more than __ days late / it is misused], after telling you. Nothing is deleted.
+
 **Stopping.** Either side can stop with [7] days' notice. Within [30] days we delete your account, menu and pictures if you ask. Printed codes then stop working. [Refund rule for unused days.]
 
 **Using your name.** We may say you use Menuza only if you tick here: ☐ yes ☐ no

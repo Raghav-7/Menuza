@@ -15,8 +15,8 @@ A single React page of about 1,000 lines. It builds, but nothing leaves the brow
 | QR | Real encoder, but always pointing at `https://menuza.in/m/marina-spice` | Encoder kept, destination now comes from the running site. |
 | Analytics | "1,428 scans", "78% Android", "38% Tamil" typed into the JSX | Invented. Replaced by stored events. |
 | HTML templates | Admin could upload HTML, sanitised and shown in an iframe with `allow-same-origin` | Unsafe extension point. Replaced by built-in themes; DOMPurify is no longer needed. |
-| Platform admin | Lists businesses and toggles a flag in local state | No backend behind it. Removed; see known limitations. |
-| Combos, Google review | Hardcoded combo with a discount | Not in the version 1 scope. Removed. |
+| Platform admin | Lists businesses and toggles a flag in local state | No backend behind it. Removed, then rebuilt at `/admin` on database rules. |
+| Combos, Google review | Hardcoded combo with a discount; it showed one price and charged another | Removed, then rebuilt: the price shown is the price in the order. |
 | Tests | None | Added. |
 | Repository | `tsconfig.tsbuildinfo` tracked; `.env.*` ignore rule also hid `.env.example` | Fixed. |
 
@@ -32,5 +32,6 @@ A single React page of about 1,000 lines. It builds, but nothing leaves the brow
 | Public menu | Done |
 | QR and WhatsApp | Done |
 | Analytics | Done |
-| Independent review and QA | Done; results in [TEST_PLAN.md](TEST_PLAN.md) |
+| Combos, own colour, Google review link, administrator area, new dashboard look | Done; automated tests pass, independent review not done yet |
+| Independent review and QA of everything before that | Done; results in [TEST_PLAN.md](TEST_PLAN.md) |
 | Hosted Supabase project and live site | Waiting for accounts; steps in [PILOT_LAUNCH.md](PILOT_LAUNCH.md) |
