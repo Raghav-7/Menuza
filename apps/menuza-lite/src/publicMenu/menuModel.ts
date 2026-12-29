@@ -5,7 +5,10 @@ import type { Quantities } from './useCart';
 /** A combo with its dishes looked up. It is sold out as soon as one of them is. */
 export type MenuCombo = PublicCombo & { dishes: PublicItem[]; available: boolean };
 /** Anything that can be put in an order. Only a combo has `dishes`. */
-export type Orderable = Pick<PublicItem, 'id' | 'nameEn' | 'nameTa' | 'price' | 'available'> & { dishes?: PublicItem[] };
+export type Orderable = Pick<PublicItem, 'id' | 'nameEn' | 'nameTa' | 'price' | 'available'> & { dishes?: PublicItem[]; itemIds?: string[] };
+/** What the customer agreed to: the price, and for a combo its dishes. */
+export interface Seen { price: number; itemIds?: string[] }
+export const sameDishes = (a: Seen, b: Seen) => [...(a.itemIds ?? [])].sort().join() === [...(b.itemIds ?? [])].sort().join();
 
 export const COMBOS = 'combos';
 const COMBO_SECTION: PublicCategory = { id: COMBOS, nameEn: 'Combos', nameTa: 'காம்போ' };
@@ -53,10 +56,11 @@ export function cartLines(menu: PublicMenu, quantities: Quantities): CartLine[] 
   });
 }
 
+const same = (a: Seen, b: Seen) => a.price === b.price && sameDishes(a, b);
+
 export type CartChange =
-  | { kind: 'price'; id: string; item: Orderable; from: number; to: number }
-  /** The owner changed the dishes in a combo. */
-  | { kind: 'contents'; id: string; item: Orderable }
+  /** A new price, new dishes in a combo, or both. `from` is what the customer last agreed to. */
+  | { kind: 'changed'; id: string; item: Orderable; from: Seen }
   | { kind: 'soldOut'; id: string; item: Orderable }
   /** `item` is null when the dish went before this page was loaded, so its name is unknown. */
   | { kind: 'removed'; id: string; item: Orderable | null };
@@ -64,14 +68,12 @@ export type CartChange =
 /** What differs, for the dishes in the cart, between the menu the customer saw and the latest one. */
 export function findChanges(seen: PublicMenu, latest: PublicMenu, quantities: Quantities): CartChange[] {
   const [seenRows, latestRows] = [orderables(seen), orderables(latest)];
-  const contents = (item: Orderable) => item.dishes?.map((dish) => dish.id).sort().join();
   return Object.keys(quantities).flatMap((id): CartChange[] => {
     const before = seenRows.find((item) => item.id === id) ?? null;
     const now = latestRows.find((item) => item.id === id);
     if (!now) return [{ kind: 'removed', id, item: before }];
     if (!now.available) return [{ kind: 'soldOut', id, item: now }];
-    if (before && before.price !== now.price) return [{ kind: 'price', id, item: now, from: before.price, to: now.price }];
-    return before && contents(before) !== contents(now) ? [{ kind: 'contents', id, item: now }] : [];
+    return before && !same(before, now) ? [{ kind: 'changed', id, item: now, from: { price: before.price, itemIds: before.itemIds } }] : [];
   });
 }
 
@@ -80,8 +82,8 @@ export function mergeChanges(pending: CartChange[], found: CartChange[]): CartCh
   const byDish = new Map(pending.map((change) => [change.id, change]));
   for (const change of found) {
     const earlier = byDish.get(change.id);
-    const merged = change.kind === 'price' && earlier?.kind === 'price' ? { ...change, from: earlier.from } : change;
-    if (merged.kind === 'price' && merged.from === merged.to) byDish.delete(change.id);
+    const merged = change.kind === 'changed' && earlier?.kind === 'changed' ? { ...change, from: earlier.from } : change;
+    if (merged.kind === 'changed' && same(merged.from, merged.item)) byDish.delete(change.id);
     else byDish.set(change.id, merged);
   }
   return [...byDish.values()];

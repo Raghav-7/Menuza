@@ -28,6 +28,7 @@ describe('combos', () => {
 it('review links are Google’s only', () => {
   expect(normalizeReviewLink(' g.page/r/abc/review ')).toBe('https://g.page/r/abc/review');
   expect(normalizeReviewLink('http://maps.app.goo.gl/abc')).toBe('https://maps.app.goo.gl/abc');
+  expect(normalizeReviewLink('https://maps.google.com/?cid=123')).toBe('https://maps.google.com/?cid=123');
   expect(normalizeReviewLink('')).toBe('');
-  for (const bad of ['https://example.com', 'https://www.google.com/url?q=https://example.com', 'https://g.page@example.com/', 'javascript:alert(1)']) expect(normalizeReviewLink(bad)).toBeNull();
+  for (const bad of ['https://example.com', 'https://www.google.com/url?q=https://example.com', 'https://g.page@example.com/', 'https://www.google.com/maps/../url?q=https://evil.example', 'https://www.google.com/maps/%2e%2E/url?q=x', 'https://www.google.com/maps/..\\url', 'https://maps.google.com/url?q=https://evil.example', 'https://share.google/abc', 'javascript:alert(1)']) expect(normalizeReviewLink(bad)).toBeNull();
 });

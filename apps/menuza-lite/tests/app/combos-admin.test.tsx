@@ -1,5 +1,5 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MenuzaApi } from '../../src/services/api';
 import { createTestApi, renderApp, signIn } from '../support/renderApp';
 
@@ -49,6 +49,55 @@ describe('combos page', () => {
   });
 });
 
+describe('combo form', () => {
+  beforeEach(() => signIn(api));
+  const openForm = async () => {
+    const view = renderApp('/dashboard/combos', api);
+    await view.user.click(await screen.findByRole('button', { name: 'Edit Lunch Combo' }));
+    return { ...view, form: screen.getByRole('dialog', { name: 'Edit combo' }) };
+  };
+
+  it('sends nothing when nothing was edited', async () => {
+    const update = vi.spyOn(api.menu, 'updateCombo');
+    const { user, form } = await openForm();
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(form).not.toBeInTheDocument());
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('does not leave out a dish that was chosen but not added', async () => {
+    const { user, form } = await openForm();
+    const list = within(form).getByLabelText('Dishes in this combo');
+    await user.selectOptions(list, within(form).getByRole('option', { name: /^Masala Dosa/ }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    expect(await within(form).findByText(/Masala Dosa is chosen but not added/)).toBeVisible();
+    expect(list).toHaveFocus();
+    await user.click(within(form).getByRole('button', { name: 'Add to combo' }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect((await api.menu.listCombos(MARINA))[0]?.itemIds).toHaveLength(3));
+  });
+
+  it('keeps the keyboard focus when a dish goes and at the limit', async () => {
+    const { user, form } = await openForm();
+    await user.click(within(form).getByRole('button', { name: 'One less Filter Coffee' }));
+    expect(within(form).getByLabelText('Dishes in this combo')).toHaveFocus();
+    const more = within(form).getByRole('button', { name: 'One more Chicken Biryani' });
+    for (let count = 1; count <= 12; count++) await user.click(more);
+    expect(more).toHaveFocus();
+    expect(within(form).getByText('Use at most 12 dishes.')).toBeVisible();
+    expect(within(form).getByText('12')).toBeVisible();
+  });
+
+  it('closes without a question when only a deleted dish is missing', async () => {
+    const coffee = (await api.menu.listItems(MARINA)).find((item) => item.nameEn === 'Filter Coffee');
+    await api.menu.deleteItem(coffee?.id ?? '');
+    const { user, form } = await openForm();
+    await user.click(within(form).getByRole('button', { name: 'Cancel' }));
+    expect(form).not.toBeInTheDocument();
+    expect(screen.queryByText('Close without saving?')).not.toBeInTheDocument();
+  });
+});
+
 describe('colour and review link', () => {
   beforeEach(() => signIn(api));
 
@@ -83,6 +132,29 @@ describe('admin area', () => {
     expect(await api.publicMenu.get('mylapore-coffee')).toBeNull();
     await user.click(screen.getByRole('link', { name: 'New accounts' }));
     expect(await screen.findByText('Kavya Selvam')).toBeVisible();
+  });
+
+  it('shows nothing of one account to the next, and can be refreshed', async () => {
+    await signIn(api, 'priya@demo.menuza');
+    const { user } = renderApp('/admin', api);
+    expect(await screen.findByText('Marina Spice Kitchen')).toBeVisible();
+    await api.admin.setSuspended(MARINA, true);
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(await screen.findByRole('button', { name: 'Switch on Marina Spice Kitchen' })).toBeVisible();
+    await act(() => signIn(api));
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeVisible();
+    expect(screen.queryByText('meena@demo.menuza')).not.toBeInTheDocument();
+  });
+
+  it('does not tell a paused owner that customers can see the menu', async () => {
+    await signIn(api, 'priya@demo.menuza');
+    await api.admin.setSuspended(MARINA, true);
+    await signIn(api);
+    await api.business.update(MARINA, { status: 'draft' });
+    const { user } = renderApp('/dashboard/settings', api);
+    await user.click(await screen.findByRole('button', { name: 'Publish menu' }));
+    expect(await screen.findByText(/once Menuza switches it on again/)).toBeVisible();
+    expect(screen.queryByText(/menu is published/)).not.toBeInTheDocument();
   });
 
   it('tells the owner of a paused menu, and sends them to their own dashboard', async () => {

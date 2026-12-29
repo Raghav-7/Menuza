@@ -61,8 +61,9 @@ create table public.businesses (
   -- The restaurant's own colour, used instead of the theme's.
   brand_color text check (brand_color ~ '^#[0-9a-f]{6}$'),
   -- Google's own review and map addresses only, so that a menu cannot lead customers elsewhere.
+  -- No share.google, maps.google.com/url or "/..": they can forward to any site.
   google_review_url text not null default '' check (google_review_url = '' or (char_length(google_review_url) <= 300
-    and google_review_url ~ '^https://(g\.page/|maps\.app\.goo\.gl/|goo\.gl/maps/|share\.google/|maps\.google\.com/|search\.google\.com/local/|www\.google\.(com|co\.in)/(maps|search)[/?])[^[:space:]<>"]+$')),
+    and google_review_url ~ '^https://(?!.*/(\.|%2[eE]))(g\.page/|maps\.app\.goo\.gl/|goo\.gl/maps/|maps\.google\.com/(\?|maps[/?]|place/)|search\.google\.com/local/|www\.google\.(com|co\.in)/(maps|search)[/?])[^[:space:]<>"\\]+$')),
   status text not null default 'draft' check (status in ('draft', 'published')),
   -- Set by an administrator. Customers cannot see the menu meanwhile, whatever its status.
   suspended_at timestamptz,

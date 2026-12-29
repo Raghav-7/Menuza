@@ -31,6 +31,20 @@ describe('onboarding', () => {
     expect(await screen.findByText('0 of 4 done')).toBeVisible();
   });
 
+  it('still asks before Back drops the first edits in Settings', async () => {
+    await signUp();
+    const { user, router } = renderApp('/onboarding', api);
+    await fillBasics(user);
+    await user.click(screen.getByRole('button', { name: 'Save and continue' }));
+    await screen.findByRole('heading', { name: 'Overview' });
+    await user.click(screen.getByRole('link', { name: 'Settings' }));
+    await screen.findByLabelText('Address');
+    fill('Address', '6 Lattice Bridge Road, Adyar');
+    void router.navigate(-1);
+    expect(await screen.findByRole('dialog', { name: 'Leave without saving?' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/dashboard/settings');
+  });
+
   it('marks what is missing and moves to the first problem', async () => {
     await signUp();
     const { user } = renderApp('/onboarding', api);

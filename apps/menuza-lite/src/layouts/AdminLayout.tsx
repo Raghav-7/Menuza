@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
 import { Navigate, useOutletContext } from 'react-router';
+import { useAuth } from '../auth/AuthProvider';
+import { Button } from '../components/Button';
 import { ErrorState, PageLoader } from '../components/States';
 import { useLoad } from '../hooks/useLoad';
 import { useApi } from '../services/ApiProvider';
@@ -16,8 +18,13 @@ export const useAdmin = () => useOutletContext<AdminContext>();
 
 /** For the Menuza team. This only decides what to show: the database refuses the data to everyone else. */
 export default function AdminLayout() {
+  // Starts from nothing for each account, so that one never sees what was loaded for another.
+  return <AdminArea key={useAuth().user?.id} />;
+}
+
+function AdminArea() {
   const api = useApi();
-  const { data, error, reload, setData } = useLoad(useCallback(async () => ((await api.admin.isAdmin()) ? api.admin.overview() : null), [api]));
+  const { data, error, loading, reload, setData } = useLoad(useCallback(async () => ((await api.admin.isAdmin()) ? api.admin.overview() : null), [api]));
   if (error) return <main className="page-center"><ErrorState message={error} onRetry={reload} /></main>;
   if (data === undefined) return <PageLoader />;
   if (data === null) return <Navigate to="/dashboard" replace />;
@@ -26,5 +33,5 @@ export default function AdminLayout() {
     overview: data,
     showSuspended: (id, suspended) => setData((old) => old && { ...old, businesses: old.businesses.map((row) => (row.id === id ? { ...row, suspended } : row)) }),
   };
-  return <WorkspaceShell label="Admin" links={LINKS} title={<><strong>Menuza team</strong><span className="badge">Admin</span></>} context={context} />;
+  return <WorkspaceShell label="Admin" links={LINKS} title={<><strong>Menuza team</strong><span className="badge">Admin</span></>} actions={<Button variant="quiet" busy={loading} onClick={reload}>Refresh</Button>} context={context} />;
 }

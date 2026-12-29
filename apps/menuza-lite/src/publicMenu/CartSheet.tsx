@@ -10,7 +10,7 @@ import { formatInr, lineTotal } from '../utils/money';
 import { isPhone, telHref } from '../utils/phone';
 import { NOTE_MAX, buildOrderMessage, orderSubtotal, whatsAppUrl } from '../utils/whatsapp';
 import { PhoneIcon, WhatsAppIcon } from './Icons';
-import { orderName, type CartChange, type CartLine } from './menuModel';
+import { orderName, sameDishes, type CartChange, type CartLine } from './menuModel';
 import { QuantityControl } from './QuantityControl';
 import { STRINGS, type Strings } from './strings';
 import { useFreshOrder } from './useFreshOrder';
@@ -104,8 +104,13 @@ function ChangesNotice({ changes, language, t, onAccept }: { changes: CartChange
   if (!changes.length) return null;
   const describe = (change: CartChange) => {
     const name = change.item && localized(language, change.item.nameEn, change.item.nameTa);
-    if (change.kind === 'price') return t.priceChanged(name ?? '', formatInr(change.from), formatInr(change.to));
-    if (change.kind === 'contents') return t.contentsChanged(name ?? '', comboText(change.item.dishes ?? [], (dish) => localized(language, dish.nameEn, dish.nameTa)));
+    if (change.kind === 'changed') {
+      const { from, item } = change;
+      return [
+        from.price !== item.price && t.priceChanged(name ?? '', formatInr(from.price), formatInr(item.price)),
+        !sameDishes(from, item) && t.contentsChanged(name ?? '', comboText(item.dishes ?? [], (dish) => localized(language, dish.nameEn, dish.nameTa))),
+      ].filter(Boolean).join(' ');
+    }
     return change.kind === 'soldOut' ? t.becameSoldOut(name ?? '') : t.wasRemoved(name);
   };
   return (

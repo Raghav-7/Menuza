@@ -21,7 +21,7 @@ type Open = { form: Combo | null } | { remove: Combo } | null;
 
 /** Why customers cannot order a combo that is switched on, or null when they can. */
 function problem(combo: Combo, dishes: MenuItem[], categories: Category[]): string | null {
-  if (dishes.length < combo.itemIds.length) return 'A dish in this combo was deleted, so customers cannot see it. Edit the combo to put it back.';
+  if (dishes.length < combo.itemIds.length) return 'A dish in this combo was deleted, so customers cannot see it. Edit the combo to choose another dish.';
   const hidden = dishes.find((dish) => !categories.find((category) => category.id === dish.categoryId)?.enabled);
   if (hidden) return `${hidden.nameEn} is in a hidden category, so customers cannot see this combo.`;
   const soldOut = dishes.find((dish) => !dish.available);

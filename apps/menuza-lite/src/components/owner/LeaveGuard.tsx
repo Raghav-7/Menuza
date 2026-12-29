@@ -11,7 +11,9 @@ const isAfterSave = (state: unknown) => typeof state === 'object' && state !== n
  * It stays on while a save is running, because that save may still fail.
  */
 export function LeaveGuard({ when }: { when: boolean }) {
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => when && currentLocation.pathname !== nextLocation.pathname && !isAfterSave(nextLocation.state));
+  const blocker = useBlocker(({ currentLocation, nextLocation, historyAction }) =>
+    // The mark stays in the browser's history, so it means nothing when Back or Forward returns to that page.
+    when && currentLocation.pathname !== nextLocation.pathname && (historyAction === 'POP' || !isAfterSave(nextLocation.state)));
   useEffect(() => {
     if (!when) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();

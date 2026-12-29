@@ -1,9 +1,18 @@
 import type { PublicMenu } from '../types';
-import type { CartChange } from './menuModel';
+import type { CartChange, Seen } from './menuModel';
 import { readSession, sessionKey, writeSession } from './session';
 import type { Quantities } from './useCart';
 
-/** The menu with the prices this customer last saw for the dishes in their order, to compare after a reload. */
+const toSeen = (value: unknown): Partial<Seen> => {
+  if (typeof value !== 'object' || value === null) return {};
+  const { price, itemIds } = value as Record<string, unknown>;
+  return {
+    ...(typeof price === 'number' && Number.isFinite(price) && price >= 0 && { price }),
+    ...(Array.isArray(itemIds) && { itemIds: itemIds.filter((id) => typeof id === 'string') }),
+  };
+};
+
+/** The menu with the prices and combo dishes this customer last saw for their order, to compare after a reload. */
 export function asLastSeen(menu: PublicMenu): PublicMenu {
   let seen: Partial<Record<string, unknown>> = {};
   try {
@@ -12,16 +21,17 @@ export function asLastSeen(menu: PublicMenu): PublicMenu {
   } catch {
     // Damaged data: nothing to compare with.
   }
-  const withSeenPrice = <T extends { id: string; price: number }>(row: T): T => {
-    const price = seen[row.id];
-    return typeof price === 'number' && Number.isFinite(price) && price >= 0 ? { ...row, price } : row;
+  return {
+    ...menu,
+    items: menu.items.map((row) => ({ ...row, price: toSeen(seen[row.id]).price ?? row.price })),
+    combos: menu.combos.map((row) => ({ ...row, ...toSeen(seen[row.id]) })),
   };
-  return { ...menu, items: menu.items.map(withSeenPrice), combos: menu.combos.map(withSeenPrice) };
 }
 
 /** A change the customer has not accepted yet still counts as unseen. Never used to work out a total. */
 export function saveSeenPrices(menu: PublicMenu, quantities: Quantities, pending: CartChange[]): void {
-  const waiting = new Map(pending.flatMap((change) => (change.kind === 'price' ? [[change.id, change.from] as const] : [])));
-  const seen = [...menu.items, ...menu.combos].filter((item) => quantities[item.id]).map((item) => [item.id, waiting.get(item.id) ?? item.price]);
+  const waiting = new Map(pending.flatMap((change) => (change.kind === 'changed' ? [[change.id, change.from] as const] : [])));
+  const rows: (Seen & { id: string })[] = [...menu.items, ...menu.combos];
+  const seen = rows.filter(({ id }) => quantities[id]).map(({ id, price, itemIds }) => [id, waiting.get(id) ?? { price, itemIds }]);
   writeSession(sessionKey(menu.business.slug, 'prices'), JSON.stringify(Object.fromEntries(seen)));
 }

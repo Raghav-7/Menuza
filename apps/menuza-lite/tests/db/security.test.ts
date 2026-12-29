@@ -214,7 +214,7 @@ describe('administrators', () => {
 });
 
 describe('data checks', () => {
-  it.each(['https://g.page/r/CabcDEF/review', 'https://maps.app.goo.gl/abc123', 'https://search.google.com/local/writereview?placeid=ChIJ', 'https://www.google.com/maps/place/X', ''])('accepts the review link %s', async (link) => {
+  it.each(['https://g.page/r/CabcDEF/review', 'https://maps.app.goo.gl/abc123', 'https://search.google.com/local/writereview?placeid=ChIJ', 'https://www.google.com/maps/place/X', 'https://maps.google.com/?cid=123', ''])('accepts the review link %s', async (link) => {
     await expect(query(ARUN, 'update businesses set google_review_url = $1', [link])).resolves.toBeDefined();
   });
   it.each([
@@ -226,7 +226,7 @@ describe('data checks', () => {
   it.each([
     ['slug', 'Bad Slug'], ['slug', '-x-'], ['whatsapp', '+91 98400'], ['whatsapp', '0984001234'], ['theme', '<style>'], ['status', 'live'],
     ['brand_color', 'red'], ['brand_color', '#0C8A78'], ['google_review_url', 'https://evil.example/g.page/'], ['google_review_url', 'http://g.page/r/x'],
-    ['google_review_url', 'https://www.google.com/url?q=https://evil.example'], ['google_review_url', 'https://www.google.com.evil.example/maps/'], ['google_review_url', 'javascript:alert(1)'],
+    ['google_review_url', 'https://www.google.com/url?q=https://evil.example'], ['google_review_url', 'https://www.google.com.evil.example/maps/'], ['google_review_url', 'https://www.google.com/maps/../url?q=https://evil.example'], ['google_review_url', 'https://www.google.com/maps/%2e%2E/url?q=x'], ['google_review_url', 'https://www.google.com/maps/..\\url'], ['google_review_url', 'https://maps.google.com/url?q=https://evil.example'], ['google_review_url', 'https://share.google/abc'], ['google_review_url', 'javascript:alert(1)'],
     ['opening_hours', '[]'], ['opening_hours', '[[{"open":"25:00","close":"01:00"}],[],[],[],[],[],[]]'],
   ])('rejects business %s = %s', async (column, value) => {
     await expect(query(ARUN, `update businesses set ${column} = $1`, [value])).rejects.toThrow(/check constraint/);

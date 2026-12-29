@@ -48,7 +48,7 @@ describe('opening a menu', () => {
     await loaded();
     expect(button('Masala Dosa')).toBeInTheDocument();
     expect(screen.queryByText('Degree Coffee')).not.toBeInTheDocument();
-    expect(document.title).toBe('Marina Spice Kitchen · Menuza');
+    await waitFor(() => expect(document.title).toBe('Marina Spice Kitchen · Menuza'));
   });
 
   it('says so in both languages when there is no such menu', async () => {
@@ -227,6 +227,45 @@ describe('combos', () => {
     });
     const cart = await openCart(user);
     expect(await within(cart).findByText('Lunch Combo now has: Masala Dosa + Filter Coffee.')).toBeInTheDocument();
+    expect(sendLink(cart)).not.toHaveAttribute('href');
+  });
+
+  it('name every change once, also after a reload and while an earlier one is waiting', async () => {
+    const { customer, asOwner } = twoPhones();
+    const edit = (price: number, ...dishes: string[]) => asOwner(async (owner, items) => {
+      const [combo] = await owner.menu.listCombos('demo-marina');
+      if (combo) await owner.menu.updateCombo(combo.id, { price, itemIds: dishes.map((name) => itemId(items, name)) });
+    });
+    const both = 'Lunch Combo is now ₹350. It was ₹289. Lunch Combo now has: Chicken Biryani + Masala Dosa.';
+    const first = renderApp(MARINA, customer);
+    await loaded();
+    await first.user.click(button('Add Lunch Combo'));
+
+    // The price is waiting to be accepted when the dishes change too.
+    await edit(350, 'Chicken Biryani', 'Filter Coffee');
+    let cart = await openCart(first.user);
+    expect(await within(cart).findByText('Lunch Combo is now ₹350. It was ₹289.')).toBeInTheDocument();
+    await first.user.click(within(cart).getByRole('button', { name: 'Close' }));
+    await edit(350, 'Chicken Biryani', 'Masala Dosa');
+    cart = await openCart(first.user);
+    expect(await within(cart).findByText(both)).toBeInTheDocument();
+    cleanup();
+
+    // Not accepted, so a reload says it again.
+    const second = renderApp(MARINA, customer);
+    await loaded();
+    cart = await openCart(second.user);
+    expect(await within(cart).findByText(both)).toBeInTheDocument();
+    await second.user.click(within(cart).getByRole('button', { name: /OK|Got it|accept|continue/i }));
+    await waitFor(() => expect(sendLink(cart)).toHaveAttribute('href'));
+    cleanup();
+
+    // Only the dishes change while the page is closed.
+    await edit(350, 'Masala Dosa', 'Masala Dosa');
+    const third = renderApp(MARINA, customer);
+    await loaded();
+    cart = await openCart(third.user);
+    expect(await within(cart).findByText('Lunch Combo now has: 2 x Masala Dosa.')).toBeInTheDocument();
     expect(sendLink(cart)).not.toHaveAttribute('href');
   });
 });

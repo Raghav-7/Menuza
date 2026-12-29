@@ -28,18 +28,19 @@ export function ComboForm({ businessId, combo, categories, items, onSaved, onDel
   const api = useApi();
   const notify = useToast();
   const { formRef, focusInvalid } = useFocusInvalid();
-  const [initial] = useState<ComboDraft>(() => (combo
-    ? { nameEn: combo.nameEn, nameTa: combo.nameTa, price: String(combo.price), itemIds: combo.itemIds, enabled: combo.enabled }
-    : { nameEn: '', nameTa: '', price: '', itemIds: [], enabled: true }));
   // Dishes deleted since are left out here; saving then repairs the combo.
-  const [draft, setDraft] = useState<ComboDraft>(() => ({ ...initial, itemIds: initial.itemIds.filter((id) => items.some((item) => item.id === id)) }));
+  const [initial] = useState<ComboDraft>(() => (combo
+    ? { nameEn: combo.nameEn, nameTa: combo.nameTa, price: String(combo.price), itemIds: combo.itemIds.filter((id) => items.some((item) => item.id === id)), enabled: combo.enabled }
+    : { nameEn: '', nameTa: '', price: '', itemIds: [], enabled: true }));
+  const [draft, setDraft] = useState(initial);
+  /** Chosen in the list but not added yet. */
   const [picked, setPicked] = useState('');
   const [newId] = useState(() => crypto.randomUUID());
   const [errors, setErrors] = useState<FieldErrors<ComboDraft>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
+  const dirty = picked !== '' || JSON.stringify(draft) !== JSON.stringify(initial);
 
   const change = (patch: Partial<ComboDraft>) => {
     setDraft((old) => ({ ...old, ...patch }));
@@ -54,8 +55,22 @@ export function ComboForm({ businessId, combo, categories, items, onSaved, onDel
   const nameOf = (id: string) => items.find((item) => item.id === id)?.nameEn ?? '';
   const chosen = draft.itemIds.flatMap((id) => items.find((item) => item.id === id) ?? []);
   const full = draft.itemIds.length >= COMBO_MAX;
-  const add = (id: string) => { if (id && !full) change({ itemIds: [...draft.itemIds, id] }); };
-  const removeOne = (id: string) => change({ itemIds: draft.itemIds.filter((_, index) => index !== draft.itemIds.lastIndexOf(id)) });
+  const dishError = (itemIds: string) => setErrors((old) => ({ ...old, itemIds }));
+  // The buttons stay enabled and explain themselves, because a disabled one loses the keyboard focus.
+  const add = (id: string) => {
+    if (full) return dishError(`Use at most ${COMBO_MAX} dishes.`);
+    change({ itemIds: [...draft.itemIds, id] });
+  };
+  const addPicked = () => {
+    if (!picked) return dishError('Choose a dish first.');
+    add(picked);
+    if (!full) setPicked('');
+  };
+  const removeOne = (id: string) => {
+    change({ itemIds: draft.itemIds.filter((_, index) => index !== draft.itemIds.lastIndexOf(id)) });
+    // Its row goes away with the last one, and the focus with it.
+    if (draft.itemIds.filter((other) => other === id).length === 1) formRef.current?.querySelector('select')?.focus();
+  };
 
   const separately = regularPrice(chosen);
   const price = parsePrice(draft.price);
@@ -68,6 +83,10 @@ export function ComboForm({ businessId, combo, categories, items, onSaved, onDel
     event.preventDefault();
     if (busy) return;
     setFormError(null);
+    if (picked) {
+      dishError(`${nameOf(picked)} is chosen but not added. Press “Add to combo”, or set the list back to “Choose a dish”.`);
+      return focusInvalid();
+    }
     const checked = validateCombo(draft);
     if (!checked.ok) {
       setErrors(checked.errors);
@@ -77,7 +96,12 @@ export function ComboForm({ businessId, combo, categories, items, onSaved, onDel
     setBusy(true);
     try {
       const { enabled: _shown, ...value } = checked.value;
-      const saved = await (combo ? api.menu.updateCombo(combo.id, changedFields<Partial<Combo>>(combo, value)) : api.menu.createCombo(businessId, checked.value, newId));
+      const save = async () => {
+        if (!combo) return api.menu.createCombo(businessId, checked.value, newId);
+        const changes = changedFields<Partial<Combo>>(combo, value);
+        return Object.keys(changes).length ? api.menu.updateCombo(combo.id, changes) : combo;
+      };
+      const saved = await save();
       notify(combo ? `${saved.nameEn} saved.` : `${saved.nameEn} added.`);
       onSaved(saved);
       onClose();
@@ -94,7 +118,7 @@ export function ComboForm({ businessId, combo, categories, items, onSaved, onDel
           <TextField label="Name in English" hint="Like Lunch Combo or Family Feast." value={draft.nameEn} error={errors.nameEn} onChange={(event) => change({ nameEn: event.target.value })} />
           <TextField label="Name in Tamil" optional lang="ta" hint="If this is empty, customers see the English name." value={draft.nameTa} error={errors.nameTa} onChange={(event) => change({ nameTa: event.target.value })} />
           <div className="combo-add">
-            <SelectField label="Dishes in this combo" hint="Add a dish twice to serve two of it." error={errors.itemIds} value={picked} onChange={(event) => setPicked(event.target.value)}>
+            <SelectField label="Dishes in this combo" hint="Add a dish twice to serve two of it." error={errors.itemIds} value={picked} onChange={(event) => { setPicked(event.target.value); setErrors(({ itemIds: _old, ...rest }) => rest); }}>
               <option value="">Choose a dish</option>
               {categories.map((category) => (
                 <optgroup key={category.id} label={category.enabled ? category.nameEn : `${category.nameEn} (hidden from customers)`}>
@@ -102,7 +126,7 @@ export function ComboForm({ businessId, combo, categories, items, onSaved, onDel
                 </optgroup>
               ))}
             </SelectField>
-            <Button disabled={!picked || full} onClick={() => add(picked)}>Add to combo</Button>
+            <Button onClick={addPicked}>Add to combo</Button>
           </div>
           {draft.itemIds.length > 0 && (
             <ul className="combo-chosen" aria-label="Dishes added">
@@ -112,7 +136,7 @@ export function ComboForm({ businessId, combo, categories, items, onSaved, onDel
                   <span className="combo-count">
                     <button type="button" className="icon-btn" aria-label={`One less ${nameOf(id)}`} onClick={() => removeOne(id)}>−</button>
                     <span aria-live="polite">{count}</span>
-                    <button type="button" className="icon-btn" aria-label={`One more ${nameOf(id)}`} disabled={full} onClick={() => add(id)}>+</button>
+                    <button type="button" className="icon-btn" aria-label={`One more ${nameOf(id)}`} onClick={() => add(id)}>+</button>
                   </span>
                 </li>
               ))}
