@@ -2,10 +2,11 @@ import type { AnalyticsDays, AnalyticsSummary, Business, Language, SessionUser }
 import { imageExtension, prepareImage } from '../../utils/image';
 import { normalizeTableCode } from '../../utils/links';
 import { ApiError, MAX_OLD_ADDRESSES, TOO_MANY_ADDRESSES, type MenuzaApi } from '../api';
+import { drawnUrl } from './demoArt';
 import { createDemoDb, type DemoDb, type StoredEvent } from './demoData';
 
-const DB_KEY = 'menuza.demo.v5.db';
-const SESSION_KEY = 'menuza.demo.v5.session';
+const DB_KEY = 'menuza.demo.v6.db';
+const SESSION_KEY = 'menuza.demo.v6.session';
 const DAY = 86_400_000;
 const IST = 330 * 60_000;
 
@@ -279,9 +280,11 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
         if (url) URL.revokeObjectURL(url);
         pictures.delete(path);
       },
-      url: (path) => (path && pictures.get(path)?.url) || null,
+      url: (path) => (path && (pictures.get(path)?.url ?? drawnUrl(path))) || null,
       async download(path) {
         const picture = pictures.get(path);
+        const drawing = drawnUrl(path);
+        if (drawing) return new Uint8Array(await (await fetch(drawing)).arrayBuffer());
         if (!picture) throw new ApiError('not_found', 'The picture could not be downloaded.');
         return new Uint8Array(await picture.blob.arrayBuffer());
       },

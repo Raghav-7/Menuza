@@ -14,14 +14,17 @@ interface DialogProps {
 }
 
 /** Mount it to open it. The browser handles focus, Escape and blocking the page behind. */
-export function Dialog({ title, onClose, children, variant = 'dialog', closeLabel = 'Close', className = '' }: DialogProps) {
+export function Dialog({ title: heading, onClose, children, variant = 'dialog', closeLabel = 'Close', className = '' }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
     const returnTo = document.activeElement;
     dialog?.showModal();
+    // The browser picks the close button, whose focus ring then looks like a warning. The title says where you are.
+    if (document.activeElement?.hasAttribute('data-close')) title.current?.focus();
     return () => {
       dialog?.close();
       if (returnTo instanceof HTMLElement && returnTo.isConnected && returnTo !== document.body) returnTo.focus();
@@ -54,8 +57,8 @@ export function Dialog({ title, onClose, children, variant = 'dialog', closeLabe
     >
       <div className="dialog-body">
         <header className="dialog-head">
-          <h2 id={titleId}>{title}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label={closeLabel}>✕</button>
+          <h2 id={titleId} ref={title} tabIndex={-1}>{heading}</h2>
+          <button type="button" data-close className="icon-btn" onClick={onClose} aria-label={closeLabel}>✕</button>
         </header>
         {children}
       </div>

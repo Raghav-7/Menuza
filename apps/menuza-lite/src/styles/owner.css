@@ -27,13 +27,12 @@
 .page-header p { max-width: 60ch; margin-top: 4px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
 .card > h2 { margin-bottom: 12px; }
-.card > h2::before, .figures-section > h2::before, .dish-group > h2::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-radius: 50%; background: var(--brand); vertical-align: middle; }
-.dish-group > h2::before { align-self: center; margin-right: 0; }
 
-.page-hero { padding: clamp(20px, 3.5vw, 32px); border-radius: 20px; background: linear-gradient(115deg, #0b4f4b, #087969); box-shadow: var(--shadow); color: #fff; }
+.page-hero { position: relative; isolation: isolate; overflow: hidden; padding: clamp(20px, 3.5vw, 32px); border-radius: 20px; background: linear-gradient(115deg, #0b4f4b, #087969); box-shadow: var(--shadow); color: #fff; }
 .page-hero h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); }
 .page-hero h1:focus-visible { border-radius: 6px; }
-.page-hero p { margin-top: 6px; }
+.page-hero p { margin-top: 6px; font-size: 1.125rem; max-width: 60ch; }
+.page-hero .kolam { position: absolute; inset: 0; z-index: -1; color: #fff; opacity: 0.16; mask-image: linear-gradient(to right, transparent 30%, #000); }
 .page-hero .page-hero-overline { margin: 0 0 6px; font-size: 0.875rem; font-weight: 600; letter-spacing: 0.04em; color: #c9f2e8; }
 
 @media (max-width: 800px) {
@@ -50,6 +49,10 @@
   .owner-restaurant { flex-direction: column; align-items: flex-start; gap: 0; }
   .owner-restaurant strong { max-width: 100%; }
   .owner-content { padding-top: 20px; }
+  /* The page's main button stands beside its title, within reach and without a line of its own. */
+  .page-header:has(> .row) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; }
+  .page-header:has(> .row) > div:first-child { display: contents; }
+  .page-header:has(> .row) p { grid-area: 2 / 1 / auto / -1; margin: 0; }
   .menu-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 12px; background: #e3eae9; }
   .menu-tabs a { display: grid; place-items: center; min-height: 44px; border-radius: 9px; color: var(--ink); font-weight: 600; text-decoration: none; }
   .menu-tabs a.active { background: var(--surface); box-shadow: 0 1px 3px rgb(16 44 53 / 18%); }

@@ -30,6 +30,7 @@ export const DishRow = memo(function DishRow({ item, language, quantity, onOpen,
         <h3 lang={localizedLang(language, item.nameTa)}>
           <button type="button" className="pm-dish-open" aria-haspopup="dialog" onClick={() => onOpen(item.id)}>{name}</button>
         </h3>
+        <strong className="pm-price">{formatInr(item.price)}</strong>
         {description && <p lang={localizedLang(language, item.descriptionTa)}>{description}</p>}
         {/* The whole row opens the details, so this is a sign and not another button. */}
         {hasMore && (
@@ -40,8 +41,7 @@ export const DishRow = memo(function DishRow({ item, language, quantity, onOpen,
         )}
       </div>
       <div className="pm-dish-side">
-        <strong className="pm-price">{formatInr(item.price)}</strong>
-        <MenuImage path={item.imagePath} width={116} height={87} className="pm-dish-photo" />
+        <MenuImage path={item.imagePath} width={128} height={112} className="pm-dish-photo" />
         {item.available
           ? <QuantityControl id={item.id} name={name} quantity={quantity} onChange={onChange} t={t} />
           : <span className="pm-sold-out">{t.soldOut}</span>}

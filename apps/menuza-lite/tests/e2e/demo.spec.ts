@@ -150,3 +150,29 @@ test('the menu book shows the same dishes and order, with or without animation',
   const seconds = await page.locator('.pm-leaf').first().evaluate((leaf) => parseFloat(getComputedStyle(leaf).transitionDuration));
   expect(seconds).toBeLessThan(0.02);
 });
+
+test('every sample dish shows its picture, and in Tamil on a small phone nothing covers a heading', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto('/m/marina-spice');
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  const pictures = page.locator('.pm-section img');
+  await expect(pictures).toHaveCount(20);
+  await pictures.evaluateAll((images) => images.forEach((image) => image.setAttribute('loading', 'eager')));
+  await expect.poll(() => pictures.evaluateAll((images) => images.filter((image) => !(image as HTMLImageElement).naturalWidth).length)).toBe(0);
+
+  await page.getByRole('button', { name: 'தமிழ்' }).click();
+  const heading = page.locator('.pm-section h2').first();
+  await expect(heading).toHaveText('காம்போ');
+  const [above, below] = await Promise.all([page.locator('.pm-view-switch div').boundingBox(), heading.boundingBox()]);
+  expect((above?.y ?? 0) + (above?.height ?? 0)).toBeLessThanOrEqual((below?.y ?? 0) + 1);
+  await context.close();
+});
+
+test('the settings page jumps to a section', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Open the demo dashboard' }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Menu design' }).click();
+  await expect(page.getByRole('heading', { name: 'How your menu looks' })).toBeInViewport();
+});

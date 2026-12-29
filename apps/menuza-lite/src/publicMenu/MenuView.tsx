@@ -16,7 +16,7 @@ import { CartSheet } from './CartSheet';
 import { ComboRow } from './ComboRow';
 import { DishDetails } from './DishDetails';
 import { DishRow } from './DishRow';
-import { ChevronIcon } from './Icons';
+import { BookIcon, ChevronIcon, ListIcon } from './Icons';
 import { MenuHeader, ReviewLink } from './MenuHeader';
 import { COVER, VISIT, buildSections, cartLines, findChanges, mergeChanges, orderName, type CartChange, type MenuSection } from './menuModel';
 import { MenuToolbar } from './MenuToolbar';
@@ -189,8 +189,8 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
           <div className={`pm-view-switch ${filtering ? 'pm-view-found' : ''}`}>
             <p role="status">{filtering ? t.found(sections.reduce((sum, section) => sum + section.items.length + section.combos.length, 0)) : ''}</p>
             {!sideways && <div role="group" aria-label={t.view}>
-              <button type="button" aria-pressed={view === 'list'} onClick={() => showView('list')}>{t.list}</button>
-              <button type="button" aria-pressed={view === 'book'} onClick={() => showView('book')}>{t.book}</button>
+              <button type="button" aria-pressed={view === 'list'} onClick={() => showView('list')}><ListIcon />{t.list}</button>
+              <button type="button" aria-pressed={view === 'book'} onClick={() => showView('book')}><BookIcon />{t.book}</button>
             </div>}
           </div>
         )}

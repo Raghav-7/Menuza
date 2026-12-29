@@ -466,7 +466,7 @@ test('long words wrap, and a sideways swipe stays inside the book', async ({ pag
     range.selectNodeContents(element);
     return range.getBoundingClientRect().right;
   });
-  expect(name).toBeLessThanOrEqual((await page.locator('.pm-price').first().boundingBox())?.x ?? 0);
+  expect(name).toBeLessThanOrEqual((await page.locator('.pm-dish-side').first().boundingBox())?.x ?? 0);
   await page.getByRole('button', { name: 'புத்தகம்' }).click();
   expect(await page.locator('.pm-page-body').first().evaluate((body) => getComputedStyle(body).touchAction)).toBe('pan-y pinch-zoom');
   await signIn(page, email);

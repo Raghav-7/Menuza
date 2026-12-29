@@ -1,3 +1,5 @@
+import { drawnUrl } from '../../src/services/demo/demoArt';
+import { createDemoDb } from '../../src/services/demo/demoData';
 import { crc32 } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, errorMessage } from '../../src/services/api';
@@ -43,6 +45,8 @@ describe('menu backup', () => {
     const business = (await api.business.getMine()) as Business;
     const items = await api.menu.listItems(business.id);
     const [first, second] = items;
+    // The sample dishes come with drawings; only the two pictures below should be fetched.
+    for (const item of items) await api.menu.updateItem(item.id, { imagePath: null });
     for (const [item, path] of [[first, 'x/item-1.webp'], [second, 'x/item-2.jpg']] as const) await api.menu.updateItem(item?.id ?? '', { imagePath: path });
     vi.spyOn(api.images, 'download').mockImplementation(async (path) => {
       if (path.endsWith('.jpg')) throw new ApiError('not_found', 'gone');
@@ -103,4 +107,9 @@ describe('problem reports', () => {
 it('makes the codes of the RFC 6238 test table', () => {
   const key = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
   expect([totp(key, 59_000), totp(key, 1_111_111_109_000)]).toEqual(['287082', '081804']);
+});
+
+it('has a drawing for every sample dish', () => {
+  const { items } = createDemoDb(Date.now());
+  expect(items.filter((item) => !drawnUrl(item.imagePath ?? '')).map((item) => item.nameEn)).toEqual([]);
 });

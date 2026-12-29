@@ -30,6 +30,14 @@ interface Props {
   onSubmit: (draft: BusinessDraft, images: BusinessImages, changes: Partial<BusinessDraft>) => Promise<boolean>;
 }
 
+const SECTIONS = [['settings-details', 'Details'], ['settings-hours', 'Opening hours'], ['settings-looks', 'Menu design']] as const;
+
+function jumpTo(id: string) {
+  const section = document.getElementById(id);
+  section?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  section?.focus({ preventScroll: true });
+}
+
 export function BusinessForm({ initial, logoPath = null, coverPath = null, isNew = false, submitLabel, onSubmit }: Props) {
   const api = useApi();
   const { formRef, focusInvalid } = useFocusInvalid();
@@ -87,7 +95,12 @@ export function BusinessForm({ initial, logoPath = null, coverPath = null, isNew
   const errorCount = Object.keys(errors).length;
   return (
     <form ref={formRef} className="business-form" noValidate onSubmit={(event) => void submit(event)}>
-      <section className="card stack">
+      {!isNew && (
+        <nav className="page-jumps" aria-label="Sections of this page">
+          {SECTIONS.map(([id, label]) => <button key={id} type="button" onClick={() => jumpTo(id)}>{label}</button>)}
+        </nav>
+      )}
+      <section className="card stack" id="settings-details" tabIndex={-1}>
         <h2>{isNew ? 'The basics' : 'Restaurant details'}</h2>
         <TextField
           label="Restaurant name" autoComplete="organization" value={draft.name} error={errors.name}
@@ -113,11 +126,11 @@ export function BusinessForm({ initial, logoPath = null, coverPath = null, isNew
         />
       </section>
 
-      <section className="card">
+      <section className="card" id="settings-hours" tabIndex={-1}>
         <HoursEditor value={draft.openingHours} onChange={(openingHours) => change({ openingHours })} showErrors={Boolean(errors.openingHours)} />
       </section>
 
-      <section className="card stack">
+      <section className="card stack" id="settings-looks" tabIndex={-1}>
         <h2>How your menu looks</h2>
         {isNew && <p className="muted">You can leave these for later and change them in Settings.</p>}
         <LanguageChoice value={draft.defaultLanguage} onChange={(defaultLanguage) => change({ defaultLanguage })} />

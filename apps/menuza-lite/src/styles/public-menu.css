@@ -79,25 +79,26 @@
 
 /* List */
 .pm-content { max-width: 1120px; margin: 0 auto; min-height: calc(100dvh - var(--toolbar)); padding: 0 var(--side) 24px; scroll-margin-top: var(--toolbar); }
-.pm-view-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px -8px -58px 0; position: relative; z-index: 1; }
-.pm-view-switch div { display: flex; gap: 4px; margin-left: auto; }
+.pm-view-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 -64px; position: relative; z-index: 1; }
+.pm-view-switch div { display: flex; gap: 2px; margin-left: auto; padding: 3px; border-radius: 12px; background: var(--theme-wash); }
 .pm-view-switch p { color: var(--ink-soft); font-weight: 600; }
 .pm-view-switch.pm-view-found { margin-bottom: -10px; }
-.pm-view-switch button { min-height: 44px; min-width: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--ink-soft); font-size: 0.9375rem; }
-.pm-view-switch [aria-pressed='true'] { color: var(--ink); font-weight: 700; text-decoration: underline 2px var(--theme); text-underline-offset: 6px; }
+.pm-view-switch svg { width: 18px; height: 18px; }
+.pm-view-switch button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font-weight: 600; }
+.pm-view-switch [aria-pressed='true'] { background: var(--ground); color: var(--theme-deep); box-shadow: 0 1px 4px rgb(42 33 27 / 22%); }
 .pm-section { scroll-margin-top: calc(var(--toolbar) - 20px); padding-top: 24px; }
 .pm-section + .pm-section { padding-top: 40px; }
 .pm-section h2 { font-size: 1.625rem; font-weight: 750; letter-spacing: -0.015em; color: var(--theme); padding-bottom: 8px; border-bottom: 2px solid var(--theme); outline: none; }
-.pm-section:first-of-type h2 { padding-right: 120px; }
+.pm-section:first-of-type h2 { padding-right: 290px; }
 .pm h2:lang(ta) { letter-spacing: 0; line-height: 1.4; }
 .pm-dishes { list-style: none; margin: 0; padding: 0; }
-.pm-dish { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 116px; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.pm-dish { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .pm-section .pm-dish:last-child { border-bottom: 0; }
 .pm-dish-text { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 2px 10px; align-content: start; }
 .pm-dish-text .food-mark { height: 1.4375rem; }
-.pm-dish-text h3 { font-size: 1.125rem; font-weight: 650; line-height: 1.3; }
-.pm-dish-text p { grid-column: 1 / -1; color: var(--ink-soft); font-size: 0.9688rem; line-height: 1.4; margin-top: 2px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.pm-dish-text .pm-dish-more { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 0.875rem; font-weight: 600; }
+.pm-dish-text h3 { font-size: 1.1875rem; font-weight: 650; line-height: 1.3; }
+.pm-dish-text p { grid-column: 1 / -1; color: var(--ink-soft); font-size: 1rem; line-height: 1.42; margin-top: 4px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.pm-dish-text .pm-dish-more { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 0.9375rem; font-weight: 600; }
 .pm-dish-more span[aria-hidden] { display: inline-flex; align-items: center; color: var(--theme); }
 .pm-dish-more svg { width: 15px; height: 15px; }
 .pm-dish-text h3:lang(ta), .pm-dish-text p:lang(ta) { line-height: 1.5; }
@@ -107,9 +108,16 @@
 .pm-dish-open:focus-visible { box-shadow: none; }
 .pm-dish-open:focus-visible::after { box-shadow: inset 0 0 0 3px var(--ink); border-radius: 6px; }
 .pm-dish-side { display: grid; gap: 8px; align-content: start; justify-items: end; }
+.pm-dish-side:has(img) { justify-items: center; }
+/* The button sits on the lower edge of the picture, as people know it from ordering apps. */
+.pm-dish-photo + .pm-quantity { margin-top: -28px; }
+.pm-dish-photo + .pm-quantity .pm-add { background: var(--ground); box-shadow: 0 3px 10px rgb(42 33 27 / 20%); }
+.pm-dish-text .pm-price { grid-column: 1 / -1; font-size: 1.125rem; }
 .pm-dish-side .pm-quantity { position: relative; z-index: 1; }
 .pm-price { font-size: 1.125rem; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pm-dish-photo { width: 116px; height: 87px; object-fit: cover; border-radius: 10px; background: var(--theme-wash); }
+.pm-dish-photo { width: 128px; height: 112px; object-fit: cover; border-radius: 14px; background: var(--theme-wash); }
+.pm-combo-photo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; overflow: hidden; }
+.pm-combo-photo img { width: 100%; height: 100%; object-fit: cover; }
 .pm-dish-off h3, .pm-dish-off .pm-price { color: var(--ink-soft); font-weight: 550; }
 .pm-dish-off .pm-dish-photo { filter: grayscale(1); }
 .pm-sold-out { display: inline-flex; align-items: center; min-height: 32px; font-weight: 650; font-size: 0.9375rem; color: #8c2016; text-align: right; }
@@ -199,7 +207,7 @@
 /* Book: a framed cover, cream pages that turn on their left edge, and dishes that slide in. */
 .pm-as-book { --paper: #fffdf8; --paper-shade: #faf6ec; --paper-line: #ebe4d5; --bar: 0px; }
 .pm-as-book.pm-with-bar { --bar: 76px; }
-.pm-as-book .pm-view-switch, .pm-as-book .pm-view-switch.pm-view-found { margin: 4px -8px 4px 0; }
+.pm-as-book .pm-view-switch, .pm-as-book .pm-view-switch.pm-view-found { margin: 8px 0; }
 .pm-as-book .pm-tabs { gap: 8px; align-items: start; }
 .pm-as-book .pm-tabs button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 99px; font-size: 1rem; transition: background 0.2s, color 0.2s, transform 0.2s, box-shadow 0.2s; }
 .pm-as-book .pm-tabs [aria-current] { background: var(--theme); border-color: var(--theme); color: #fff; transform: translateY(-2px); box-shadow: 0 5px 12px rgb(16 44 53 / 20%); }
@@ -209,7 +217,7 @@
 .pm-book { overflow-x: clip; margin: 0 calc(-1 * var(--side)); padding: 0 12px; touch-action: pan-y pinch-zoom; }
 .pm-book:focus-visible { box-shadow: none; }
 .pm-book:focus-visible .pm-page, .pm-book:focus-visible .pm-book-cover { box-shadow: inset 0 0 0 3px var(--ink); }
-.pm-book-stage { position: relative; height: clamp(380px, calc(100dvh - var(--toolbar) - 132px - var(--bar)), 660px); perspective: 1600px; transition: transform 0.88s cubic-bezier(0.6, 0.02, 0.24, 1), height 0.3s; animation: pm-book-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.pm-book-stage { position: relative; height: clamp(380px, calc(100dvh - var(--toolbar) - 150px - var(--bar)), 660px); perspective: 1600px; transition: transform 0.88s cubic-bezier(0.6, 0.02, 0.24, 1), height 0.3s; animation: pm-book-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .pm-leaf { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; transition: transform 0.88s cubic-bezier(0.6, 0.02, 0.24, 1); }
 .pm-leaf-turned { transform: rotateY(-180deg); }
 .pm-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 4px 18px 18px 4px; overflow: hidden; border: 1px solid #e4ddd0; box-shadow: 0 10px 26px rgb(16 44 53 / 16%); }
@@ -276,6 +284,8 @@
   .pm-book-controls button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 12px rgb(16 44 53 / 18%); }
 }
 @media (max-height: 640px) {
+  .pm-as-book .pm-view-switch, .pm-as-book .pm-view-switch.pm-view-found { margin: 2px 0; }
+  .pm-book-stage { height: clamp(366px, calc(100dvh - var(--toolbar) - 138px - var(--bar)), 660px); }
   .pm-book-kind { display: none; }
   .pm-crest { width: 56px; height: 56px; font-size: 1.625rem; }
 }
@@ -294,6 +304,11 @@
 .pm-message-art { width: 168px; height: 112px; margin-bottom: 12px; border-radius: 12px; overflow: hidden; background: var(--theme-deep); color: #fff; }
 .pm-message > div[lang='ta'] { display: grid; gap: 6px; justify-items: center; margin: 12px 0; }
 
+/* No room beside a heading for the switch, least of all in Tamil. */
+@media (max-width: 599px) {
+  .pm-view-switch { margin-bottom: -8px; }
+  .pm-section:first-of-type h2 { padding-right: 0; }
+}
 @media (max-width: 345px) {
   .pm { --side: 12px; }
   .pm-controls { gap: 4px; }
@@ -310,7 +325,7 @@
   .pm-badge { margin: 0 0 8px; }
   .pm-table { top: 32px; }
   .pm-contact { justify-content: start; gap: 24px; }
-  .pm-dish-text p { grid-column: 2; }
+  .pm-dish-text p, .pm-dish-text .pm-price { grid-column: 2; }
   .pm-section .pm-dishes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
   /* The last row, whether it holds one dish or two, needs no line under it. */
   .pm-section .pm-dish:nth-last-child(2):nth-child(odd) { border-bottom: 0; }

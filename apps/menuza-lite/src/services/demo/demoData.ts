@@ -100,6 +100,13 @@ const MYLAPORE: Section[] = [
   },
 ];
 
+/** Drawings whose file is not simply named after the dish. See demoArt.ts. */
+const DRAWN: Record<string, string> = {
+  'Ghee Podi Idli': 'idli', 'Masala Dosa': 'dosa', 'Ven Pongal': 'pongal', 'Medu Vada (2)': 'vada',
+  'South Indian Meals': 'meals', 'Veg Kurma Parotta': 'parotta', 'Fresh Lime Soda': 'lime-soda', 'Elaneer Payasam': 'payasam', 'Degree Coffee': 'filter-coffee',
+};
+const drawnPath = (dish: string) => `demo/${DRAWN[dish] ?? dish.toLowerCase().replace(/ /g, '-')}.svg`;
+
 function buildMenu(businessId: string, sections: Section[]): { categories: Category[]; items: MenuItem[] } {
   const categories: Category[] = [];
   const items: MenuItem[] = [];
@@ -111,7 +118,7 @@ function buildMenu(businessId: string, sections: Section[]): { categories: Categ
       items.push({
         id: `${businessId}-i${items.length + 1}`, businessId, categoryId, position: items.length,
         nameEn: dish.name[0], nameTa: dish.name[1], descriptionEn: dish.about[0], descriptionTa: dish.about[1],
-        price: dish.price, foodType: dish.type ?? 'veg', available: !dish.soldOut, imagePath: null,
+        price: dish.price, foodType: dish.type ?? 'veg', available: !dish.soldOut, imagePath: drawnPath(dish.name[0]),
         ingredients: dish.ingredients ?? '', allergens: dish.allergens ?? '',
         servingG, calories, proteinG, carbsG, fatG, fibreG, sodiumMg,
       });

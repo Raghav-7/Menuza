@@ -63,6 +63,8 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-42 | AC-4 | An administrator opens `/admin` with the password only, with a wrong code, and with the right one | Only the right code opens it, on every sign-in; the database refuses the rest | `security.test.ts`, `service-contract.test.ts`, `live.spec.ts` | Pass |
 | TC-43 | AC-8 | A page fails for an owner or customer | It appears under Problems once with a count, without personal details; `health_check` changes its answer | `security.test.ts`, `safety.test.ts`, `live.spec.ts` | Pass |
 | TC-44 | AC-2 | Turn a phone sideways while reading a page of the book, scroll to the end with a finger, turn it back | The plain list opens at the same category and scrolls to its end; upright, the book is back at that page | `demo.spec.ts` | Pass |
+| TC-45 | AC-2 | Open the sample menu on a 320 px phone, in English and in Tamil | Every dish has its picture and the List/Book switch covers no heading | `demo.spec.ts` | Pass |
+| TC-46 | AC-8 | On Settings, press a section name | The page moves to that section | `demo.spec.ts` | Pass |
 
 ## Results
 
@@ -89,5 +91,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 **Later additions (TC-32 to TC-43, new dashboard look, the menu opening as an animated book, old addresses in TC-30):** all 285 fast tests and 30 browser tests (in visible Chrome) pass, and the main screens were looked at on a phone size and a desktop size. The independent Reviewer checked commit `33bcac1`: no blockers, three findings to fix before the pilot and seven smaller ones (P-01 to P-10). All ten were corrected afterwards and have automated tests, except the wording of P-10. The Reviewer has since repeated them.
 
 **Book, phone preview and nutrition, commit `701692c`:** the Reviewer approved it, and QA passed TC-15, TC-39 and TC-40. QA found one fault: on a phone held sideways, a finger could not move past the end of a page's dishes to the Next button. A sideways phone now shows the plain list, and the book returns when it is upright (TC-44). **Backup, second sign-in step and fault reports, commit `0c07641`:** the Reviewer found no blockers and could not enter the admin area with a password alone. Five findings (D-01 to D-05): the lost-phone steps left open sessions alive, a slow database was not reported, a mistyped email set off the alert, some spellings of phone numbers and emails were stored, and an administrator could not finish a password reset. All of these were corrected afterwards and have automated tests, except the lost-phone SQL, which needs a hosted project. Neither has repeated them.
+
+**New look (TC-45, TC-46):** pictures and a larger layout on the menu, a useful overview, pictures in the dish list, and a new home page. All 286 fast tests and 32 browser tests (in visible Chrome) pass. The main screens were looked at on a phone and a desktop size, in both languages and all four colour themes, and a menu without any photos was checked too. The Reviewer and QA have not looked at this change.
 
 **Not covered by any test so far:** a hosted Supabase project, a real phone or printer, Safari, and a screen reader.

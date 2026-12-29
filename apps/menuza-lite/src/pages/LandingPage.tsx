@@ -1,4 +1,7 @@
 import { Link } from 'react-router';
+import biryani from '../assets/dishes/chicken-biryani.svg?url&no-inline';
+import dosa from '../assets/dishes/dosa.svg?url&no-inline';
+import coffee from '../assets/dishes/filter-coffee.svg?url&no-inline';
 import { useAuth } from '../auth/AuthProvider';
 import { Brand } from '../components/Brand';
 import { LinkButton } from '../components/Button';
@@ -11,11 +14,10 @@ import '../styles/marketing.css';
 import type { FoodType } from '../types';
 import { formatInr } from '../utils/money';
 
-const SAMPLE: { en: string; ta: string; price: number; type: FoodType }[] = [
-  { en: 'Masala Dosa', ta: 'மசாலா தோசை', price: 110, type: 'veg' },
-  { en: 'Chicken Biryani', ta: 'சிக்கன் பிரியாணி', price: 260, type: 'non_veg' },
-  { en: 'Egg Biryani', ta: 'முட்டை பிரியாணி', price: 180, type: 'egg' },
-  { en: 'Filter Coffee', ta: 'ஃபில்டர் காபி', price: 55, type: 'veg' },
+const SAMPLE: { en: string; ta: string; price: number; type: FoodType; picture: string }[] = [
+  { en: 'Masala Dosa', ta: 'மசாலா தோசை', price: 110, type: 'veg', picture: dosa },
+  { en: 'Chicken Biryani', ta: 'சிக்கன் பிரியாணி', price: 260, type: 'non_veg', picture: biryani },
+  { en: 'Filter Coffee', ta: 'ஃபில்டர் காபி', price: 55, type: 'veg', picture: coffee },
 ];
 const STEPS = [
   { title: 'Add your dishes', text: 'Type the name and price. Add Tamil, a photo and a description when you have them.' },
@@ -23,12 +25,12 @@ const STEPS = [
   { title: 'Get order requests on WhatsApp', text: 'Customers pick dishes and send you the list. You confirm it in the chat, as you do today.' },
 ];
 const FEATURES = [
-  { title: 'Change a price in seconds', text: 'The next customer to open your menu sees the new price. Nothing to reprint.' },
-  { title: 'Mark a dish sold out', text: 'It stays on the menu, clearly marked, and cannot be added to an order.' },
-  { title: 'English and Tamil', text: 'Customers choose. You write the Tamil yourself, so it reads the way you speak.' },
-  { title: 'Combos at one price', text: 'Put a biryani and a drink together. Customers see what is inside and what they save.' },
-  { title: 'Your colours, your name', text: 'Use your restaurant’s own colour, logo and cover photo. Text always stays easy to read.' },
-  { title: 'See what people look at', text: 'Menu opens, most viewed dishes and busy tables. No customer names or numbers are collected.' },
+  { icon: 'M4 20h4L19 9l-4-4L4 16ZM13 7l4 4', title: 'Change a price in seconds', text: 'The next customer to open your menu sees the new price. Nothing to reprint.' },
+  { icon: 'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M6.500 6.500l11 11', title: 'Mark a dish sold out', text: 'It stays on the menu, clearly marked, and cannot be added to an order.' },
+  { icon: 'M4 5h16v11h-9l-4 4v-4H4ZM8 9h8M8 12h5', title: 'English and Tamil', text: 'Customers choose. You write the Tamil yourself, so it reads the way you speak.' },
+  { icon: 'M4 4h11v11H4ZM9 19h11V8', title: 'Combos at one price', text: 'Put a biryani and a drink together. Customers see what is inside and what they save.' },
+  { icon: 'M12 4c4 4.500 6 7.300 6 10a6 6 0 0 1-12 0c0-2.700 2-5.500 6-10Z', title: 'Your colours, your name', text: 'Use your restaurant’s own colour, logo and cover photo. Text always stays easy to read.' },
+  { icon: 'M5 20v-7M12 20V5M19 20v-10', title: 'See what people look at', text: 'Menu opens, most viewed dishes and busy tables. No customer names or numbers are collected.' },
 ];
 
 export default function LandingPage() {
@@ -55,14 +57,16 @@ export default function LandingPage() {
               {isDemo && <Link className="hero-link" to="/m/marina-spice?table=T01">See a sample menu</Link>}
             </div>
           </div>
-          <div className="sample-menu" role="img" aria-label="Part of a menu showing dish names in English and Tamil with prices">
+          <div className="sample-phone" role="img" aria-label="A sample menu on a phone, with dish pictures, names in English and Tamil, and prices">
+            <div className="sample-head"><b>Marina Spice Kitchen</b><span>Table T01</span></div>
+            <div className="sample-tabs"><b>Tiffin</b><span>Biryani</span><span>Beverages</span></div>
             {SAMPLE.map((dish) => (
               <div className="sample-dish" key={dish.en}>
-                <FoodMark type={dish.type} />
-                <div><strong>{dish.en}</strong><span lang="ta">{dish.ta}</span></div>
-                <b>{formatInr(dish.price)}</b>
+                <div><strong><FoodMark type={dish.type} />{dish.en}</strong><span lang="ta">{dish.ta}</span><b>{formatInr(dish.price)}</b></div>
+                <img src={dish.picture} alt="" width={104} height={84} />
               </div>
             ))}
+            <div className="sample-order"><span>2 items</span><b>View order</b></div>
           </div>
         </div>
       </div>
@@ -73,7 +77,7 @@ export default function LandingPage() {
         </section>
         <section aria-labelledby="features-title">
           <h2 id="features-title">Made for running a small restaurant</h2>
-          <dl className="features">{FEATURES.map((feature) => <div key={feature.title}><dt>{feature.title}</dt><dd>{feature.text}</dd></div>)}</dl>
+          <dl className="features">{FEATURES.map((feature) => <div key={feature.title}><dt><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={feature.icon} /></svg>{feature.title}</dt><dd>{feature.text}</dd></div>)}</dl>
         </section>
       </main>
       <footer className="site-foot"><span>Menuza, Chennai</span><Link to="/privacy">Privacy</Link></footer>
