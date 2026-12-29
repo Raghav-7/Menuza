@@ -57,7 +57,7 @@ create table public.businesses (
   logo_path text check (logo_path ~ ('^' || id::text || '/[a-z0-9-]+\.(webp|jpg|png)$')),
   cover_path text check (cover_path ~ ('^' || id::text || '/[a-z0-9-]+\.(webp|jpg|png)$')),
   default_language text not null default 'en' check (default_language in ('en', 'ta')),
-  theme text not null default 'teal' check (theme in ('teal', 'coffee', 'leaf', 'chilli')),
+  theme text not null default 'burgundy' check (theme in ('burgundy', 'coffee', 'leaf', 'chilli')),
   -- The restaurant's own colour, used instead of the theme's.
   brand_color text check (brand_color ~ '^#[0-9a-f]{6}$'),
   -- The built-in menu templates the Menuza team lets this restaurant use, by name, and the one in use.

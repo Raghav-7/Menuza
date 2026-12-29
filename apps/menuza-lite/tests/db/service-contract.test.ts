@@ -14,7 +14,7 @@ import { startSupabaseEmulator } from '../support/supabaseEmulator';
 const business = (slug: string, patch: Partial<BusinessInput> = {}): BusinessInput => ({
   slug, name: 'Test Mess', description: '', descriptionTa: '', address: '1 Main Road, Chennai', phone: '+91 98400 12345',
   whatsapp: '919840012345', openingHours: everyDay({ open: '09:00', close: '22:00' }), logoPath: null, coverPath: null,
-  defaultLanguage: 'en', theme: 'teal', brandColor: null, template: null, googleReviewUrl: '', status: 'draft', ...patch,
+  defaultLanguage: 'en', theme: 'burgundy', brandColor: null, template: null, googleReviewUrl: '', status: 'draft', ...patch,
 });
 const dish = (categoryId: string, patch: Partial<MenuItemInput> = {}): MenuItemInput => ({
   categoryId, nameEn: 'Dosa', nameTa: 'தோசை', descriptionEn: '', descriptionTa: '', price: 90.5, foodType: 'veg', available: true,

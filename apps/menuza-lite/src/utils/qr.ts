@@ -51,8 +51,8 @@ export function qrSvgFile(url: string, label: QrLabel): string {
   // textLength only squeezes names that would otherwise run off the card.
   const fit = (text: string, perLetter: number) => (text.length * perLetter > 920 ? ' textLength="920" lengthAdjust="spacingAndGlyphs"' : '');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1180" width="1000" height="1180">`
-    + `<rect width="1000" height="1180" fill="#fff"/><path transform="scale(${scale})" d="${path}" fill="#102c35"/>`
-    + `<g fill="#102c35" text-anchor="middle" font-family="${FONT}">`
+    + `<rect width="1000" height="1180" fill="#fff"/><path transform="scale(${scale})" d="${path}" fill="#24060d"/>`
+    + `<g fill="#24060d" text-anchor="middle" font-family="${FONT}">`
     + titleLines(label.title).map(({ text, y, size: letters }) => `<text x="500" y="${y}" font-size="${letters}" font-weight="700"${fit(text, letters * 0.53)}>${escapeXml(text)}</text>`).join('')
     + `<text x="500" y="1125" font-size="44"${fit(label.subtitle, 23)}>${escapeXml(label.subtitle)}</text></g></svg>`;
 }
@@ -69,7 +69,7 @@ export async function qrPngFile(url: string, label: QrLabel): Promise<Blob> {
   if (!context) throw new Error('Canvas is not available');
   context.fillStyle = '#fff';
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.fillStyle = '#102c35';
+  context.fillStyle = '#24060d';
   context.save();
   context.scale(module, module);
   context.fill(new Path2D(path));

@@ -1,6 +1,6 @@
 export type Language = 'en' | 'ta';
 export type FoodType = 'veg' | 'non_veg' | 'egg';
-export type Theme = 'teal' | 'coffee' | 'leaf' | 'chilli';
+export type Theme = 'burgundy' | 'coffee' | 'leaf' | 'chilli';
 export type BusinessStatus = 'draft' | 'published';
 
 export interface TimeRange { open: string; close: string }

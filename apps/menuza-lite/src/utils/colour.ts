@@ -1,7 +1,7 @@
 type Rgb = [number, number, number];
 
 /** The menu's page colour. Text in the restaurant's colour is drawn on it, and white text on the colour. */
-const PAPER: Rgb = [255, 252, 246];
+const PAPER: Rgb = [251, 246, 233];
 /** Above the 4.5 that WCAG asks for, because the same text is also drawn on the pale wash. */
 const CONTRAST = 5.4;
 

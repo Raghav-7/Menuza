@@ -183,7 +183,7 @@ export function createDemoDb(now: number): DemoDb {
         descriptionTa: 'கடற்கரைக்கு அருகில் டிபன், சீரக சம்பா பிரியாணி, ஃபில்டர் காபி.',
         address: '12 Beach Road, Triplicane, Chennai 600005', phone: '+91 90000 00000', whatsapp: '919000000000',
         openingHours: everyDay({ open: '07:00', close: '15:30' }, { open: '18:00', close: '22:30' }),
-        logoPath: null, coverPath: null, defaultLanguage: 'en', theme: 'teal', brandColor: null, template: null, googleReviewUrl: '',
+        logoPath: null, coverPath: null, defaultLanguage: 'en', theme: 'burgundy', brandColor: null, template: null, googleReviewUrl: '',
         status: 'published', suspended: false, allowedTemplates: ['tiffin-centre', 'dosa-corner', 'biryani', 'chettinad', 'seafood', 'parotta-stall'], createdAt: daysAgo(40),
       },
       {

@@ -25,8 +25,8 @@ export function splitIntoPages(heights: readonly number[], room: number): number
  */
 export function useBookPages(stage: RefObject<HTMLElement | null>, sections: MenuSection[], language: Language): { starts: PageStarts; measuring: boolean } {
   const [size, setSize] = useState('');
-  const [fonts, setFonts] = useState(false);
-  const [done, setDone] = useState<{ sections: MenuSection[]; language: Language; size: string; fonts: boolean; starts: PageStarts } | null>(null);
+  const [fonts, setFonts] = useState(0);
+  const [done, setDone] = useState<{ sections: MenuSection[]; language: Language; size: string; fonts: number; starts: PageStarts } | null>(null);
   const measuring = !done || done.sections !== sections || done.language !== language || done.size !== size || done.fonts !== fonts;
 
   useEffect(() => {
@@ -36,13 +36,11 @@ export function useBookPages(stage: RefObject<HTMLElement | null>, sections: Men
     observer.observe(element);
     return () => observer.disconnect();
   }, [stage]);
-  // Letters change size once the menu's own font has arrived.
+  // Letters change size once the menu's own fonts have arrived. The Tamil ones are only asked for when Tamil is shown.
   useEffect(() => {
-    let open = true;
-    void document.fonts?.ready.then(() => open && setFonts(true));
-    return () => {
-      open = false;
-    };
+    const arrived = () => setFonts((count) => count + 1);
+    document.fonts?.addEventListener('loadingdone', arrived);
+    return () => document.fonts?.removeEventListener('loadingdone', arrived);
   }, []);
 
   useLayoutEffect(() => {

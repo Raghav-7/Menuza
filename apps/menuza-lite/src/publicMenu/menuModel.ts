@@ -5,7 +5,7 @@ import type { Quantities } from './useCart';
 /** A combo with its dishes looked up. It is sold out as soon as one of them is. */
 export type MenuCombo = PublicCombo & { dishes: PublicItem[]; available: boolean };
 /** Anything that can be put in an order. Only a combo has `dishes`. */
-export type Orderable = Pick<PublicItem, 'id' | 'nameEn' | 'nameTa' | 'price' | 'available'> & { dishes?: PublicItem[]; itemIds?: string[] };
+export type Orderable = Pick<PublicItem, 'id' | 'nameEn' | 'nameTa' | 'price' | 'available'> & { imagePath?: string | null; dishes?: PublicItem[]; itemIds?: string[] };
 /** What the customer agreed to: the price, and for a combo its dishes. */
 export interface Seen { price: number; itemIds?: string[] }
 export const sameDishes = (a: Seen, b: Seen) => [...(a.itemIds ?? [])].sort().join() === [...(b.itemIds ?? [])].sort().join();

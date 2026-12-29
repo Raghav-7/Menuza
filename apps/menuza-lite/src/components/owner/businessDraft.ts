@@ -6,7 +6,7 @@ import type { BusinessDraft } from '../../validation';
 export function newBusinessDraft(): BusinessDraft {
   return {
     name: '', slug: '', description: '', descriptionTa: '', address: '', phone: '', whatsapp: '',
-    openingHours: everyDay({ open: '08:00', close: '22:00' }), defaultLanguage: 'en', theme: 'teal', brandColor: null, template: null, googleReviewUrl: '',
+    openingHours: everyDay({ open: '08:00', close: '22:00' }), defaultLanguage: 'en', theme: 'burgundy', brandColor: null, template: null, googleReviewUrl: '',
   };
 }
 

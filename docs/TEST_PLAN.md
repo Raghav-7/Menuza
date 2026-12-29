@@ -108,4 +108,6 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 
 **Real pages in the book (TC-52):** a category that does not fit is split into pages, so on normal phones dishes no longer scroll or slide under the bar. In a window under about 480 px high a dish can still be taller than its page and then scrolls. All 304 fast tests and 38 browser tests (in visible Chrome) pass. The Reviewer and QA have not looked at this change.
 
+**Burgundy and gold look:** the menu, dish and order sheets, sign-in, dashboard and QR cards were restyled, and the order sheet shows a picture beside each dish. Eleven template colours were darkened slightly so that text stays readable on the new page colour. The main screens were looked at on a phone and a desktop, the book at seven sizes, and five template layouts in three other colours. The Reviewer and QA have not looked at this change.
+
 **Not covered by any test so far:** a hosted Supabase project, a real phone or printer, Safari, and a screen reader.

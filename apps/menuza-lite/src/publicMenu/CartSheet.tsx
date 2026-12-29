@@ -10,6 +10,7 @@ import { formatInr, lineTotal } from '../utils/money';
 import { isPhone, telHref } from '../utils/phone';
 import { NOTE_MAX, buildOrderMessage, orderSubtotal, whatsAppUrl } from '../utils/whatsapp';
 import { PhoneIcon, WhatsAppIcon } from './Icons';
+import { MenuImage } from './MenuImage';
 import { orderName, sameDishes, type CartChange, type CartLine } from './menuModel';
 import { QuantityControl } from './QuantityControl';
 import { STRINGS, type Strings } from './strings';
@@ -58,6 +59,7 @@ export function CartSheet({ business, language, tableCode, lines, note, changes,
                 const name = localized(language, item.nameEn, item.nameTa);
                 return (
                   <li key={item.id}>
+                    <MenuImage path={item.imagePath ?? item.dishes?.find((dish) => dish.imagePath)?.imagePath ?? null} width={56} height={56} className="pm-line-photo" />
                     <span className="pm-line-name" lang={localizedLang(language, item.nameTa)}>{name}</span>
                     <strong className="pm-price">{formatInr(lineTotal(item.price, quantity))}</strong>
                     <span className="pm-line-each">{t.each(formatInr(item.price))}</span>

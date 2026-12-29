@@ -6,7 +6,7 @@ import { normalizeReviewLink } from '../../src/utils/reviewLink';
 describe('menu colours', () => {
   it.each(['#ffffff', '#ffd400', '#ff0000', '#00ff00', '#0c8a78', '#7a1f5c', '#000000', '#888888', '#6fe0c9'])('keep text readable for %s', (picked) => {
     const { theme, deep, wash } = menuColours(picked);
-    for (const [text, behind] of [['#ffffff', theme], ['#ffffff', deep], [theme, '#fffcf6'], [theme, wash], [deep, wash]] as const) {
+    for (const [text, behind] of [['#ffffff', theme], ['#ffffff', deep], [theme, '#fbf6e9'], [theme, wash], [deep, wash]] as const) {
       expect(contrast(text, behind)).toBeGreaterThanOrEqual(4.5);
     }
   });

@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@fontsource-variable/anek-tamil": "^6.0.0",
+    "@fontsource-variable/noto-serif-tamil": "^6.0.0",
+    "@fontsource/marcellus": "^6.0.0",
     "@supabase/supabase-js": "^2.121.0",
     "qrcode-generator": "^1.4.4",
     "react": "^19.0.0",
