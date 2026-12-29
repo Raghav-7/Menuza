@@ -2,7 +2,7 @@ import { expect, test, type CDPSession } from '@playwright/test';
 import { DEMO_SLUG } from '../../src/services/demo/demoData';
 import { blockWhatsApp, expectNoSidewaysScroll, openList, whatsAppRequest } from './support';
 
-const banner = /Sample data, saved only in this browser/;
+const banner = /Sample data, saved only in this browser|Sample menu, not a real restaurant/;
 
 test('the demo is labelled on every page, for owners and customers', async ({ page }) => {
   await page.goto('/login');
@@ -164,10 +164,41 @@ test('every sample dish shows its picture, and in Tamil on a small phone nothing
   await page.getByRole('button', { name: 'தமிழ்' }).click();
   const heading = page.locator('.pm-section h2').first();
   await expect(heading).toHaveText('காம்போ');
-  const [above, below] = await Promise.all([page.locator('.pm-view-switch div').boundingBox(), heading.boundingBox()]);
+  const [above, below] = await Promise.all([page.locator('.pm-view-switch').boundingBox(), heading.boundingBox()]);
   expect((above?.y ?? 0) + (above?.height ?? 0)).toBeLessThanOrEqual((below?.y ?? 0) + 1);
   await context.close();
 });
+
+for (const [width, height] of [[320, 568], [360, 640], [390, 700]] as const) {
+  test(`on a ${width} x ${height} phone most of the screen is the menu, and no control is cut off`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto(`/m/${DEMO_SLUG}?table=T01`);
+    for (const language of ['English', 'தமிழ்']) {
+      await page.getByRole('button', { name: language }).tap();
+      await page.locator('.pm-tabs button').nth(2).tap();
+      const open = page.locator('.pm-leaf-open .pm-page');
+      await expect(open.getByRole('heading', { level: 3 }).first()).toBeInViewport({ ratio: 1 });
+      expect(((await open.boundingBox())?.height ?? 0) / height).toBeGreaterThan(0.6);
+      for (const button of await page.locator('.pm-controls button, .pm-book-controls button').all()) {
+        await expect(button).toBeInViewport({ ratio: 1 });
+        const box = await button.boundingBox();
+        expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(43.5);
+        // On one line.
+        expect(box?.height).toBeLessThan(50);
+      }
+      // The page itself never scrolls sideways.
+      expect(await open.locator('.pm-page-body').evaluate((body) => body.scrollWidth - body.clientWidth)).toBe(0);
+    }
+    // With an order started, the page buttons stay clear of the order bar.
+    await page.locator('.pm-leaf-open .pm-add').first().tap();
+    await expect(async () => {
+      const [next, bar] = await Promise.all([page.locator('.pm-next').boundingBox(), page.locator('.pm-bar').boundingBox()]);
+      expect((next?.y ?? 0) + (next?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0);
+    }).toPass({ timeout: 4_000 });
+    await context.close();
+  });
+}
 
 test('the settings page jumps to a section', async ({ page }) => {
   await page.goto('/login');

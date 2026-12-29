@@ -87,6 +87,7 @@ export function BookView({ business, tableCode, pages, sections, language, curre
               <p>{t.thanks}</p>
             </div>
           )}
+          <div className="pm-page-end" aria-hidden="true"><MenuArt template={business.template} /></div>
         </div>
         <div className="pm-page-foot">
           <span lang="en">{business.name}</span>

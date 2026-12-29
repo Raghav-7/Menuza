@@ -69,6 +69,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-48 | AC-8 | As an owner, use a template that was not given, or change the list of given ones | The database refuses both | `security.test.ts`, `service-contract.test.ts` | Pass |
 | TC-49 | AC-8 | Take away a template that is in use | The menu goes back to the plain design; dishes stay | `security.test.ts`, `service-contract.test.ts` | Pass |
 | TC-50 | AC-3 | Add dishes from a template with some prices missing, one unreadable, and a lost connection halfway | Only priced dishes are added, none twice | `templates.test.tsx` | Pass |
+| TC-51 | AC-2 | Open the sample menu as a book on 320 x 568, 360 x 640 and 390 x 700 phones, in both languages, and start an order | The open page fills over 60% of the screen; no button is cut off, wrapped or under the order bar | `demo.spec.ts` | Pass |
 
 ## Results
 
@@ -101,5 +102,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 **Menu templates (TC-47 to TC-50):** 298 fast tests and 32 browser tests (in visible Chrome) pass. All 50 template cards were looked at on a desktop, and a real menu in each of the six layouts on a phone and a desktop, and in Tamil at 320 px with some photos missing. The Reviewer and QA have not looked at this change.
 
 **Second round on the look:** sign-in and sign-up beside a sample menu, dish pictures in categories, combos and analytics, most viewed dishes on the overview, and a demo sign-in without a password. All 301 fast tests and 32 browser tests (in visible Chrome) pass. The changed screens were looked at on phone and desktop sizes, and none scrolls sideways at 320 px. The Reviewer and QA have not looked at this change.
+
+**Phone layout of the menu (TC-51):** the list and book switch moved into the top row, the second Turn page button is gone on phones, and the page buttons are always in view. All 301 fast tests and 35 browser tests (in visible Chrome) pass. The Reviewer and QA have not looked at this change.
 
 **Not covered by any test so far:** a hosted Supabase project, a real phone or printer, Safari, and a screen reader.

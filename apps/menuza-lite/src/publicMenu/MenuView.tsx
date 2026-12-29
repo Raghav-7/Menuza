@@ -17,7 +17,7 @@ import { ComboRow } from './ComboRow';
 import { DishDetails } from './DishDetails';
 import { DishRow } from './DishRow';
 import { lookOf } from '../templates/looks';
-import { BookIcon, ChevronIcon, ListIcon } from './Icons';
+import { ChevronIcon } from './Icons';
 import { MenuHeader, ReviewLink } from './MenuHeader';
 import { COVER, VISIT, buildSections, cartLines, findChanges, mergeChanges, orderName, type CartChange, type MenuSection } from './menuModel';
 import { MenuToolbar } from './MenuToolbar';
@@ -161,12 +161,13 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
 
   return (
     <div className={`pm ${asBook ? 'pm-as-book' : ''} ${barVisible ? 'pm-with-bar' : ''}`} data-theme={business.theme} data-style={lookOf(business.template)?.style} style={colours}>
-      <DemoBanner />
+      <DemoBanner short />
       {business.status === 'draft' && <p className="pm-preview" role="note">{t.preview}</p>}
       {/* The cover and the last page of the book hold what the header says. */}
       {asBook ? <h1 className="sr-only" lang="en">{business.name}</h1> : <MenuHeader business={business} language={language} tableCode={tableCode} />}
       <MenuToolbar
         language={language} onLanguage={switchLanguage}
+        view={hasDishes && !sideways ? { current: view, onView: showView } : null}
         browse={hasDishes ? {
           categories: asBook ? pages : categories,
           current: asBook ? openPage : spy.current,
@@ -187,13 +188,7 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
       />
       <main className="pm-content" ref={content}>
         {hasDishes && (
-          <div className={`pm-view-switch ${filtering ? 'pm-view-found' : ''}`}>
-            <p role="status">{filtering ? t.found(sections.reduce((sum, section) => sum + section.items.length + section.combos.length, 0)) : ''}</p>
-            {!sideways && <div role="group" aria-label={t.view}>
-              <button type="button" aria-pressed={view === 'list'} onClick={() => showView('list')}><ListIcon />{t.list}</button>
-              <button type="button" aria-pressed={view === 'book'} onClick={() => showView('book')}><BookIcon />{t.book}</button>
-            </div>}
-          </div>
+          <p className="pm-found" role="status">{filtering ? t.found(sections.reduce((sum, section) => sum + section.items.length + section.combos.length, 0)) : ''}</p>
         )}
         {!hasDishes ? <EmptyState title={t.emptyTitle}>{t.emptyBody}</EmptyState>
           : sections.length === 0 ? (
