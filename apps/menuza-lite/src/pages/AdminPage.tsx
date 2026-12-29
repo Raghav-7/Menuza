@@ -30,8 +30,10 @@ export default function AdminPage() {
   const [asking, setAsking] = useState<AdminBusiness | null>(null);
 
   const words = search.trim().toLowerCase();
+  // A number is found however it is spaced.
+  const digits = /^[\d\s+()-]{4,}$/.test(words) ? words.replace(/\D/g, '') : '';
   const shown = businesses.filter((row) => (!state || stateOf(row) === state)
-    && [row.name, row.ownerName, row.ownerEmail, row.phone, row.slug].some((text) => text.toLowerCase().includes(words)));
+    && [row.name, row.ownerName, row.ownerEmail, row.phone, row.slug].some((text) => text.toLowerCase().includes(words) || (digits && text.replace(/\D/g, '').includes(digits))));
   const total = (state: State) => businesses.filter((row) => stateOf(row) === state).length;
 
   const setSuspended = async (row: AdminBusiness, suspended: boolean) => {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { publicOrigin } from '../../config';
 import { useApi } from '../../services/ApiProvider';
 import '../../styles/qr.css';
+import { lookOf } from '../../templates/looks';
 import type { Business } from '../../types';
 import { menuColours, THEME_COLOURS } from '../../utils/colour';
 import { menuUrl } from '../../utils/links';
@@ -25,7 +26,7 @@ const SIZES: { value: StickerFormat; name: string; detail: string }[] = [
 ];
 
 interface Props {
-  shop: Pick<Business, 'name' | 'slug' | 'logoPath' | 'theme' | 'brandColor'>;
+  shop: Pick<Business, 'name' | 'slug' | 'logoPath' | 'theme' | 'brandColor' | 'template'>;
   /** Table names, in the order to print them. */
   tables: string[];
   selected: string | null;
@@ -40,6 +41,8 @@ export function StickerStudio({ shop, tables, selected, onSelect }: Props) {
   const [format, setFormat] = useState<StickerFormat>('small');
   const [making, setMaking] = useState<'sheet' | 'shop' | 'png' | null>(null);
   const [logo, setLogo] = useState<HTMLImageElement | null>(null);
+  const [logoFailed, setLogoFailed] = useState(false);
+  const [tries, setTries] = useState(0);
 
   const all = selected === ALL_TABLES && tables.length > 0;
   // The table may have been removed since it was chosen.
@@ -49,22 +52,26 @@ export function StickerStudio({ shop, tables, selected, onSelect }: Props) {
   const logoUrl = api.images.url(shop.logoPath);
   useEffect(() => {
     setLogo(null);
+    setLogoFailed(false);
     if (!logoUrl) return;
     const image = new Image();
     // Without this the browser refuses to save a drawing that holds the logo.
     image.crossOrigin = 'anonymous';
     image.onload = () => setLogo(image);
+    image.onerror = () => setLogoFailed(true);
     image.src = logoUrl;
-    return () => { image.onload = null; };
-  }, [logoUrl]);
+    return () => { image.onload = image.onerror = null; };
+  }, [logoUrl, tries]);
 
-  const { theme, deep } = menuColours(shop.brandColor ?? THEME_COLOURS[shop.theme]);
+  const { theme, deep } = menuColours(shop.brandColor ?? lookOf(shop.template)?.colour ?? THEME_COLOURS[shop.theme]);
   const look: StickerLook = { design, theme, deep, logo };
   const stickerFor = (table: string | null): Sticker => ({ url: menuUrl(publicOrigin(), shop.slug, table), name: shop.name, table });
   const stickers = all ? tables.map(stickerFor) : [stickerFor(code)];
   const { shape, across, down } = STICKER_FORMATS[format];
   const sizes = SIZES.filter((size) => STICKER_FORMATS[size.value].shape === shape);
   const tent = shape === 'tent';
+  // A round sticker has no room for the logo. For the others nobody should print before it is there.
+  const waiting = shape !== 'round' && Boolean(logoUrl) && !logo && !logoFailed;
   const noun = tent ? 'table tent' : 'sticker';
   const sheets = sheetPlan(stickers.length, format).length;
 
@@ -130,18 +137,32 @@ export function StickerStudio({ shop, tables, selected, onSelect }: Props) {
             </div>
           </fieldset>
         )}
+        {waiting && <p className="muted" role="status">Loading the logo…</p>}
+        {shape !== 'round' && logoFailed && (
+          <div className="notice row" role="alert">
+            <span>The logo could not be loaded, so these stickers would show the first letter of the name in its place.</span>
+            <Button onClick={() => setTries((count) => count + 1)}>Try again</Button>
+          </div>
+        )}
         <div className="sticker-files">
-          <Button variant="primary" busy={making === 'sheet'} disabled={making !== null} onClick={() => void make('sheet')}>Download A4 sheet (PDF)</Button>
-          <Button busy={making === 'shop'} disabled={making !== null} onClick={() => void make('shop')}>For a print shop (PDF)</Button>
-          {!all && <Button busy={making === 'png'} disabled={making !== null} onClick={() => void make('png')}>Picture (PNG)</Button>}
+          <Button variant="primary" busy={making === 'sheet'} disabled={making !== null || waiting} onClick={() => void make('sheet')}>Download A4 sheet (PDF)</Button>
+          <Button busy={making === 'shop'} disabled={making !== null || waiting} onClick={() => void make('shop')}>For a print shop (PDF)</Button>
+          {!all && <Button busy={making === 'png'} disabled={making !== null || waiting} onClick={() => void make('png')}>Picture (PNG)</Button>}
         </div>
         <p className="muted">
           {all ? `${tables.length} ${noun}s, one for each table, on ${sheets} A4 ${sheets === 1 ? 'page' : 'pages'}.` : across * down === 1 ? 'One sticker on the A4 page.' : `${across * down} of the same ${noun} on one A4 page.`}
-          {tent
-            ? ' It stands 11 cm high and shows the code on both sides. Use thick paper and print at 100% size. Cut along the dashed lines, fold along the three thin lines, and glue one white end over the other.'
-            : ' Use sticker paper, print at 100% size, and cut along the dashed lines.'}
-          {` The print shop file has one ${noun} on each page, with 3 mm extra for cutting.`}
+          {tent && ' It stands 11 cm high and shows the code on both sides.'}
         </p>
+        <details className="only-code">
+          <summary>How to print</summary>
+          <ol className="print-steps">
+            <li><strong>At home or in the office:</strong> download the A4 sheet. In the print window choose “Actual size” or “100%”, not “Fit to page”.</li>
+            <li>{tent ? 'Use thick paper or card, 200 to 300 gsm. Any stationery shop knows this number.' : 'Use A4 sticker paper, which has glue on the back. Stationery shops sell it.'}</li>
+            <li><strong>Print one page first</strong> and scan it with your phone. Print the rest when your menu opens.</li>
+            <li>{tent ? 'Cut along the dashed lines, fold along the three thin lines, and glue one white end over the other.' : 'Cut along the dashed lines.'}</li>
+            <li><strong>At a print shop:</strong> give them the other PDF. It has one {noun} on each page, with 3 mm extra for cutting.</li>
+          </ol>
+        </details>
         <details className="only-code">
           <summary>Only the code, without the design</summary>
           <p className="qr-url"><a href={url} target="_blank" rel="noopener">{url}</a></p>
@@ -149,6 +170,7 @@ export function StickerStudio({ shop, tables, selected, onSelect }: Props) {
             <Button onClick={() => void downloadCode('png')}>Download PNG</Button>
             <Button onClick={() => void downloadCode('svg')}>Download SVG</Button>
           </div>
+          <p className="muted">PNG is a picture for any use. SVG is for a designer or print shop: it stays sharp at every size.</p>
         </details>
       </div>
     </section>

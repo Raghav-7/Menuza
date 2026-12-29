@@ -67,7 +67,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-46 | AC-8 | On Settings, press a section name | The page moves to that section | `demo.spec.ts` | Pass |
 | TC-47 | AC-8 | As administrator, give a restaurant one template; as its owner, open Templates and use it | The owner sees only that one, and the customer's menu has its design | `live.spec.ts` | Pass |
 | TC-48 | AC-8 | As an owner, use a template that was not given, or change the list of given ones | The database refuses both | `security.test.ts`, `service-contract.test.ts` | Pass |
-| TC-49 | AC-8 | Take away a template that is in use | The menu goes back to the plain design; dishes stay | `security.test.ts`, `service-contract.test.ts` | Pass |
+| TC-49 | AC-8 | Take away a template that is in use | The menu goes back to the plain design and to the colour it had before; dishes stay | `security.test.ts`, `service-contract.test.ts` | Pass |
 | TC-50 | AC-3 | Add dishes from a template with some prices missing, one unreadable, and a lost connection halfway | Only priced dishes are added, none twice | `templates.test.tsx` | Pass |
 | TC-51 | AC-2 | Open the sample menu as a book on 320 x 568, 360 x 640 and 390 x 700 phones, in both languages, and start an order | The open page fills over 55% of the screen; no button is cut off, wrapped or under the order bar | `demo.spec.ts` | Pass |
 | TC-52 | AC-2 | Turn every page of the book on the same three phones; drag a page a little, then all the way | Every dish of the list is there once, in order; no page and no screen scrolls; the page follows the finger, falls back after a short move and turns after a long one | `demo.spec.ts`, `book-pages.test.ts` | Pass |
@@ -109,7 +109,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 
 **Phone layout of the menu (TC-51):** the list and book switch moved into the top row, the second Turn page button is gone on phones, and the page buttons are always in view. All 301 fast tests and 35 browser tests (in visible Chrome) pass. The Reviewer and QA have not looked at this change.
 
-**Real pages in the book (TC-52):** a category that does not fit is split into pages, so on normal phones dishes no longer scroll or slide under the bar. In a window under about 480 px high a dish can still be taller than its page and then scrolls. All 304 fast tests and 38 browser tests (in visible Chrome) pass. The Reviewer and QA have not looked at this change.
+**Real pages in the book (TC-52):** a category that does not fit is split into pages, so on normal phones dishes no longer scroll or slide under the bar. A dish can still be taller than its page and then scrolls: in a window under about 480 px high, on a 320 x 568 phone with a long name and description, or with text at 200%. All 304 fast tests and 38 browser tests (in visible Chrome) pass. The Reviewer and QA have not looked at this change.
 
 **Burgundy and gold look:** the menu, dish and order sheets, sign-in, dashboard and QR cards were restyled, and the order sheet shows a picture beside each dish. Eleven template colours were darkened slightly so that text stays readable on the new page colour. The main screens were looked at on a phone and a desktop, the book at seven sizes, and five template layouts in three other colours. The Reviewer and QA have not looked at this change.
 
@@ -118,5 +118,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 **Round stickers, table tents and stickers for the team (TC-54):** the PDFs were opened in the Windows PDF reader, and each code on their first page was read by a decoder, on both sides of the tents. No tent has been printed and folded yet. All 310 fast tests and 39 browser tests (in visible Chrome) pass. The Reviewer and QA have not looked at this change.
 
 **Paper in the book (TC-55):** on a production build in Chrome with the processor slowed four times, half of the frames of a turn took 17 ms or less. A turn starts later than before the change: about 0.1 to 0.2 seconds after the tap instead of about 0.05 to 0.1. If that is slow on a phone, later pages use fewer strips. All 316 fast tests and 39 browser tests (in visible Chrome) pass. It has not been tried on a real phone or in Safari.
+
+**Review and QA of commit `244d212` (new look, templates, book pages, stickers):** neither found a blocker. The Reviewer reported six findings, E-01 to E-06, and checked 40 sticker PDFs and who may read what without a fault. QA reported six findings to fix and nine nits, and still had two older nits open. The first round of fixes covers the logo wait on stickers, template colours, hidden categories, fault reports, the order and the cover on small phones, typed prices, printing steps, admin search, wide logos and the place in the book after turning a phone. One limit stays: on a 320 px phone in Tamil most pages of the book hold one dish, and a very long name on a 6 cm round sticker is small.
 
 **Not covered by any test so far:** a hosted Supabase project, a real phone or printer, Safari, and a screen reader.

@@ -17,7 +17,7 @@ test('the demo is labelled on every page, for owners and customers', async ({ pa
 });
 
 for (const width of [320, 360, 768, 1280]) {
-  test(`every page fits a ${width} px screen`, async ({ page }) => {
+  test(`every page for customers fits a ${width} px screen`, async ({ page }) => {
     await page.setViewportSize({ width, height: 760 });
     for (const path of ['/', '/login', '/signup', '/privacy', '/nothing-here', `/m/${DEMO_SLUG}?table=T01`, '/m/not-a-restaurant']) {
       await page.goto(path);
@@ -31,6 +31,10 @@ for (const width of [320, 360, 768, 1280]) {
     }
     await openList(page, `/m/${DEMO_SLUG}?table=T01`);
     await expectNoSidewaysScroll(page);
+  });
+
+  test(`every page for owners and the team fits a ${width} px screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 760 });
     await page.goto('/login');
     await page.getByRole('button', { name: 'Open the demo dashboard' }).click();
     await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
@@ -133,9 +137,12 @@ test('a phone held sideways shows the list, and the book is back when it is upri
   await page.goto(`/m/${DEMO_SLUG}`);
   await page.getByRole('navigation').getByRole('button', { name: 'Starters' }).tap();
   await expect(page.locator('.pm-leaf-open h2')).toHaveText('Starters');
+  await page.getByRole('button', { name: 'Next page' }).tap();
+  const status = page.locator('.pm-book-controls [role=status]');
+  const before = await status.innerText();
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(page.locator('.pm-book')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Starters' })).toBeInViewport();
+  await expect(page.locator('.pm-section h2').first()).toBeVisible();
   // A finger on the dishes reaches the end of the menu.
   const touch = await context.newCDPSession(page);
   await expect(async () => {
@@ -143,7 +150,8 @@ test('a phone held sideways shows the list, and the book is back when it is upri
     await expect(page.locator('.pm-footer')).toBeInViewport({ ratio: 1, timeout: 200 });
   }).toPass({ timeout: 20_000 });
   await page.setViewportSize({ width: 390, height: 780 });
-  await expect(page.locator('.pm-leaf-open h2')).toHaveText('Starters');
+  // Open at the same page as before.
+  await expect(status).toHaveText(before);
   await context.close();
 });
 
@@ -232,6 +240,27 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 700]] as const) {
     const listed = await page.locator('.pm-section h3').allInnerTexts();
     expect(listed.length).toBeGreaterThan(15);
     expect(names).toEqual(listed);
+    await context.close();
+  });
+}
+
+for (const [width, height] of [[320, 568], [360, 640], [360, 740]] as const) {
+  test(`on a ${width} x ${height} phone the cover shows all its text, and the order is easy to read`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`/m/${DEMO_SLUG}?table=T01`);
+    for (const language of ['English', 'தமிழ்']) {
+      await page.getByRole('button', { name: language }).tap();
+      await page.evaluate(() => document.fonts.ready);
+      expect(await page.locator('.pm-book-text').evaluate((text) => text.scrollHeight - text.clientHeight), language).toBeLessThanOrEqual(1);
+    }
+    await page.locator('.pm-tabs button').nth(2).tap();
+    await page.locator('.pm-leaf-open .pm-add').first().tap();
+    await page.locator('.pm-bar button').tap();
+    const [each, remove] = await Promise.all(['.pm-line-each', '.pm-remove'].map((name) => page.locator(name).first().boundingBox()));
+    expect(each?.height).toBeLessThan(30);
+    // On its own row, or beside the button, but never under it.
+    expect((each?.y ?? 0) + (each?.height ?? 0) <= (remove?.y ?? 0) + 1 || (each?.x ?? 0) + (each?.width ?? 0) <= (remove?.x ?? 0)).toBe(true);
     await context.close();
   });
 }

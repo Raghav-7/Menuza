@@ -29,7 +29,7 @@ export default function TemplatesPage() {
   const removeDesign = async () => {
     setBusy(true);
     try {
-      setBusiness(await api.business.update(business.id, { template: null, brandColor: null }));
+      setBusiness(await api.business.update(business.id, { template: null }));
       notify('Your menu is back to the plain design.');
     } catch (cause) {
       notify(errorMessage(cause), 'error');

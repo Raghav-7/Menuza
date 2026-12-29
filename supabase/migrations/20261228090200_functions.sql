@@ -259,10 +259,12 @@ declare
   v_page text := case when p_page ~ '^/[A-Za-z0-9/_-]{0,119}$' and p_page !~ v_number then p_page else '' end;
 begin
   if p_kind is null or p_kind not in ('crash', 'service') then return; end if;
-  v_message := left(v_message, 2000);
+  -- Spaces of every kind become plain ones, so that the checks below see through them.
+  v_message := regexp_replace(left(v_message, 2000), '[\u00A0\u2000-\u200D\u202F\u2060\u3000\uFEFF]', ' ', 'g');
   v_message := regexp_replace(v_message, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '[id]', 'gi');
   -- Whatever was being sent or received, also when it was cut off.
   v_message := regexp_replace(regexp_replace(v_message, '\{.*\}', '[data]'), '\{.*$', '[data]');
+  v_message := regexp_replace(v_message, '".*"\.{0,3} is not valid JSON', '[data] is not valid JSON');
   v_message := regexp_replace(v_message, '[^[:space:]@]+(@|%40)[^[:space:]@]+', '[email]', 'gi');
   v_message := regexp_replace(v_message, v_number, '[number]', 'g');
   v_message := left(btrim(regexp_replace(v_message, '[[:cntrl:]]+', ' ', 'g')), 300);

@@ -1,3 +1,4 @@
+import { lookOf } from '../../templates/looks';
 import type { Theme } from '../../types';
 import { isColour, menuColours, THEME_COLOURS } from '../../utils/colour';
 
@@ -8,16 +9,24 @@ const THEMES: { value: Theme; name: string }[] = [
   { value: 'chilli', name: 'Red Chilli' },
 ];
 
-interface Props { theme: Theme; brandColor: string | null; onChange: (change: { theme?: Theme; brandColor: string | null }) => void }
+interface Props { theme: Theme; /** The menu template in use, which brings its own colour. */ template: string | null; brandColor: string | null; onChange: (change: { theme?: Theme; brandColor: string | null }) => void }
 
-export function ThemePicker({ theme, brandColor, onChange }: Props) {
+export function ThemePicker({ theme, template, brandColor, onChange }: Props) {
   const shown = brandColor && menuColours(brandColor).theme;
-  const themeColour = THEME_COLOURS[theme];
+  const look = lookOf(template);
+  const themeColour = look?.colour ?? THEME_COLOURS[theme];
   return (
     <fieldset className="plain-fieldset">
       <legend className="field-label">Menu colour</legend>
       <div className="choices theme-choices">
-        {THEMES.map((option) => (
+        {look && (
+          <label className="choice">
+            <input type="radio" name="theme" checked={!brandColor} onChange={() => onChange({ brandColor: null })} />
+            <span className="theme-swatch" style={{ background: look.colour }} aria-hidden="true" />
+            <span>Colour of your template</span>
+          </label>
+        )}
+        {!look && THEMES.map((option) => (
           <label key={option.value} className="choice">
             <input type="radio" name="theme" checked={!brandColor && theme === option.value} onChange={() => onChange({ theme: option.value, brandColor: null })} />
             <span className="theme-swatch" style={{ background: THEME_COLOURS[option.value] }} aria-hidden="true" />

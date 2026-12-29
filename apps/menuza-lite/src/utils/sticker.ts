@@ -100,7 +100,12 @@ function drawName(context: CanvasRenderingContext2D, name: string, colour: strin
   const font = (size: number) => `${/[\u0B80-\u0BFF]/.test(name) ? 600 : 400} ${size}px ${SERIF}`;
   context.fillStyle = colour;
   context.font = font(place.one.size);
-  const lines = context.measureText(name).width <= place.width ? [name] : twoLines(name);
+  let lines = context.measureText(name).width <= place.width ? [name] : twoLines(name);
+  if (lines.length === 1 && context.measureText(name).width > place.width * 1.5) {
+    // One very long word. Cut between letters, never between a Tamil letter and its sign.
+    const letters = [...new Intl.Segmenter().segment(name)].map(({ segment }) => segment);
+    lines = [letters.slice(0, letters.length / 2).join(''), letters.slice(letters.length / 2).join('')];
+  }
   const { y, size: largest, step } = lines.length > 1 ? place.two : { ...place.one, step: 0 };
   const width = lines.length > 1 ? place.twoWidth : place.width;
   let size = largest;
@@ -118,7 +123,9 @@ function drawBadge(context: CanvasRenderingContext2D, name: string, logo: Sticke
   context.fill();
   if (logo) {
     context.clip();
-    const scale = Math.max((radius * 2) / logo.width, (radius * 2) / logo.height);
+    // A wide or tall logo is shown whole. One that is nearly square fills the circle.
+    const whole = Math.max(logo.width, logo.height) > 1.2 * Math.min(logo.width, logo.height);
+    const scale = whole ? (radius * 1.88) / Math.hypot(logo.width, logo.height) : (radius * 2) / Math.min(logo.width, logo.height);
     context.drawImage(logo, x - (logo.width * scale) / 2, y - (logo.height * scale) / 2, logo.width * scale, logo.height * scale);
   } else {
     context.fillStyle = ink;

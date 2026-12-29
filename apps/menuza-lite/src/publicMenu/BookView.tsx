@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { MenuArt } from '../templates/MenuArt';
 import type { Language, PublicBusiness, PublicCategory } from '../types';
 import { localized, localizedLang } from '../utils/localized';
@@ -20,6 +20,8 @@ interface Props {
   /** Which of them is open. A category can take several pages. */
   current: string;
   onTurn: (id: string) => void;
+  /** Where the reader is, kept while the book is away, for example on a phone turned sideways. */
+  bookmark: RefObject<{ id: string; first: number }>;
   renderDishes: (section: MenuSection) => ReactNode;
   /** Who made the menu and the privacy page. On a phone the book leaves no room for them below. */
   colophon: ReactNode;
@@ -36,7 +38,7 @@ const slice = (section: MenuSection, from: number, to?: number): MenuSection => 
 });
 
 /** The menu as a book whose pages turn. On wide screens turned pages lie open on the left. */
-export function BookView({ business, tableCode, pages, sections, language, current, onTurn, renderDishes, colophon }: Props) {
+export function BookView({ business, tableCode, pages, sections, language, current, onTurn, bookmark, renderDishes, colophon }: Props) {
   const t = STRINGS[language];
   const book = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -48,7 +50,7 @@ export function BookView({ business, tableCode, pages, sections, language, curre
   });
   const total = leaves.length;
   // Kept as a dish, not a page number, so that the reader stays there when the pages are split again.
-  const [place, setPlace] = useState({ id: current, first: 0 });
+  const [place, setPlace] = useState(bookmark.current);
   const first = place.id === current ? place.first : 0;
   const page = Math.max(0, leaves.findLastIndex(({ entry, from }) => entry.id === current && from <= first));
   const open = leaves[page];
@@ -68,7 +70,8 @@ export function BookView({ business, tableCode, pages, sections, language, curre
   const goTo = (target: number) => {
     const next = leaves[Math.max(0, Math.min(total - 1, target))];
     if (!next || next === open) return;
-    setPlace({ id: next.entry.id, first: next.from });
+    bookmark.current = { id: next.entry.id, first: next.from };
+    setPlace(bookmark.current);
     if (next.entry.id !== current) onTurn(next.entry.id);
   };
   const { holder, drag } = usePageDrag(stage, page, total, starts, goTo);
@@ -167,7 +170,7 @@ function Cover({ business, tableCode, language, onOpen }: { business: PublicBusi
               <MenuImage path={business.logoPath} width={76} height={76} className="pm-logo" eager fallback={<span aria-hidden="true">{[...business.name][0]}</span>} />
             </div>
             <p className="pm-book-name" lang="en">{business.name}</p>
-            {description && <p lang={localizedLang(language, business.descriptionTa)}>{description}</p>}
+            {description && <p className="pm-book-about" lang={localizedLang(language, business.descriptionTa)}>{description}</p>}
           </div>
           <div>
             {tableCode && <p className="pm-book-table">{t.table(tableCode)}</p>}

@@ -265,7 +265,8 @@ describe('problem reports', () => {
     expect(await health()).toBe('menuza-problem');
   });
   it.each([
-    ['98400.12345 (98400)12345 98400/12345', '[number]'], ['call ௯௮௪௦௦ ௧௨௩௪௫ now', 'call [number] now'], ['to arun%40example.com', 'to [email]'],
+    ['98400.12345 (98400)12345 98400/12345', '[number]'], ['call ௯௮௪௦௦ ௧௨௩௪௫ now', 'call [number] now'], ['to arun%40example.com', 'to [email]'], ['call 98400\u00a012345', 'call [number]'],
+    [`Unexpected token 'R', "Ravi Kumar, no onion, 12 Anna Nagar"... is not valid JSON`, `Unexpected token 'R', [data] is not valid JSON`],
     ['Bad body {"name":"Arun","a":{"b":1}} (x.js:1:2)', 'Bad body [data] (x.js:1:2)'], ['Cut {"name":"Arun', 'Cut [data]'], ['Fault (index-a1b2.js:123:45678)', 'Fault (index-a1b2.js:123:45678)'],
   ])('store %s without what could identify a person', async (message, kept) => {
     await db.query('delete from app_problems');

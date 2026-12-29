@@ -100,9 +100,10 @@ test('an owner opens a restaurant, a customer orders, and the owner sees it', as
     context.fillStyle = '#fff';
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return { data: [...context.getImageData(0, 0, canvas.width, canvas.height).data], width: canvas.width, height: canvas.height };
+    return canvas.toDataURL('image/png').split(',')[1] ?? '';
   }, readFileSync(await svg.path(), 'utf8'));
-  expect(jsQR(new Uint8ClampedArray(drawn.data), drawn.width, drawn.height)?.data).toBe(table.text);
+  const pixels = PNG.sync.read(Buffer.from(drawn, 'base64'));
+  expect(jsQR(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height)?.data).toBe(table.text);
 
   // The customer scans that code
   await openList(customer, table.text ?? '');

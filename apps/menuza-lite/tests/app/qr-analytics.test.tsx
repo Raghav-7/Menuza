@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { ApiError } from '../../src/services/api';
 import { DEMO_ADMIN_EMAIL } from '../../src/services/demo/demoData';
@@ -51,6 +51,29 @@ it('adds, names, rejects and removes tables', async () => {
   await user.click(screen.getByRole('button', { name: 'Remove table T01' }));
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove table' }));
   await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'T01' })).not.toBeInTheDocument());
+});
+
+it('waits for the logo, and says so when it does not come', async () => {
+  const loads: HTMLImageElement[] = [];
+  vi.stubGlobal('Image', class { constructor() { const image = document.createElement('img'); loads.push(image); return image; } });
+  const api = createTestApi();
+  await signIn(api);
+  vi.spyOn(api.images, 'url').mockReturnValue('https://pictures.example/logo.png');
+  const { user } = renderApp('/dashboard/qr', api);
+  const sheet = await screen.findByRole('button', { name: 'Download A4 sheet (PDF)' });
+  expect(sheet).toBeDisabled();
+  await user.click(screen.getByRole('radio', { name: 'Round' }));
+  expect(sheet).toBeEnabled();
+  await user.click(screen.getByRole('radio', { name: 'Upright' }));
+  fireEvent.error(loads.at(-1) as HTMLImageElement);
+  expect(await screen.findByText(/The logo could not be loaded/)).toBeVisible();
+  expect(sheet).toBeEnabled();
+  await user.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(sheet).toBeDisabled();
+  fireEvent.load(loads.at(-1) as HTMLImageElement);
+  await vi.waitFor(() => expect(sheet).toBeEnabled());
+  expect(screen.queryByText(/The logo could not be loaded/)).not.toBeInTheDocument();
+  vi.unstubAllGlobals();
 });
 
 it('lets the team print stickers for any restaurant', async () => {

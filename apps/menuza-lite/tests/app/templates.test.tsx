@@ -94,6 +94,52 @@ describe('templates, for an owner', () => {
     await waitFor(async () => expect(await api.business.getMine()).toMatchObject({ template: null, brandColor: null }));
   });
 
+  it('never loses the restaurant’s own colour, unless the owner gives it up', async () => {
+    await api.business.update(MARINA, { brandColor: '#1a4d8f' });
+    const { user } = renderApp('/dashboard/templates', api);
+    await user.click(await screen.findByRole('button', { name: 'Seafood restaurant' }));
+    await user.click(screen.getByRole('button', { name: 'Use this design' }));
+    expect(await within(screen.getByRole('dialog')).findByText('In use')).toBeVisible();
+    expect(await api.business.getMine()).toMatchObject({ template: 'seafood', brandColor: '#1a4d8f' });
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(screen.getByRole('button', { name: 'Use plain design' }));
+    await waitFor(async () => expect(await api.business.getMine()).toMatchObject({ template: null, brandColor: '#1a4d8f' }));
+
+    await user.click(screen.getByRole('button', { name: 'Seafood restaurant' }));
+    await user.click(screen.getByRole('checkbox', { name: /Keep my own colour/ }));
+    await user.click(screen.getByRole('button', { name: 'Use this design' }));
+    await waitFor(async () => expect(await api.business.getMine()).toMatchObject({ template: 'seafood', brandColor: null }));
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(screen.getByRole('link', { name: 'Settings' }));
+    expect(await screen.findByRole('radio', { name: 'Colour of your template' })).toBeChecked();
+  });
+
+  it('says so when a dish lands in a hidden category', async () => {
+    await api.menu.createCategory(MARINA, { nameEn: 'gravies', nameTa: '', enabled: false });
+    const { user } = renderApp('/dashboard/templates', api);
+    await user.click(await screen.findByRole('button', { name: 'Seafood restaurant' }));
+    await user.type(await screen.findByLabelText('Price of Crab Masala'), '340');
+    await user.click(screen.getByRole('button', { name: 'Add 1 dish' }));
+    expect(await screen.findByText(/1 dish added to your menu\. Customers cannot see gravies yet/)).toBeVisible();
+  });
+
+  it('asks before typed prices are thrown away, and explains a template that was taken back', async () => {
+    const { user } = renderApp('/dashboard/templates', api);
+    await user.click(await screen.findByRole('button', { name: 'Biryani shop' }));
+    const dialog = screen.getByRole('dialog', { name: 'Biryani shop' });
+    await user.type(await within(dialog).findByLabelText('Price of Kuska'), '90');
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    const question = screen.getByRole('dialog', { name: 'Close without adding the dishes?' });
+    await user.click(within(question).getByRole('button', { name: 'Cancel' }));
+    expect(within(dialog).getByLabelText('Price of Kuska')).toHaveValue('90');
+    vi.spyOn(api.business, 'update').mockRejectedValueOnce(new ApiError('validation', 'Some details were not accepted.'));
+    await user.click(within(dialog).getByRole('button', { name: 'Use this design' }));
+    expect(await within(dialog).findByText(/no longer offers you this template/)).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await user.click(screen.getByRole('button', { name: 'Discard prices' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
   it('adds nothing twice after a lost connection', async () => {
     const { user } = renderApp('/dashboard/templates', api);
     await user.click(await screen.findByRole('button', { name: 'Biryani shop' }));

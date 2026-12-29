@@ -51,6 +51,7 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
   const sideways = useSideways();
   const view = sideways ? 'list' : chosenView;
   const [bookPage, setBookPage] = useState(COVER);
+  const bookmark = useRef({ id: COVER, first: 0 });
   const [beforeSearch, setBeforeSearch] = useState(COVER);
   const [vegOnly, setVegOnly] = useState(false);
   const [query, setQuery] = useState('');
@@ -147,10 +148,11 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
     content.current?.scrollIntoView();
   };
   const colours = useMemo(() => {
-    if (!business.brandColor) return undefined;
-    const { theme, deep, wash } = menuColours(business.brandColor);
+    const colour = business.brandColor ?? lookOf(business.template)?.colour;
+    if (!colour) return undefined;
+    const { theme, deep, wash } = menuColours(colour);
     return { '--theme': theme, '--theme-deep': deep, '--theme-wash': wash } as CSSProperties;
-  }, [business.brandColor]);
+  }, [business.brandColor, business.template]);
   const renderDishes = ({ items, combos }: MenuSection) => (
     <ul className="pm-dishes">
       {combos.map((combo) => <ComboRow key={combo.id} combo={combo} language={language} quantity={cart.quantities[combo.id] ?? 0} onChange={change} />)}
@@ -200,7 +202,7 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
           : sections.length === 0 ? (
             <EmptyState title={t.noMatches} action={<Button onClick={() => { setQuery(''); setVegOnly(false); }}>{t.showAll}</Button>}>{t.noMatchesBody}</EmptyState>
           ) : view === 'book' ? (
-            <BookView business={business} tableCode={tableCode} pages={pages} sections={sections} language={language} current={openPage} onTurn={setBookPage} renderDishes={renderDishes} colophon={colophon} />
+            <BookView business={business} tableCode={tableCode} pages={pages} sections={sections} language={language} current={openPage} onTurn={setBookPage} bookmark={bookmark} renderDishes={renderDishes} colophon={colophon} />
           ) : sections.map((section) => (
             <section key={section.category.id} id={sectionId(section.category.id)} className="pm-section" aria-labelledby={`${sectionId(section.category.id)}-title`}>
               <h2 id={`${sectionId(section.category.id)}-title`} tabIndex={-1} lang={localizedLang(language, section.category.nameTa)}>

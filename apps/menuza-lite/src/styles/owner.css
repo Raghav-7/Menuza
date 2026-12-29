@@ -77,3 +77,4 @@
 .nav-count { display: inline-block; min-width: 20px; margin-left: 8px; padding: 0 6px; border-radius: 99px; background: var(--gold-light); color: var(--deep); font-size: 0.75rem; font-weight: 700; line-height: 20px; text-align: center; }
 @media (max-width: 800px) { .nav-count { margin-left: 4px; } }
 @media (max-width: 359px) { .owner-side nav a { font-size: 0.6875rem; letter-spacing: -0.03em; white-space: nowrap; } }
+@media (max-width: 359px) { .page-header h1 { font-size: 1.5rem; } }

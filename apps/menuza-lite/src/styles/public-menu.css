@@ -192,7 +192,7 @@
 .pm-line-name { grid-column: 2 / 4; padding-right: 16px; font-size: 1.1875rem; font-weight: 400; line-height: 1.35; font-family: var(--serif); }
 .pm-line-name:lang(ta) { line-height: 1.5; font-weight: 600; font-size: 1.0625rem; }
 .pm-line-each { align-self: center; color: var(--ink-soft); font-size: 0.9375rem; }
-.pm-lines .pm-line-each { grid-column: 2; }
+.pm-lines .pm-line-each { grid-column: 2; white-space: nowrap; }
 .pm-line-actions { grid-column: 3 / -1; display: flex; align-items: center; gap: 8px; padding-top: 4px; }
 .pm-remove { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 4px; }
 .pm-subtotal { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.25rem; padding: 4px 0 10px; border-bottom: var(--rule); font-family: var(--serif); }
@@ -364,8 +364,20 @@
   .pm-colophon { font-size: 0.8125rem; }
   .pm-page .pm-visit { gap: 8px; padding: 8px 0; }
 }
+/* On a small phone the open status, the hours and the address come first. */
+@media (max-width: 699px) and (max-height: 760px) {
+  .pm-crest { width: 52px; height: 52px; margin-bottom: 8px; font-size: 1.5rem; animation: none; }
+  .pm-book-kind { display: none; }
+  .pm-book-frame { gap: 8px; padding: 14px 12px 12px; }
+  .pm-book-text { gap: 8px; }
+  .pm-book-text > div { gap: 5px; }
+  .pm-book-cover { font-size: 0.9375rem; }
+  .pm-book-name { font-size: 1.75rem; }
+  .pm-book-name:lang(ta) { font-size: 1.5rem; }
+  .pm-book-name::after { margin: 7px auto 0; }
+}
 @media (max-width: 699px) and (max-height: 600px) {
-  .pm-crest { display: none; }
+  .pm-crest, .pm-book-about { display: none; }
 }
 @media (max-width: 699px) and (max-height: 480px) {
   /* The tab above already says which page this is. */
@@ -405,10 +417,13 @@
   .pm-section { padding-top: 18px; }
   .pm-section + .pm-section { padding-top: 26px; }
   .pm-section h2 { font-size: 1.4375rem; padding-bottom: 6px; }
-  .pm-dish { grid-template-columns: minmax(0, 1fr) 116px; gap: 12px; padding: 14px 0; }
+  .pm-dish { grid-template-columns: minmax(0, 1fr) minmax(116px, auto); gap: 12px; padding: 14px 0; }
   .pm-dish-photo { width: 116px; height: 100px; }
 }
 @media (max-width: 429px) {
+  .pm-lines .pm-line-each, .pm-line-actions { grid-column: 2 / -1; }
+  .pm-line-photo { grid-row: 1 / 5; }
+  .pm-line-actions { justify-content: space-between; }
   .pm-wide { display: none; }
   .pm-narrow { display: inline; }
   .pm-segmented button { min-width: 44px; padding: 0 10px; }
@@ -419,7 +434,12 @@
 @media (max-width: 345px) {
   .pm { --side: 12px; }
   .pm-controls { gap: 3px; }
-  .pm-segmented button { padding: 0 8px; }
+  /* The Tamil "sold out" is one word, wider than the photo. */
+  .pm-dish { grid-template-columns: minmax(0, 1fr) minmax(92px, auto); }
+  .pm-dish-photo { width: 92px; height: 76px; }
+  .pm-dish-text h3 { font-size: 1.125rem; }
+  .pm-dish-text h3:lang(ta) { font-size: 1rem; }
+  .pm-segmented button { padding: 0 4px; }
 }
 @media (max-width: 345px) {
   .pm .pm-book-controls { gap: 4px; font-size: 0.875rem; }
@@ -504,7 +524,7 @@
 
 /* Compact: a board with the price beside the name, for long lists of small things. */
 .pm[data-style='compact'] .pm-section h2 { font-size: 1.375rem; border-bottom-style: dashed; }
-.pm[data-style='compact'] .pm-section .pm-dish { grid-template-columns: minmax(0, 1fr) 116px; gap: 12px; padding: 11px 0; align-items: center; }
+.pm[data-style='compact'] .pm-section .pm-dish { grid-template-columns: minmax(0, 1fr) minmax(116px, auto); gap: 12px; padding: 11px 0; align-items: center; }
 .pm[data-style='compact'] .pm-section .pm-dish-text { grid-template-columns: 16px minmax(0, 1fr) auto; }
 .pm[data-style='compact'] .pm-section .pm-dish-text h3 { font-size: 1.0625rem; }
 .pm[data-style='compact'] .pm-section .pm-dish-text .pm-price { grid-column: 3; font-size: 1.0625rem; }
