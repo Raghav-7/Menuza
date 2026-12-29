@@ -36,7 +36,7 @@ function copyFace(face: Element) {
 
 /**
  * Lifts one page off the book as a sheet that bends: strips side by side, each at its own angle.
- * The pages themselves stay where they are, unseen, so focus, taps and screen readers are not disturbed.
+ * The pages themselves stay where they are, unseen, so focus and screen readers are not disturbed.
  */
 export function liftPage(stage: HTMLElement, holder: HTMLElement, { front, back, right, left }: Turn, turned: boolean, onDone: () => void): PageSheet | null {
   const leaf = (index: number) => stage.querySelector<HTMLElement>(`[data-leaf='${index}']`);
@@ -98,6 +98,9 @@ export function liftPage(stage: HTMLElement, holder: HTMLElement, { front, back,
       if (face && !over) [face[0].style.opacity, face[1].style.opacity] = [dark(before), dark(after)];
       if (reverse && over) [reverse[0].style.opacity, reverse[1].style.opacity] = [dark(Math.PI - after), dark(Math.PI - before)];
     });
+    // Until the page the reader now has is in sight, a tap would reach a dish they do not see.
+    const clear = !held && (goal > 0 ? x <= 0 : x > width * 0.97);
+    stage.toggleAttribute('data-lifted', !clear);
     cast.style.transform = `scaleX(${between((x + Math.sign(x) * z * 0.35) / width, -1, 1).toFixed(3)})`;
     cast.style.opacity = between(z / width, 0, 0.8).toFixed(3);
   };
@@ -105,6 +108,7 @@ export function liftPage(stage: HTMLElement, holder: HTMLElement, { front, back,
   const finish = () => {
     cancelAnimationFrame(frame);
     holder.replaceChildren();
+    stage.removeAttribute('data-lifted');
     for (const page of hidden) page.style.opacity = '';
     onDone();
   };

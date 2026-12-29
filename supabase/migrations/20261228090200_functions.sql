@@ -255,7 +255,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_message text := coalesce(p_message, '');
   -- Eight or more digits, in any grouping and in Tamil numerals too. A colon ends it: that is a place in the code.
-  v_number constant text := '[0-9௦-௯]([ ().,/+_-]{0,3}[0-9௦-௯]){7,}';
+  v_number constant text := '[0-9௦-௯]([ ().,/+_\u2010-\u2015\u2212-]{0,3}[0-9௦-௯]){7,}';
   v_page text := case when p_page ~ '^/[A-Za-z0-9/_-]{0,119}$' and p_page !~ v_number then p_page else '' end;
 begin
   if p_kind is null or p_kind not in ('crash', 'service') then return; end if;
@@ -265,6 +265,8 @@ begin
   -- Whatever was being sent or received, also when it was cut off.
   v_message := regexp_replace(regexp_replace(v_message, '\{.*\}', '[data]'), '\{.*$', '[data]');
   v_message := regexp_replace(v_message, '".*"\.{0,3} is not valid JSON', '[data] is not valid JSON');
+  -- Safari's way of saying the same.
+  v_message := regexp_replace(v_message, '(Unexpected identifier )[''"].*$', '\1[data]');
   v_message := regexp_replace(v_message, '[^[:space:]@]+(@|%40)[^[:space:]@]+', '[email]', 'gi');
   v_message := regexp_replace(v_message, v_number, '[number]', 'g');
   v_message := left(btrim(regexp_replace(v_message, '[[:cntrl:]]+', ' ', 'g')), 300);

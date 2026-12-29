@@ -51,6 +51,9 @@ export function BookView({ business, tableCode, pages, sections, language, curre
   const total = leaves.length;
   // Kept as a dish, not a page number, so that the reader stays there when the pages are split again.
   const [place, setPlace] = useState(bookmark.current);
+  // Another category was chosen: it opens at its first page, also when the reader has been there before.
+  if (place.id !== current) setPlace({ id: current, first: 0 });
+  useEffect(() => { bookmark.current = place; }, [bookmark, place]);
   const first = place.id === current ? place.first : 0;
   const page = Math.max(0, leaves.findLastIndex(({ entry, from }) => entry.id === current && from <= first));
   const open = leaves[page];
@@ -70,8 +73,7 @@ export function BookView({ business, tableCode, pages, sections, language, curre
   const goTo = (target: number) => {
     const next = leaves[Math.max(0, Math.min(total - 1, target))];
     if (!next || next === open) return;
-    bookmark.current = { id: next.entry.id, first: next.from };
-    setPlace(bookmark.current);
+    setPlace({ id: next.entry.id, first: next.from });
     if (next.entry.id !== current) onTurn(next.entry.id);
   };
   const { holder, drag } = usePageDrag(stage, page, total, starts, goTo);
@@ -159,8 +161,10 @@ export function BookView({ business, tableCode, pages, sections, language, curre
 function Cover({ business, tableCode, language, onOpen }: { business: PublicBusiness; tableCode: string | null; language: Language; onOpen: () => void }) {
   const t = STRINGS[language];
   const description = localized(language, business.description, business.descriptionTa);
+  // Smaller letters, so that the address still fits on a small phone.
+  const long = business.name.length + business.address.length > 100 || business.name.length > 36;
   return (
-    <div className={`pm-face pm-book-cover ${business.coverPath ? 'pm-book-photo' : ''}`}>
+    <div className={`pm-face pm-book-cover ${business.coverPath ? 'pm-book-photo' : ''} ${long ? 'pm-book-long' : ''}`}>
       <MenuImage path={business.coverPath} width={1000} height={1200} className="pm-book-art" eager fallback={<MenuArt template={business.template} />} />
       <div className="pm-book-frame">
         <div className="pm-book-text">

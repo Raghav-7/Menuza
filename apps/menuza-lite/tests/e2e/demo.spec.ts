@@ -122,13 +122,47 @@ test('the menu opens as a book whose pages turn by button, key and swipe', async
   await drag(touch, { x: 320, y: 420 }, -220, 0);
   await expect(page.getByText(/Page 4 of/)).toBeVisible();
   await expect(strips).toHaveCount(0);
+  // A tap on the lifting page does not reach the dish under it.
+  await page.getByRole('button', { name: 'Next page' }).tap();
+  await expect(page.locator('.pm-book-stage[data-lifted]')).toHaveCount(1);
+  expect(await page.evaluate(() => {
+    const add = document.querySelector('.pm-leaf-open .pm-add')?.getBoundingClientRect();
+    return add ? document.elementFromPoint(add.x + 10, add.y + 10)?.closest('.pm-add') ?? null : 'no dish';
+  })).toBeNull();
+  await expect(page.locator('.pm-book-stage[data-lifted]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Previous page' }).tap();
+  await expect(strips).toHaveCount(0);
   // Turned on and back before it lands, it ends up where the reader wants it, and nothing stays hidden.
   await page.getByRole('button', { name: 'Next page' }).tap();
   await page.getByRole('button', { name: 'Previous page' }).tap();
   await expect(page.getByText(/Page 4 of/)).toBeVisible();
   await expect(strips).toHaveCount(0);
   await expect(page.locator('.pm-leaf-open')).toHaveCSS('opacity', '1');
+  // What the finger touched goes away in the middle of a swipe, like a photo that fails to load. The page still turns.
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 320, y: 420 }] });
+  for (const x of [300, 260, 200]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: 420 }] });
+  await expect.poll(() => strips.count()).toBeGreaterThan(3);
+  await page.evaluate(() => { document.elementsFromPoint(320, 420).find((element) => element.closest('.pm-leaf-open'))?.remove(); });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 100, y: 420 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.getByText(/Page 5 of/)).toBeVisible();
+  await expect(strips).toHaveCount(0);
   await context.close();
+});
+
+test('a category tab opens the first page of the category, also after reading further in it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto(`/m/${DEMO_SLUG}?table=T01`);
+  const tab = (name: string) => page.locator('.pm-tabs').getByRole('button', { name });
+  const part = page.locator('.pm-leaf-open .pm-page-head span');
+  await tab('Tiffin').click();
+  await expect(part).toHaveText(/^1 \/ /);
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(part).toHaveText(/^2 \/ /);
+  await tab('Combos').click();
+  await expect(page.locator('.pm-leaf-open h2')).toHaveText('Combos');
+  await tab('Tiffin').click();
+  await expect(part).toHaveText(/^1 \/ /);
 });
 
 test('a phone held sideways shows the list, and the book is back when it is upright', async ({ browser }) => {

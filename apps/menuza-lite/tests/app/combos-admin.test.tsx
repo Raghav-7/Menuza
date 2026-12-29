@@ -123,6 +123,12 @@ describe('admin area', () => {
     await user.click(await screen.findByRole('button', { name: 'See the Menuza team’s view' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Restaurants' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/admin');
+    // A phone number is found however it is written.
+    for (const number of ['+919000000001', '090000 00001', '90000-00001']) {
+      await user.type(screen.getByLabelText('Search restaurants'), number);
+      expect(screen.getByText('1 found.'), number).toBeInTheDocument();
+      await user.clear(screen.getByLabelText('Search restaurants'));
+    }
     await user.type(screen.getByLabelText('Search restaurants'), 'meena@');
     expect(screen.getByText('1 found.')).toBeInTheDocument();
     expect(screen.queryByText('Marina Spice Kitchen')).not.toBeInTheDocument();

@@ -224,5 +224,6 @@
 
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .check input { flex: none; width: 20px; height: 20px; accent-color: var(--brand-strong); }
-/* A field reached with the keyboard stops above the bar, not under it. */
+/* What the keyboard reaches stops above the bars at the bottom, not under them. */
+@media (max-width: 800px) { html:has(.owner-shell) { scroll-padding-bottom: 96px; } }
 html:has(.save-bar) { scroll-padding-bottom: 150px; }

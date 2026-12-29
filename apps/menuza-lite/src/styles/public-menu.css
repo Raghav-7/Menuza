@@ -375,6 +375,9 @@
   .pm-book-name { font-size: 1.75rem; }
   .pm-book-name:lang(ta) { font-size: 1.5rem; }
   .pm-book-name::after { margin: 7px auto 0; }
+  .pm-book-long .pm-book-name { font-size: 1.25rem; line-height: 1.2; }
+  .pm-book-long .pm-book-about, .pm-book-long .pm-crest { display: none; }
+  .pm-book-long { font-size: 0.875rem; }
 }
 @media (max-width: 699px) and (max-height: 600px) {
   .pm-crest, .pm-book-about { display: none; }
@@ -544,4 +547,13 @@
 /* Beside the categories there is room for the words only on a wide screen. */
 @media (min-width: 1000px) and (max-width: 1239px) {
   .pm-view-switch .pm-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+.pm-book-stage[data-lifted] .pm-leaf { pointer-events: none; }
+/* Tamil words are long. On the smallest phones they need the whole width. */
+@media (max-width: 345px) {
+  .pm[data-style='photo'] .pm-section .pm-dishes:has(h3:lang(ta)) { grid-template-columns: minmax(0, 1fr); }
+  .pm[data-style='cards'] .pm-section .pm-dish { padding: 12px 10px; }
+  .pm-dish { gap: 8px; }
+  .pm-dish-text p:lang(ta) { font-size: 0.875rem; }
 }
