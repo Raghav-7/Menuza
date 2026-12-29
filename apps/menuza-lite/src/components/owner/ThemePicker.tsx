@@ -1,18 +1,18 @@
 import type { Theme } from '../../types';
-import { isColour, menuColours } from '../../utils/colour';
+import { isColour, menuColours, THEME_COLOURS } from '../../utils/colour';
 
-const THEMES: { value: Theme; name: string; colour: string }[] = [
-  { value: 'burgundy', name: 'Burgundy', colour: '#6b182a' },
-  { value: 'coffee', name: 'Filter Coffee', colour: '#6b3f22' },
-  { value: 'leaf', name: 'Banana Leaf', colour: '#2f6b2f' },
-  { value: 'chilli', name: 'Red Chilli', colour: '#a32a1c' },
+const THEMES: { value: Theme; name: string }[] = [
+  { value: 'burgundy', name: 'Burgundy' },
+  { value: 'coffee', name: 'Filter Coffee' },
+  { value: 'leaf', name: 'Banana Leaf' },
+  { value: 'chilli', name: 'Red Chilli' },
 ];
 
 interface Props { theme: Theme; brandColor: string | null; onChange: (change: { theme?: Theme; brandColor: string | null }) => void }
 
 export function ThemePicker({ theme, brandColor, onChange }: Props) {
   const shown = brandColor && menuColours(brandColor).theme;
-  const themeColour = THEMES.find((option) => option.value === theme)?.colour ?? '#6b182a';
+  const themeColour = THEME_COLOURS[theme];
   return (
     <fieldset className="plain-fieldset">
       <legend className="field-label">Menu colour</legend>
@@ -20,7 +20,7 @@ export function ThemePicker({ theme, brandColor, onChange }: Props) {
         {THEMES.map((option) => (
           <label key={option.value} className="choice">
             <input type="radio" name="theme" checked={!brandColor && theme === option.value} onChange={() => onChange({ theme: option.value, brandColor: null })} />
-            <span className="theme-swatch" style={{ background: option.colour }} aria-hidden="true" />
+            <span className="theme-swatch" style={{ background: THEME_COLOURS[option.value] }} aria-hidden="true" />
             <span>{option.name}</span>
           </label>
         ))}

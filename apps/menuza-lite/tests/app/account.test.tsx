@@ -16,7 +16,7 @@ it('signs in, returns to the page that was asked for, and signs out', async () =
   await user.type(await screen.findByLabelText('Email'), 'arun@demo.menuza');
   await user.type(screen.getByLabelText('Password'), 'anything');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
-  expect(await screen.findByRole('heading', { name: 'QR codes' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'QR stickers' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Sign out' }));
   expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
   expect(screen.queryByText('Marina Spice Kitchen')).not.toBeInTheDocument();
@@ -71,7 +71,7 @@ it('offers a retry when the restaurant cannot be loaded', async () => {
   const { user } = renderApp('/dashboard/qr', api);
   expect(await screen.findByText('Could not reach Menuza.')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Try again' }));
-  expect(await screen.findByRole('heading', { name: 'QR codes' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'QR stickers' })).toBeInTheDocument();
 });
 
 it('shows a not-found page for unknown addresses', async () => {

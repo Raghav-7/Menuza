@@ -5,28 +5,32 @@ const QUIET = 4;
 
 export interface QrLabel { title: string; subtitle: string }
 
-function encode(url: string) {
-  const qr = qrcode(0, 'M');
+/** A row of dark modules: the column and row where it starts, and its length. */
+export type Run = [column: number, row: number, length: number];
+
+/** The dark modules on a grid of `count` units, blank border included. 'Q' still reads when a quarter of the code is worn off, 'M' when 15% is. */
+export function qrRuns(url: string, level: 'M' | 'Q'): { count: number; runs: Run[] } {
+  const qr = qrcode(0, level);
   qr.addData(url);
   qr.make();
-  return qr;
+  const modules = qr.getModuleCount();
+  const runs: Run[] = [];
+  for (let row = 0; row < modules; row++) {
+    for (let column = 0; column < modules; column++) {
+      if (!qr.isDark(row, column)) continue;
+      let length = 1;
+      while (column + length < modules && qr.isDark(row, column + length)) length++;
+      runs.push([column + QUIET, row + QUIET, length]);
+      column += length;
+    }
+  }
+  return { count: modules + QUIET * 2, runs };
 }
 
 /** One SVG path for the dark modules, on a grid of `size` units including the quiet zone. */
 export function qrPath(url: string): { size: number; path: string } {
-  const qr = encode(url);
-  const count = qr.getModuleCount();
-  let path = '';
-  for (let row = 0; row < count; row++) {
-    for (let column = 0; column < count; column++) {
-      if (!qr.isDark(row, column)) continue;
-      let run = 1;
-      while (column + run < count && qr.isDark(row, column + run)) run++;
-      path += `M${column + QUIET} ${row + QUIET}h${run}v1h-${run}z`;
-      column += run;
-    }
-  }
-  return { size: count + QUIET * 2, path };
+  const { count, runs } = qrRuns(url, 'M');
+  return { size: count, path: runs.map(([column, row, length]) => `M${column} ${row}h${length}v1h-${length}z`).join('') };
 }
 
 const FONT = "'Anek Tamil Variable', 'Noto Sans Tamil', 'Nirmala UI', system-ui, sans-serif";

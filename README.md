@@ -2,7 +2,7 @@
 
 Digital QR menus for small restaurants in Chennai, in English and Tamil, with order requests on WhatsApp.
 
-**Owners** set up a restaurant, manage dishes, prices and combos, use their own colour, print QR codes for the restaurant and each table, and see what customers look at.
+**Owners** set up a restaurant, manage dishes, prices and combos, use their own colour, print QR stickers for the restaurant and each table, and see what customers look at.
 **Customers** scan, browse in their language, and send an order request to the restaurant's WhatsApp. No app and no account.
 **The Menuza team** sees every restaurant at `/admin` and can pause a menu.
 

@@ -1,3 +1,8 @@
+import type { Theme } from '../types';
+
+/** The same colours as the themes in public-menu.css. */
+export const THEME_COLOURS: Record<Theme, string> = { burgundy: '#6b182a', coffee: '#6b3f22', leaf: '#2f6b2f', chilli: '#a32a1c' };
+
 type Rgb = [number, number, number];
 
 /** The menu's page colour. Text in the restaurant's colour is drawn on it, and white text on the colour. */

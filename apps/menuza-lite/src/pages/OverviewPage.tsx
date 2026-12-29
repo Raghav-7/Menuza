@@ -17,7 +17,7 @@ import { menuPath } from '../utils/links';
 const ACTIONS = [
   { to: '/dashboard/menu?add=1', label: 'Add a dish', icon: 'M12 5v14M5 12h14' },
   { to: '/dashboard/menu?show=available', label: 'Mark sold out', icon: 'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M6.500 6.500l11 11' },
-  { to: '/dashboard/qr', label: 'QR codes', icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2' },
+  { to: '/dashboard/qr', label: 'QR stickers', icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2' },
 ];
 const PREVIEW = 'M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6ZM9.500 12a2.500 2.500 0 1 0 5 0 2.500 2.500 0 1 0-5 0';
 

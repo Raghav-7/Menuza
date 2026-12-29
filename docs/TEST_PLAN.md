@@ -71,6 +71,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-50 | AC-3 | Add dishes from a template with some prices missing, one unreadable, and a lost connection halfway | Only priced dishes are added, none twice | `templates.test.tsx` | Pass |
 | TC-51 | AC-2 | Open the sample menu as a book on 320 x 568, 360 x 640 and 390 x 700 phones, in both languages, and start an order | The open page fills over 55% of the screen; no button is cut off, wrapped or under the order bar | `demo.spec.ts` | Pass |
 | TC-52 | AC-2 | Turn every page of the book on the same three phones; drag a page a little, then all the way | Every dish of the list is there once, in order; no page and no screen scrolls; the page follows the finger, falls back after a short move and turns after a long one | `demo.spec.ts`, `book-pages.test.ts` | Pass |
+| TC-53 | AC-1 | Download stickers in each design for a restaurant with a logo, for one table and for all, as a picture, an A4 sheet and a print shop file | Every picture scans to the right table and shows the logo; the PDFs have real page sizes and one sticker for each table | `live.spec.ts`, `sticker.test.ts` | Pass |
 
 ## Results
 
@@ -109,5 +110,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 **Real pages in the book (TC-52):** a category that does not fit is split into pages, so on normal phones dishes no longer scroll or slide under the bar. In a window under about 480 px high a dish can still be taller than its page and then scrolls. All 304 fast tests and 38 browser tests (in visible Chrome) pass. The Reviewer and QA have not looked at this change.
 
 **Burgundy and gold look:** the menu, dish and order sheets, sign-in, dashboard and QR cards were restyled, and the order sheet shows a picture beside each dish. Eleven template colours were darkened slightly so that text stays readable on the new page colour. The main screens were looked at on a phone and a desktop, the book at seven sizes, and five template layouts in three other colours. The Reviewer and QA have not looked at this change.
+
+**QR stickers (TC-53):** the QR codes page became QR stickers, with three designs and three sizes. The PDFs were also opened in the Windows PDF reader: page sizes are right, and each code on the first page of the A4 and print shop files was read by a decoder. No sticker has been printed on paper yet. All 307 fast tests and 38 browser tests (in visible Chrome) pass. The Reviewer and QA have not looked at this change.
 
 **Not covered by any test so far:** a hosted Supabase project, a real phone or printer, Safari, and a screen reader.

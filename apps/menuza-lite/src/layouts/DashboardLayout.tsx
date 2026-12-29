@@ -9,7 +9,7 @@ const LINKS: ShellLink[] = [
   { to: '/dashboard/menu', label: 'Menu', icon: 'M5 4h14v16H5ZM9 9h6M9 13h6' },
   { to: '/dashboard/categories', label: 'Categories', icon: 'M4 6h16M4 12h16M4 18h10', under: '/dashboard/menu' },
   { to: '/dashboard/combos', label: 'Combos', icon: 'M4 4h11v11H4ZM9 19h11V8', under: '/dashboard/menu' },
-  { to: '/dashboard/qr', label: 'QR codes', icon: 'M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2v2h-2ZM18 18h2v2h-2Z' },
+  { to: '/dashboard/qr', label: 'QR stickers', icon: 'M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2v2h-2ZM18 18h2v2h-2Z' },
   { to: '/dashboard/analytics', label: 'Analytics', icon: 'M5 20v-7M12 20V5M19 20v-10' },
   { to: '/dashboard/templates', label: 'Templates', icon: 'M4 4h16v5H4ZM4 13h7v7H4ZM15 13h5v7h-5Z', under: '/dashboard/settings' },
   { to: '/dashboard/settings', label: 'Settings', icon: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4' },

@@ -19,7 +19,7 @@ it('points codes at this site, this restaurant and the chosen table', async () =
 });
 
 it('adds, names, rejects and removes tables', async () => {
-  const { user, container } = await open('/dashboard/qr', 'meena@demo.menuza');
+  const { user } = await open('/dashboard/qr', 'meena@demo.menuza');
   expect(await screen.findByText('No table codes yet')).toBeInTheDocument();
   const count = screen.getByLabelText('Tables to add');
   await user.clear(count);
@@ -39,7 +39,10 @@ it('adds, names, rejects and removes tables', async () => {
   await user.type(name, 'patio-1');
   await user.click(screen.getByRole('button', { name: 'Add' }));
   expect(await screen.findByRole('button', { name: 'PATIO-1' })).toBeInTheDocument();
-  expect(container.querySelectorAll('.print-sheet .qr-card')).toHaveLength(3);
+  await user.selectOptions(screen.getByLabelText('Sticker for'), 'All 3 tables');
+  expect(screen.getByText(/3 stickers, one for each table, on 1 A4 page\./)).toBeInTheDocument();
+  await user.click(screen.getByRole('radio', { name: /Large/ }));
+  expect(screen.getByText(/3 stickers, one for each table, on 3 A4 pages\./)).toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: 'Remove table T01' }));
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove table' }));
