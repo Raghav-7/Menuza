@@ -9,8 +9,9 @@ import {
 } from './mappers';
 
 const BUCKET = 'menu-images';
+const SESSION_ENDED = 'Your session has ended. Sign in again.';
 
-interface ServiceError { message: string; code?: string; status?: number }
+interface ServiceError { message: string; name?: string; code?: string; status?: number }
 
 /** Turns PostgreSQL, Auth and network failures into messages an owner can act on. */
 function toApiError(error: ServiceError): ApiError {
@@ -18,6 +19,7 @@ function toApiError(error: ServiceError): ApiError {
   if (/fetch|network|load failed/i.test(error.message)) {
     return make('network', 'Could not reach Menuza. Check your internet connection and try again.');
   }
+  if (error.name === 'AuthSessionMissingError') return make('auth', SESSION_ENDED);
   switch (error.code) {
     case '23505':
       if (/slug/.test(error.message)) return make('conflict', 'That web address is already taken. Try another one.');
@@ -36,8 +38,11 @@ function toApiError(error: ServiceError): ApiError {
       return make('forbidden', 'You do not have access to this. Try signing in again.');
     case 'PGRST116': case 'P0002':
       return make('not_found', 'This no longer exists. Refresh the page.');
-    case 'PGRST301': case 'PGRST303':
-      return make('auth', 'Your session has ended. Sign in again.');
+    case 'PGRST301': case 'PGRST303': case 'refresh_token_not_found': case 'refresh_token_already_used':
+    case 'session_not_found': case 'session_expired': case 'no_authorization': case 'user_not_found':
+      return make('auth', SESSION_ENDED);
+    case 'email_address_invalid': case 'validation_failed':
+      return make('validation', 'This email address was not accepted. Check it for mistakes.');
     case 'invalid_credentials':
       return make('auth', 'The email or password is not correct.');
     case 'email_not_confirmed':

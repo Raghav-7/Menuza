@@ -176,6 +176,18 @@ describe('admin area', () => {
     expect(await screen.findByText('Marina Spice Kitchen')).toBeVisible();
   });
 
+  it('asks for the code when a new password needs it, then saves the password', async () => {
+    await signIn(api, 'priya@demo.menuza');
+    const update = vi.spyOn(api.auth, 'updatePassword').mockRejectedValueOnce(new ApiError('forbidden', 'Needs its second step.')).mockResolvedValue();
+    const confirm = vi.spyOn(api.admin, 'confirmSecondStep').mockResolvedValue();
+    const { user } = renderApp('/reset-password', api);
+    await user.type(await screen.findByLabelText('New password'), 'another-long-one{Enter}');
+    await user.type(await screen.findByLabelText('6-digit code'), '123456{Enter}');
+    expect(await screen.findByText('Password changed')).toBeVisible();
+    expect(confirm).toHaveBeenCalledWith('123456', undefined);
+    expect(update.mock.calls).toEqual([['another-long-one'], ['another-long-one']]);
+  });
+
   it('lists problems until they are marked as fixed', async () => {
     await api.problems.report({ kind: 'crash', message: 'TypeError: x', page: '/m/marina-spice' });
     await signIn(api, 'priya@demo.menuza');

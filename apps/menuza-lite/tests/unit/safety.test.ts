@@ -69,6 +69,7 @@ describe('problem reports', () => {
     errorMessage(new ApiError('conflict', 'Taken'));
     errorMessage(new TypeError('Failed to fetch'));
     reportProblem('crash', new Error('Failed to fetch dynamically imported module: /assets/x.js'));
+    reportProblem('service', { code: '', message: 'TypeError: Failed to fetch' });
     expect(report).not.toHaveBeenCalled();
     errorMessage(new RangeError('Invalid array length'));
     errorMessage(new RangeError('Invalid array length'));
@@ -79,6 +80,14 @@ describe('problem reports', () => {
     ]);
     for (let n = 0; n < 20; n++) reportProblem('crash', new Error(`Fault ${n}`));
     expect(report).toHaveBeenCalledTimes(5);
+  });
+
+  it('tells of a database that is too slow, which is not a lost connection', () => {
+    const report = vi.fn(async () => undefined);
+    stop = watchProblems(report);
+    reportProblem('service', { code: '57014', message: 'canceling statement due to statement timeout' });
+    reportProblem('service', { code: 'PGRST003', message: 'Timed out acquiring connection from connection pool.' });
+    expect(report).toHaveBeenCalledTimes(2);
   });
 
   it('counts faults in our own files only', () => {

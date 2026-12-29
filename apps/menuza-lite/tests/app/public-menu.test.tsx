@@ -231,6 +231,9 @@ describe('browsing', () => {
     // The browser's own Back does not turn a page.
     fireEvent.keyDown(screen.getByRole('region', { name: /Menu book/ }), { key: 'ArrowRight', altKey: true });
     expect(button('Masala Dosa')).toBeInTheDocument();
+    // Closing the search goes back to the cover, where it began.
+    await user.click(button('Close search'));
+    expect(await screen.findByText('Page 1 of 9')).toBeInTheDocument();
   });
 
   it('keeps the order when the restaurant changes its address before a reload', async () => {

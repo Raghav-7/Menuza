@@ -32,6 +32,7 @@ A single React page of about 1,000 lines. It builds, but nothing leaves the brow
 | Public menu | Done |
 | QR and WhatsApp | Done |
 | Analytics | Done |
-| Combos, own colour, Google review link, administrator area, new dashboard look | Done; automated tests pass, independent review not done yet |
-| Independent review and QA of everything before that | Done; results in [TEST_PLAN.md](TEST_PLAN.md) |
+| Combos, own colour, Google review link, administrator area, new dashboard look | Done and reviewed |
+| Menu backup, second sign-in step for administrators, fault reports and health check | Done and reviewed; the corrections have automated tests but no second review. Real authenticator codes and alerts wait for the hosted project |
+| Independent review and QA | Done; results in [TEST_PLAN.md](TEST_PLAN.md) |
 | Hosted Supabase project and live site | Waiting for accounts; steps in [PILOT_LAUNCH.md](PILOT_LAUNCH.md) |

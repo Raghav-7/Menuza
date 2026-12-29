@@ -14,7 +14,7 @@ export default function PrivacyPage() {
       <h2>When you look at a restaurant’s menu</h2>
       <p>Menuza counts four things so the restaurant can see how its menu is used: the menu was opened, a dish was opened, the language was changed, and the WhatsApp button was tapped. Each record holds the restaurant, the date and time, the language, the dish if there is one, and the table number if you scanned a table’s code.</p>
       <p>These records do not include your name, phone number, location, IP address or anything that identifies your phone. We set no advertising or tracking cookies.</p>
-      <p>When a page fails, we record the technical message, the page’s address and the time, so that we can repair it. Nothing about you is added.</p>
+      <p>When a page fails, we record the technical message, the page’s address and the time, so that we can repair it. We do not add who you are, and we remove email addresses and phone numbers from the message.</p>
       <p>Your chosen language, your selected dishes and your note stay in your browser tab until you close it. They are not sent to Menuza.</p>
       <h2>When you order on WhatsApp</h2>
       <p>The button opens WhatsApp with your order written out. You decide whether to send it. The message goes to the restaurant under WhatsApp’s own privacy policy, and Menuza does not receive a copy.</p>

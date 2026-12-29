@@ -26,7 +26,7 @@ export function parsePrice(text: string): number | null {
 export function parseOptionalAmount(text: string): { value: number | null } | { error: string } {
   const clean = text.trim();
   if (!clean) return { value: null };
-  if (!/^\d{1,5}(\.\d)?$/.test(clean)) return { error: 'Enter a number from 0, like 12 or 12.5.' };
+  if (!/^\d{1,5}(\.\d)?$/.test(clean)) return { error: 'Enter a number from 0 to 99999, with at most one decimal, like 12.5.' };
   return { value: Number(clean) };
 }
 

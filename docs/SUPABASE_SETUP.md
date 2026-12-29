@@ -50,9 +50,13 @@ They now arrive at `/admin` when they sign in. To take the right away, run `dele
 **Lost phone:** add the saved key to a new phone. Without the key, first make sure by phone or in person that it is really your colleague, then run this and let them connect a new app at once:
 
 ```sql
+delete from auth.sessions
+where user_id = (select id from auth.users where email = 'YOUR_COLLEAGUE@example.com');
 delete from auth.mfa_factors
 where user_id = (select id from auth.users where email = 'YOUR_COLLEAGUE@example.com');
 ```
+
+The first part signs them out everywhere. A page that is already open on the lost phone can still work for up to an hour. If the phone was stolen, also take their right away now (above), change their password, and give the right back after that hour.
 
 ## 5. Connect the app
 

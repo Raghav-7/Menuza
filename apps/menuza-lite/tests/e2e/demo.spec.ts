@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type CDPSession } from '@playwright/test';
 import { DEMO_SLUG } from '../../src/services/demo/demoData';
 import { blockWhatsApp, expectNoSidewaysScroll, openList, whatsAppRequest } from './support';
 
@@ -70,6 +70,15 @@ test('a customer can order with the keyboard only', async ({ page }) => {
   await expect(page.getByRole('button', { name: /View order/ })).toBeFocused();
 });
 
+/** One finger, moved by the browser itself, so that scrolling and page turns compete as on a phone. */
+async function drag(touch: CDPSession, from: { x: number; y: number }, across: number, down: number) {
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+  for (let step = 1; step <= 10; step++) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + (across * step) / 10, y: from.y + (down * step) / 10 }] });
+  }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
 test('the menu opens as a book whose pages turn by button, key and swipe', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
@@ -98,19 +107,32 @@ test('the menu opens as a book whose pages turn by button, key and swipe', async
   // A finger moving up scrolls the dishes of the open page.
   const dishes = page.locator('.pm-leaf-open .pm-page-body');
   expect(await dishes.evaluate((body) => body.scrollHeight - body.clientHeight)).toBeGreaterThan(20);
-  const drag = async (from: { x: number; y: number }, across: number, down: number) => {
-    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
-    for (let step = 1; step <= 10; step++) {
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + (across * step) / 10, y: from.y + (down * step) / 10 }] });
-    }
-    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  };
-  await drag({ x: 150, y: 420 }, 0, -200);
+  await drag(touch, { x: 150, y: 420 }, 0, -200);
   await expect.poll(() => dishes.evaluate((body) => body.scrollTop)).toBeGreaterThan(20);
   await expect(page.getByText('Page 3 of 9')).toBeVisible();
-  await drag({ x: 320, y: 420 }, -220, 0);
+  await drag(touch, { x: 320, y: 420 }, -220, 0);
   await expect(page.getByText('Page 4 of 9')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Starters' })).toBeVisible();
+  await context.close();
+});
+
+test('a phone held sideways shows the list, and the book is back when it is upright', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto(`/m/${DEMO_SLUG}`);
+  await page.getByRole('navigation').getByRole('button', { name: 'Starters' }).tap();
+  await expect(page.locator('.pm-leaf-open h2')).toHaveText('Starters');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator('.pm-book')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Starters' })).toBeInViewport();
+  // A finger on the dishes reaches the end of the menu.
+  const touch = await context.newCDPSession(page);
+  await expect(async () => {
+    await drag(touch, { x: 300, y: 320 }, 0, -180);
+    await expect(page.locator('.pm-footer')).toBeInViewport({ ratio: 1, timeout: 200 });
+  }).toPass({ timeout: 20_000 });
+  await page.setViewportSize({ width: 390, height: 780 });
+  await expect(page.locator('.pm-leaf-open h2')).toHaveText('Starters');
   await context.close();
 });
 

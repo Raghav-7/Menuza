@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { MenuzaApi } from '../../src/services/api';
 import { createDemoApi } from '../../src/services/demo/demoApi';
+import { watchProblems } from '../../src/services/problems';
 import { createSupabaseApi } from '../../src/services/supabase/supabaseApi';
 import { DEMO_ADMIN_EMAIL } from '../../src/services/demo/demoData';
 import type { BusinessInput, MenuItemInput } from '../../src/types';
@@ -233,9 +234,28 @@ it('asks an administrator for a code from the phone on every sign-in', async () 
   await expect(later.admin.overview()).rejects.toMatchObject({ code: 'forbidden' });
   // Somebody with only the password cannot connect a phone of their own.
   await expect(later.admin.startSecondStep()).rejects.toMatchObject({ code: 'forbidden' });
+  await expect(later.auth.updatePassword('another-long-one')).rejects.toMatchObject({ code: 'forbidden' });
   await expect(later.admin.confirmSecondStep(totp(key, 0))).rejects.toMatchObject({ code: 'auth', message: expect.stringMatching(/not right/) });
   await later.admin.confirmSecondStep(totp(key));
+  await later.auth.updatePassword('another-long-one');
+  await expect(connect().auth.signIn({ ...login, password: 'another-long-one' })).resolves.toBeUndefined();
   await expect(later.admin.overview()).resolves.toBeDefined();
+});
+
+it('explains ordinary sign-in trouble, and does not report it as a fault', async () => {
+  const report = vi.fn(async () => undefined);
+  vi.stubGlobal('window', Object.assign(new EventTarget(), { location: window.location }));
+  const stop = watchProblems(report);
+  const api = createSupabaseApi(emulator.url, TEST_ANON_KEY);
+  await expect(api.auth.updatePassword('another-long-one')).rejects.toMatchObject({ code: 'auth', message: expect.stringMatching(/session has ended/) });
+  const answer = vi.spyOn(globalThis, 'fetch');
+  for (const [error_code, code] of [['email_address_invalid', 'validation'], ['session_not_found', 'auth'], ['refresh_token_not_found', 'auth']] as const) {
+    answer.mockResolvedValueOnce(Response.json({ code: 400, error_code, msg: 'x' }, { status: 400 }));
+    await expect(api.auth.signUp({ email: 'a@b', password: 'long-enough', fullName: 'A' })).rejects.toMatchObject({ code });
+  }
+  answer.mockRestore();
+  expect(report).not.toHaveBeenCalled();
+  stop();
 });
 
 it('answers a known and a new address alike when email confirmation is on', async () => {

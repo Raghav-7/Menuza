@@ -223,6 +223,8 @@
 .pm-page-head span { flex: none; padding: 3px 12px; border-radius: 99px; background: var(--theme-wash); color: var(--theme-deep); font-size: 0.875rem; font-weight: 650; }
 /* A scroller does not inherit touch-action, and without it a sideways swipe leaves the menu. */
 .pm-page-body { touch-action: pan-y pinch-zoom; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 18px; }
+/* On a short screen the book is taller than the screen, so a finger at the end of a page has to move on to the rest. */
+@media (max-height: 660px) { .pm-page-body { overscroll-behavior: auto; } }
 .pm-page-body .pm-dish { border-bottom: 1px dashed #dcd2bd; }
 .pm-page-body .pm-dish:last-child { border-bottom: 0; }
 .pm-page-foot { min-height: 48px; border-top: 1px solid var(--paper-line); background: linear-gradient(to right, rgb(16 44 53 / 13%), transparent 16px) var(--paper-shade); color: var(--ink-soft); font-size: 0.9375rem; }

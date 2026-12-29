@@ -8,8 +8,10 @@ import { useToast } from '../components/Toast';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useSubmit } from '../hooks/useSubmit';
 import { AuthLayout } from '../layouts/AuthLayout';
+import { ApiError } from '../services/api';
 import { useApi } from '../services/ApiProvider';
 import { PASSWORD_MIN, passwordError } from '../validation';
+import SecondStep from './SecondStep';
 
 /** Opened from the emailed link, which signs the owner in before this page shows. */
 export default function ResetPasswordPage() {
@@ -21,6 +23,7 @@ export default function ResetPasswordPage() {
   const { busy, error, submit } = useSubmit();
   const [password, setPassword] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
+  const [needsCode, setNeedsCode] = useState(false);
 
   if (loading) return <PageLoader />;
   if (!user) {
@@ -30,15 +33,21 @@ export default function ResetPasswordPage() {
       </AuthLayout>
     );
   }
+  const save = async () => {
+    await api.auth.updatePassword(password);
+    notify('Password changed');
+    navigate('/dashboard', { replace: true });
+  };
+  // The Menuza team's accounts need the code from the phone as well: the emailed link alone is refused.
+  if (needsCode) return <SecondStep setup={false} onDone={() => { setNeedsCode(false); void submit(save); }} />;
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     const problem = passwordError(password);
     setInvalid(problem);
-    if (!problem) void submit(async () => {
-      await api.auth.updatePassword(password);
-      notify('Password changed');
-      navigate('/dashboard', { replace: true });
-    });
+    if (!problem) void submit(() => save().catch((cause: unknown) => {
+      if (!(cause instanceof ApiError && cause.code === 'forbidden')) throw cause;
+      setNeedsCode(true);
+    }));
   };
   return (
     <AuthLayout title="Choose a new password">

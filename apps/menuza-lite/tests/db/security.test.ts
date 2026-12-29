@@ -249,6 +249,15 @@ describe('problem reports', () => {
     ]);
     expect(await health()).toBe('menuza-problem');
   });
+  it.each([
+    ['98400.12345 (98400)12345 98400/12345', '[number]'], ['call ௯௮௪௦௦ ௧௨௩௪௫ now', 'call [number] now'], ['to arun%40example.com', 'to [email]'],
+    ['Bad body {"name":"Arun","a":{"b":1}} (x.js:1:2)', 'Bad body [data] (x.js:1:2)'], ['Cut {"name":"Arun', 'Cut [data]'], ['Fault (index-a1b2.js:123:45678)', 'Fault (index-a1b2.js:123:45678)'],
+  ])('store %s without what could identify a person', async (message, kept) => {
+    await db.query('delete from app_problems');
+    await report('crash', message, '/m/9840012345');
+    expect(await stored()).toEqual([{ kind: 'crash', message: kept, page: '', count: 1 }]);
+    await db.query('delete from app_problems');
+  });
   it('cannot fill the database, and old ones leave', async () => {
     for (let n = 0; n < 120; n++) await report('crash', `Fault ${n}!`);
     expect(await stored()).toHaveLength(100);

@@ -254,13 +254,17 @@ create function public.report_problem(p_kind text, p_message text, p_page text) 
 language plpgsql security definer set search_path = '' as $$
 declare
   v_message text := coalesce(p_message, '');
-  v_page text := case when p_page ~ '^/[A-Za-z0-9/_-]{0,119}$' then p_page else '' end;
+  -- Eight or more digits, in any grouping and in Tamil numerals too. A colon ends it: that is a place in the code.
+  v_number constant text := '[0-9௦-௯]([ ().,/+_-]{0,3}[0-9௦-௯]){7,}';
+  v_page text := case when p_page ~ '^/[A-Za-z0-9/_-]{0,119}$' and p_page !~ v_number then p_page else '' end;
 begin
   if p_kind is null or p_kind not in ('crash', 'service') then return; end if;
   v_message := left(v_message, 2000);
   v_message := regexp_replace(v_message, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '[id]', 'gi');
-  v_message := regexp_replace(v_message, '[^[:space:]@]+@[^[:space:]@]+', '[email]', 'g');
-  v_message := regexp_replace(v_message, '[0-9][0-9 -]{6,}[0-9]', '[number]', 'g');
+  -- Whatever was being sent or received, also when it was cut off.
+  v_message := regexp_replace(regexp_replace(v_message, '\{.*\}', '[data]'), '\{.*$', '[data]');
+  v_message := regexp_replace(v_message, '[^[:space:]@]+(@|%40)[^[:space:]@]+', '[email]', 'gi');
+  v_message := regexp_replace(v_message, v_number, '[number]', 'g');
   v_message := left(btrim(regexp_replace(v_message, '[[:cntrl:]]+', ' ', 'g')), 300);
   if v_message = '' then return; end if;
 

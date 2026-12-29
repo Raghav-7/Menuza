@@ -8,6 +8,9 @@ const NOT_OURS = /fetch|network|load failed|importing a module|module script|abo
 let send: ((problem: Problem) => Promise<void>) | null = null;
 const sent = new Set<string>();
 
+/** An answer with a code came from the server, even when it says that something took too long. */
+const hasCode = (cause: unknown) => typeof cause === 'object' && cause !== null && 'code' in cause && typeof cause.code === 'string' && cause.code !== '';
+
 function describe(cause: unknown): string {
   if (typeof cause !== 'object' || cause === null) return String(cause);
   const { name, message, code, stack } = cause as { name?: unknown; message?: unknown; code?: unknown; stack?: unknown };
@@ -25,7 +28,7 @@ export function reportProblem(kind: Problem['kind'], cause: unknown): void {
   // An ApiError was reported where it was made, if it was unexpected.
   if (!send || (cause instanceof Error && cause.name === 'ApiError')) return;
   const message = describe(cause);
-  if (!message || NOT_OURS.test(message) || sent.has(message) || sent.size >= LIMIT) return;
+  if (!message || (!hasCode(cause) && NOT_OURS.test(message)) || sent.has(message) || sent.size >= LIMIT) return;
   sent.add(message);
   void send({ kind, message, page: window.location.pathname });
 }

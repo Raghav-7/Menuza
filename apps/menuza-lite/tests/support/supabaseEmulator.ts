@@ -146,6 +146,13 @@ async function auth(db: PGlite, request: Request, url: URL, { sub: userId = null
       if (!user) throw new HttpError(403, { code: 403, error_code: 'user_not_found', msg: 'Not found' });
       return { status: 200, body: json(user) };
     }
+    case 'PUT /user': {
+      const user = userId && (await find('id', userId));
+      if (!user) throw new HttpError(403, { code: 403, error_code: 'user_not_found', msg: 'Not found' });
+      if (factors.some((factor) => factor.userId === user.id && factor.status === 'verified') && aal !== 'aal2') throw new HttpError(401, { code: 401, error_code: 'insufficient_aal', msg: 'AAL2 session is required to update email or password when MFA is enabled.' });
+      await db.query('update auth.users set encrypted_password = $1 where id = $2', [hash(body.password ?? ''), user.id]);
+      return { status: 200, body: json(user) };
+    }
     case 'POST /logout':
       return { status: 204 };
   }

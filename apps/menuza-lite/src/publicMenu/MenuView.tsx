@@ -25,6 +25,7 @@ import { readSession, sessionKey, writeSession } from './session';
 import { STRINGS } from './strings';
 import { useCart } from './useCart';
 import { sectionId, useScrollSpy } from './useScrollSpy';
+import { useSideways } from './useSideways';
 
 const idsToDrop = (changes: CartChange[]) => changes.filter((change) => change.kind === 'soldOut' || change.kind === 'removed').map((change) => change.id);
 
@@ -44,8 +45,12 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
     const chosen = readSession(sessionKey(business.id, 'language'));
     return chosen === 'en' || chosen === 'ta' ? chosen : business.defaultLanguage;
   });
-  const [view, setView] = useState<'list' | 'book'>(() => (readSession(sessionKey(business.id, 'view')) === 'list' ? 'list' : 'book'));
+  const [chosenView, setView] = useState<'list' | 'book'>(() => (readSession(sessionKey(business.id, 'view')) === 'list' ? 'list' : 'book'));
+  // A finger on a book page that is taller than the screen could not reach the rest of it.
+  const sideways = useSideways();
+  const view = sideways ? 'list' : chosenView;
   const [bookPage, setBookPage] = useState(COVER);
+  const [beforeSearch, setBeforeSearch] = useState(COVER);
   const [vegOnly, setVegOnly] = useState(false);
   const [query, setQuery] = useState('');
   const [openDish, setOpenDish] = useState<string | null>(null);
@@ -118,6 +123,13 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
   ];
   // A filter can take away the page being read; the book then opens at the first one with dishes.
   const openPage = pages.some((page) => page.id === bookPage) ? bookPage : (categories[0]?.id ?? COVER);
+  // Turning the phone keeps the place: the list opens at the page that was being read.
+  const { jumpTo } = spy;
+  const wasSideways = useRef(sideways);
+  useEffect(() => {
+    if (sideways && !wasSideways.current && chosenView === 'book') jumpTo(openPage);
+    wasSideways.current = sideways;
+  }, [sideways, chosenView, openPage, jumpTo]);
   const lines = cartLines(menu, cart.quantities);
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   const subtotal = orderSubtotal(lines.map(({ item, quantity }) => ({ name: orderName(item), quantity, price: item.price })));
@@ -159,10 +171,15 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
           current: asBook ? openPage : spy.current,
           onCategory: view === 'book' ? setBookPage : spy.jumpTo,
           vegOnly, onVegOnly: setVegOnly,
-          query, onQuery: (next) => { 
+          query, onQuery: (next) => {
             setQuery(next);
             // What was found is not on the cover or the last page.
-            if (next.trim() && (bookPage === COVER || bookPage === VISIT)) setBookPage('');
+            if (next.trim() && (bookPage === COVER || bookPage === VISIT)) {
+              setBeforeSearch(bookPage);
+              setBookPage('');
+            }
+            // Back to where the search began, unless a page was turned since.
+            if (!next.trim() && bookPage === '') setBookPage(beforeSearch);
             content.current?.scrollIntoView();
           },
         } : null}
@@ -171,10 +188,10 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
         {hasDishes && (
           <div className={`pm-view-switch ${filtering ? 'pm-view-found' : ''}`}>
             <p role="status">{filtering ? t.found(sections.reduce((sum, section) => sum + section.items.length + section.combos.length, 0)) : ''}</p>
-            <div role="group" aria-label={t.view}>
+            {!sideways && <div role="group" aria-label={t.view}>
               <button type="button" aria-pressed={view === 'list'} onClick={() => showView('list')}>{t.list}</button>
               <button type="button" aria-pressed={view === 'book'} onClick={() => showView('book')}>{t.book}</button>
-            </div>
+            </div>}
           </div>
         )}
         {!hasDishes ? <EmptyState title={t.emptyTitle}>{t.emptyBody}</EmptyState>
