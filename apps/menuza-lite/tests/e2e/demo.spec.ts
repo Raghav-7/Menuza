@@ -94,25 +94,27 @@ test('the menu opens as a book whose pages turn by button, key and swipe', async
   await expect.poll(() => cover.evaluate((leaf) => leaf.getAnimations().length)).toBeGreaterThan(0);
   await expect(page.getByRole('button', { name: 'Add Lunch Combo' })).toBeInViewport();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByText('Page 3 of 9')).toBeVisible();
-  // The whole book, with its buttons, stays above the order bar.
+  await expect(page.getByText(/Page 3 of/)).toBeVisible();
   await page.getByRole('button', { name: 'Add Masala Dosa' }).tap();
-  const bar = page.getByRole('button', { name: /View order/ });
-  await expect.poll(async () => {
-    await page.evaluate(() => window.scrollTo(0, 60));
-    return ((await bar.boundingBox())?.y ?? 0) - ((await page.getByRole('button', { name: 'Next page' }).boundingBox())?.y ?? 0);
-  }).toBeGreaterThan(40);
+  await expect(page.getByRole('button', { name: /View order/ })).toBeInViewport({ ratio: 1 });
 
   const touch = await context.newCDPSession(page);
-  // A finger moving up scrolls the dishes of the open page.
-  const dishes = page.locator('.pm-leaf-open .pm-page-body');
-  expect(await dishes.evaluate((body) => body.scrollHeight - body.clientHeight)).toBeGreaterThan(20);
+  // Like paper, the book stays where it is when a finger moves up.
+  const top = (await page.locator('.pm-leaf-open').boundingBox())?.y;
   await drag(touch, { x: 150, y: 420 }, 0, -200);
-  await expect.poll(() => dishes.evaluate((body) => body.scrollTop)).toBeGreaterThan(20);
-  await expect(page.getByText('Page 3 of 9')).toBeVisible();
+  expect((await page.locator('.pm-leaf-open').boundingBox())?.y).toBe(top);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.getByText(/Page 3 of/)).toBeVisible();
+  // The page follows a finger across it, and falls back after a short move.
+  const leaf = page.locator('.pm-leaf-open');
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 320, y: 420 }] });
+  for (const x of [305, 295, 285]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: 420 }] });
+  await expect.poll(() => leaf.evaluate((element) => element.style.transform)).toContain('rotateY');
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(() => leaf.evaluate((element) => element.style.transform)).toBe('');
+  await expect(page.getByText(/Page 3 of/)).toBeVisible();
   await drag(touch, { x: 320, y: 420 }, -220, 0);
-  await expect(page.getByText('Page 4 of 9')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Starters' })).toBeVisible();
+  await expect(page.getByText(/Page 4 of/)).toBeVisible();
   await context.close();
 });
 
@@ -145,7 +147,7 @@ test('the menu book shows the same dishes and order, with or without animation',
   await expect(page.getByRole('heading', { name: 'Combos' })).toBeVisible();
   await page.getByRole('button', { name: 'Next page' }).click();
   await expect(page.getByRole('group', { name: '1 Masala Dosa in your order' })).toBeVisible();
-  await page.getByRole('button', { name: 'Next page' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Starters' }).click();
   await expect(page.getByRole('heading', { name: 'Starters' })).toBeVisible();
   const seconds = await page.locator('.pm-leaf').first().evaluate((leaf) => parseFloat(getComputedStyle(leaf).transitionDuration));
   expect(seconds).toBeLessThan(0.02);
@@ -179,7 +181,7 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 700]] as const) {
       await page.locator('.pm-tabs button').nth(2).tap();
       const open = page.locator('.pm-leaf-open .pm-page');
       await expect(open.getByRole('heading', { level: 3 }).first()).toBeInViewport({ ratio: 1 });
-      expect(((await open.boundingBox())?.height ?? 0) / height).toBeGreaterThan(0.6);
+      expect(((await open.boundingBox())?.height ?? 0) / height).toBeGreaterThan(0.55);
       for (const button of await page.locator('.pm-controls button, .pm-book-controls button').all()) {
         await expect(button).toBeInViewport({ ratio: 1 });
         const box = await button.boundingBox();
@@ -190,12 +192,37 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 700]] as const) {
       // The page itself never scrolls sideways.
       expect(await open.locator('.pm-page-body').evaluate((body) => body.scrollWidth - body.clientWidth)).toBe(0);
     }
-    // With an order started, the page buttons stay clear of the order bar.
+    // With an order started, it stands between the page buttons and covers neither.
     await page.locator('.pm-leaf-open .pm-add').first().tap();
-    await expect(async () => {
-      const [next, bar] = await Promise.all([page.locator('.pm-next').boundingBox(), page.locator('.pm-bar').boundingBox()]);
-      expect((next?.y ?? 0) + (next?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0);
-    }).toPass({ timeout: 4_000 });
+    const [previous, bar, next] = await Promise.all(['.pm-previous', '.pm-bar', '.pm-next'].map((name) => page.locator(name).boundingBox()));
+    expect((previous?.x ?? 0) + (previous?.width ?? 0)).toBeLessThanOrEqual(bar?.x ?? 0);
+    expect((bar?.x ?? 0) + (bar?.width ?? 0)).toBeLessThanOrEqual(next?.x ?? 0);
+    await context.close();
+  });
+
+  test(`on a ${width} x ${height} phone every dish is on one page of the book, and nothing scrolls`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`/m/${DEMO_SLUG}`);
+    await page.evaluate(() => document.fonts.ready);
+    await page.getByRole('button', { name: 'Open the menu' }).tap();
+    const names: string[] = [];
+    const next = page.getByRole('button', { name: 'Next page' });
+    for (let turns = 0; turns < 40; turns += 1) {
+      const body = page.locator('.pm-leaf-open .pm-page-body');
+      expect(await body.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+      names.push(...await body.getByRole('heading', { level: 3 }).allInnerTexts());
+      if (await next.isDisabled()) break;
+      await next.tap();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+    await expect(page.locator('.pm-leaf-open').getByRole('link', { name: 'Privacy' })).toBeInViewport({ ratio: 1 });
+    // The same dishes in the same order as the list, each once.
+    await page.getByRole('button', { name: 'List', exact: true }).tap();
+    await expect(page.locator('.pm-section h3').first()).toBeVisible();
+    const listed = await page.locator('.pm-section h3').allInnerTexts();
+    expect(listed.length).toBeGreaterThan(15);
+    expect(names).toEqual(listed);
     await context.close();
   });
 }

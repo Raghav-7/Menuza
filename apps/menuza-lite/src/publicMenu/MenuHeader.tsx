@@ -74,21 +74,32 @@ export function OpenStatus({ business, language }: HoursProps) {
   );
 }
 
-export function HoursTable({ business, language }: HoursProps) {
+/** Opening hours by day. `short` puts neighbouring days with the same hours on one line. */
+export function HoursTable({ business, language, short = false }: HoursProps & { short?: boolean }) {
   const { openingHours } = business;
   const todayIndex = openingHours.indexOf(todayRanges(openingHours, useNow()));
   const t = STRINGS[language];
   if (!hasHours(business)) return null;
+  const rows: { first: number; last: number }[] = [];
+  openingHours.forEach((ranges, day) => {
+    const row = rows.at(-1);
+    if (short && row && formatRanges(openingHours[row.first] ?? []) === formatRanges(ranges)) row.last = day;
+    else rows.push({ first: day, last: day });
+  });
+  const names = DAY_NAMES[language];
   return (
     <table className="pm-hours-table">
       <caption className="sr-only">{t.allHours}</caption>
       <tbody>
-        {openingHours.map((ranges, day) => (
-          <tr key={day} aria-current={day === todayIndex ? 'date' : undefined}>
-            <th scope="row">{DAY_NAMES[language][day]}</th>
-            <td>{ranges.length ? ranges.map((range) => <div key={range.open}>{formatRanges([range])}</div>) : t.closed}</td>
-          </tr>
-        ))}
+        {rows.map(({ first, last }) => {
+          const ranges = openingHours[first] ?? [];
+          return (
+            <tr key={first} aria-current={first <= todayIndex && todayIndex <= last ? 'date' : undefined}>
+              <th scope="row">{first === last ? names[first] : `${names[first]} – ${names[last]}`}</th>
+              <td>{ranges.length ? ranges.map((range) => <div key={range.open}>{formatRanges([range])}</div>) : t.closed}</td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );

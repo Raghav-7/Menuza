@@ -157,6 +157,12 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
       {items.map((item) => <DishRow key={item.id} item={item} language={language} quantity={cart.quantities[item.id] ?? 0} onOpen={showDish} onChange={change} />)}
     </ul>
   );
+  const colophon = (
+    <>
+      <span>{t.menuBy} <Link to="/" lang="en" target={isFramed() ? '_blank' : undefined}>Menuza</Link></span>
+      <Link to="/privacy" target={isFramed() ? '_blank' : undefined}>{t.privacy}</Link>
+    </>
+  );
   const barVisible = count > 0 || changes.length > 0;
 
   return (
@@ -194,7 +200,7 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
           : sections.length === 0 ? (
             <EmptyState title={t.noMatches} action={<Button onClick={() => { setQuery(''); setVegOnly(false); }}>{t.showAll}</Button>}>{t.noMatchesBody}</EmptyState>
           ) : view === 'book' ? (
-            <BookView business={business} tableCode={tableCode} pages={pages} sections={sections} language={language} current={openPage} onTurn={setBookPage} renderDishes={renderDishes} />
+            <BookView business={business} tableCode={tableCode} pages={pages} sections={sections} language={language} current={openPage} onTurn={setBookPage} renderDishes={renderDishes} colophon={colophon} />
           ) : sections.map((section) => (
             <section key={section.category.id} id={sectionId(section.category.id)} className="pm-section" aria-labelledby={`${sectionId(section.category.id)}-title`}>
               <h2 id={`${sectionId(section.category.id)}-title`} tabIndex={-1} lang={localizedLang(language, section.category.nameTa)}>
@@ -205,10 +211,7 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
           ))}
         {hasDishes && !asBook && <ReviewLink business={business} t={t} />}
       </main>
-      <footer className="pm-footer">
-        <span>{t.menuBy} <Link to="/" lang="en" target={isFramed() ? '_blank' : undefined}>Menuza</Link></span>
-        <Link to="/privacy" target={isFramed() ? '_blank' : undefined}>{t.privacy}</Link>
-      </footer>
+      <footer className="pm-footer">{colophon}</footer>
 
       {barVisible && (
         <div className="pm-bar">
