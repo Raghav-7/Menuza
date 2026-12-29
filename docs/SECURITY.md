@@ -24,14 +24,14 @@ The browser is treated as hostile. Hiding a page is convenience; PostgreSQL deci
 - Administrators are the rows of `platform_admins`. The app has no right to read or write that table: a row can only be added in the Supabase SQL editor. The two administrator functions check it themselves, and refuse everyone else.
 - An owner can change only the listed columns of their restaurant. `suspended_at` is not one of them, so a pause cannot be lifted from the browser.
 - A combo holds dish ids. `get_public_menu` matches them with the restaurant's own visible dishes and leaves out a combo with any other id.
-- An address a restaurant gives up stays reserved for it, so nobody can take over its printed codes. At most ten are kept, which stops one account from reserving many.
+- An address a restaurant gives up stays reserved for it, so nobody can take over its printed codes. At most ten are kept, which stops one account from reserving many. When a restaurant is deleted, its addresses stay taken and open nothing; the Menuza team can free one in the Supabase SQL editor by deleting its row in `business_old_slugs`.
 - Only this site may show its own pages in a frame (`frame-ancestors 'self'`), which the owner's phone preview needs. Other sites cannot.
 - The review link must be one of Google's review or map addresses. Google addresses known to forward to any site (`share.google`, `maps.google.com/url`, and paths with `/..`) are refused.
 - Sign-up details written by the user are used for the display name only.
 - Prices, text lengths, web addresses, phone numbers, hours, themes, colours and image paths are checked in the database as well as in the form.
 - The bucket accepts only WebP, JPEG and PNG up to 3 MB. Pictures are redrawn in the browser first, which removes location data.
 - React escapes all text. The app does not insert HTML from data anywhere, and owners cannot upload HTML.
-- `_headers` and `vercel.json` set a content security policy that blocks foreign scripts and framing.
+- `_headers` and `vercel.json` set a content security policy that blocks foreign scripts and framing by other sites.
 
 ## Analytics and privacy
 

@@ -213,6 +213,18 @@ describe('browsing', () => {
     expect(screen.getByRole('searchbox')).toHaveFocus();
   });
 
+  it('keeps the order when the restaurant changes its address before a reload', async () => {
+    const { customer, asOwner } = twoPhones();
+    const { user } = renderApp(MARINA, customer);
+    await loaded();
+    await user.click(button('Add Masala Dosa'));
+    cleanup();
+    await asOwner((owner) => owner.business.update('demo-marina', { slug: 'marina-new' }));
+    renderApp(MARINA, customer);
+    await opened();
+    expect(button(/1 item.*₹110/)).toBeInTheDocument();
+  });
+
   it('remembers after a reload that a customer prefers the list', async () => {
     renderApp(MARINA);
     await loaded();
@@ -340,7 +352,7 @@ describe('order', () => {
   });
 
   it('stops at 50 of one dish', async () => {
-    window.sessionStorage.setItem('menuza.menu.marina-spice.cart', JSON.stringify({ quantities: { 'demo-marina-i2': 49 } }));
+    window.sessionStorage.setItem('menuza.menu.demo-marina.cart', JSON.stringify({ quantities: { 'demo-marina-i2': 49 } }));
     const { user } = renderApp(MARINA);
     await loaded();
     await user.click(button('One more Masala Dosa'));
@@ -463,7 +475,7 @@ describe('session', () => {
     await loaded();
     await user.click(button('Add Masala Dosa'));
     await user.type(within(await openCart(user)).getByRole('textbox'), 'No onion');
-    expect(window.sessionStorage.getItem('menuza.menu.marina-spice.cart')).toBe('{"quantities":{"demo-marina-i2":1},"note":"No onion"}');
+    expect(window.sessionStorage.getItem('menuza.menu.demo-marina.cart')).toBe('{"quantities":{"demo-marina-i2":1},"note":"No onion"}');
     cleanup();
 
     renderApp(MYLAPORE);
@@ -477,7 +489,7 @@ describe('session', () => {
   });
 
   it('tells a returning customer about a dish that sold out meanwhile', async () => {
-    window.sessionStorage.setItem('menuza.menu.marina-spice.cart', '{"quantities":{"demo-marina-i4":2},"note":""}');
+    window.sessionStorage.setItem('menuza.menu.demo-marina.cart', '{"quantities":{"demo-marina-i4":2},"note":""}');
     const { user } = renderApp(MARINA);
     await loaded();
     await user.click(button(/Your order has changed/));
@@ -508,7 +520,7 @@ describe('session', () => {
   });
 
   it('survives corrupt and blocked storage', async () => {
-    window.sessionStorage.setItem('menuza.menu.marina-spice.cart', '{"quantities":{"demo-marina-i2":-4,"x":"2"},"note":7');
+    window.sessionStorage.setItem('menuza.menu.demo-marina.cart', '{"quantities":{"demo-marina-i2":-4,"x":"2"},"note":7');
     renderApp(MARINA);
     await loaded();
     cleanup();

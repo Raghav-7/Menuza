@@ -141,6 +141,13 @@ describe('admin area', () => {
     await api.admin.setSuspended(MARINA, true);
     await user.click(screen.getByRole('button', { name: 'Refresh' }));
     expect(await screen.findByRole('button', { name: 'Switch on Marina Spice Kitchen' })).toBeVisible();
+    // A refresh that fails leaves the list and what was typed.
+    await user.type(screen.getByRole('searchbox'), 'marina');
+    vi.spyOn(api.admin, 'overview').mockRejectedValueOnce(new Error('offline'));
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(await screen.findByText(/could not be refreshed/)).toBeVisible();
+    expect(screen.getByRole('searchbox')).toHaveValue('marina');
+    expect(screen.getByRole('button', { name: 'Switch on Marina Spice Kitchen' })).toBeVisible();
     await act(() => signIn(api));
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeVisible();
     expect(screen.queryByText('meena@demo.menuza')).not.toBeInTheDocument();

@@ -126,6 +126,17 @@ describe('onboarding', () => {
 describe('settings', () => {
   beforeEach(() => signIn(api));
 
+  it('marks the address field when too many addresses are kept', async () => {
+    for (let n = 1; n <= 10; n++) await api.business.update('demo-marina', { slug: `marina-${n}` });
+    const { user } = renderApp('/dashboard/settings', api);
+    const field = await screen.findByLabelText('Menu web address');
+    fill('Menu web address', 'marina-11');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    await user.click(await screen.findByRole('button', { name: 'Change address' }));
+    await waitFor(() => expect(field).toHaveAccessibleDescription(/already changed your web address 10 times/));
+    expect(field).toHaveFocus();
+  });
+
   it('changes the web address only after confirmation', async () => {
     const { user } = renderApp('/dashboard/settings', api);
     await screen.findByLabelText('Menu web address');

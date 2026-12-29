@@ -16,7 +16,7 @@ const toSeen = (value: unknown): Partial<Seen> => {
 export function asLastSeen(menu: PublicMenu): PublicMenu {
   let seen: Partial<Record<string, unknown>> = {};
   try {
-    const saved: unknown = JSON.parse(readSession(sessionKey(menu.business.slug, 'prices')) ?? 'null');
+    const saved: unknown = JSON.parse(readSession(sessionKey(menu.business.id, 'prices')) ?? 'null');
     if (typeof saved === 'object' && saved !== null) seen = { ...saved };
   } catch {
     // Damaged data: nothing to compare with.
@@ -33,5 +33,5 @@ export function saveSeenPrices(menu: PublicMenu, quantities: Quantities, pending
   const waiting = new Map(pending.flatMap((change) => (change.kind === 'changed' ? [[change.id, change.from] as const] : [])));
   const rows: (Seen & { id: string })[] = [...menu.items, ...menu.combos];
   const seen = rows.filter(({ id }) => quantities[id]).map(({ id, price, itemIds }) => [id, waiting.get(id) ?? { price, itemIds }]);
-  writeSession(sessionKey(menu.business.slug, 'prices'), JSON.stringify(Object.fromEntries(seen)));
+  writeSession(sessionKey(menu.business.id, 'prices'), JSON.stringify(Object.fromEntries(seen)));
 }

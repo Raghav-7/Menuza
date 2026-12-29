@@ -153,6 +153,19 @@ describe('old web addresses', () => {
     await query(ARUN, `update businesses set name = 'Arun Mess', slug = slug`);
     expect(await rename(ARUN, 'arun-mess')).toEqual([{ slug: 'arun-mess' }]);
     expect(await opens('arun-9')).toBe('arun-mess');
+  });
+  it('stay taken after the restaurant is deleted, and open nothing', async () => {
+    await db.query('begin');
+    try {
+      await db.query('delete from businesses where id = $1', [ids.arunBiz]);
+      for (const slug of ['arun-mess', 'arun-9']) {
+        const { rows } = await db.query('select is_slug_available($1) as free, get_public_menu($1) as menu', [slug]);
+        expect(rows).toEqual([{ free: false, menu: null }]);
+      }
+      await expect(db.query(`update businesses set slug = 'arun-9' where id = $1`, [ids.meenaBiz])).rejects.toThrow(/kept for another/);
+    } finally {
+      await db.query('rollback');
+    }
     await db.query('delete from business_old_slugs');
   });
 });

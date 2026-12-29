@@ -11,9 +11,9 @@ interface Cart { quantities: Quantities; note: string }
 const EMPTY: Cart = { quantities: {}, note: '' };
 
 /** Saved data may be corrupt or edited, so every value is checked. */
-function readCart(slug: string): Cart {
+function readCart(businessId: string): Cart {
   try {
-    const saved: unknown = JSON.parse(readSession(sessionKey(slug, 'cart')) ?? 'null');
+    const saved: unknown = JSON.parse(readSession(sessionKey(businessId, 'cart')) ?? 'null');
     if (typeof saved !== 'object' || saved === null) return EMPTY;
     const quantities: Record<string, number> = {};
     if ('quantities' in saved && typeof saved.quantities === 'object' && saved.quantities !== null) {
@@ -29,10 +29,10 @@ function readCart(slug: string): Cart {
 }
 
 /** The callbacks never change, so a tap re-renders only the dish it touched. */
-export function useCart(slug: string) {
-  const [cart, setCart] = useState(() => readCart(slug));
+export function useCart(businessId: string) {
+  const [cart, setCart] = useState(() => readCart(businessId));
 
-  useEffect(() => writeSession(sessionKey(slug, 'cart'), JSON.stringify(cart)), [slug, cart]);
+  useEffect(() => writeSession(sessionKey(businessId, 'cart'), JSON.stringify(cart)), [businessId, cart]);
 
   const change = useCallback((id: string, by: number) => {
     setCart((current) => {

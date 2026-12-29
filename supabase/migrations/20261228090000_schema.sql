@@ -72,10 +72,11 @@ create table public.businesses (
 );
 
 -- Addresses a restaurant used before. Printed QR codes hold them, so they keep opening its menu and
--- nobody else can take them. Written only by the trigger below.
+-- nobody else can take them. Without a business the restaurant was deleted: such an address opens
+-- nothing, but its codes may still be on tables, so it stays taken. Written only by the triggers below.
 create table public.business_old_slugs (
   slug text primary key,
-  business_id uuid not null references public.businesses (id) on delete cascade,
+  business_id uuid references public.businesses (id) on delete set null,
   created_at timestamptz not null default now()
 );
 create index business_old_slugs_business_idx on public.business_old_slugs (business_id);
@@ -184,7 +185,7 @@ begin
   loop
     perform pg_advisory_xact_lock(hashtextextended('slug:' || v_slug, 0));
   end loop;
-  if exists (select 1 from public.business_old_slugs o where o.slug = new.slug and o.business_id <> new.id) then
+  if exists (select 1 from public.business_old_slugs o where o.slug = new.slug and o.business_id is distinct from new.id) then
     raise exception 'slug is kept for another restaurant' using errcode = '23505';
   end if;
   if tg_op = 'UPDATE' then
@@ -199,6 +200,16 @@ begin
 end $$;
 create trigger businesses_keep_old_slug before insert or update of slug on public.businesses
   for each row execute function public.keep_old_slug();
+
+create function public.keep_deleted_slug() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended('slug:' || old.slug, 0));
+  insert into public.business_old_slugs (slug) values (old.slug) on conflict do nothing;
+  return old;
+end $$;
+create trigger businesses_keep_deleted_slug before delete on public.businesses
+  for each row execute function public.keep_deleted_slug();
 
 create trigger menu_categories_updated before update on public.menu_categories
   for each row execute function public.set_updated_at();

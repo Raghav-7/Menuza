@@ -38,12 +38,12 @@ interface Props {
 export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
   const { business } = menu;
   const { track } = useApi().publicMenu;
-  const cart = useCart(business.slug);
+  const cart = useCart(business.id);
   const [language, setLanguage] = useState<Language>(() => {
-    const chosen = readSession(sessionKey(business.slug, 'language'));
+    const chosen = readSession(sessionKey(business.id, 'language'));
     return chosen === 'en' || chosen === 'ta' ? chosen : business.defaultLanguage;
   });
-  const [view, setView] = useState<'list' | 'book'>(() => (readSession(sessionKey(business.slug, 'view')) === 'list' ? 'list' : 'book'));
+  const [view, setView] = useState<'list' | 'book'>(() => (readSession(sessionKey(business.id, 'view')) === 'list' ? 'list' : 'book'));
   const [bookPage, setBookPage] = useState(COVER);
   const [vegOnly, setVegOnly] = useState(false);
   const [query, setQuery] = useState('');
@@ -93,7 +93,7 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
   const switchLanguage = (next: Language) => {
     if (next === language) return;
     setLanguage(next);
-    writeSession(sessionKey(business.slug, 'language'), next);
+    writeSession(sessionKey(business.id, 'language'), next);
     if (counted) void track({ ...event, language: next, type: 'language_select' });
   };
 
@@ -129,7 +129,7 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
     if (next === view) return;
     if (next === 'book') setBookPage(COVER);
     setView(next);
-    writeSession(sessionKey(business.slug, 'view'), next);
+    writeSession(sessionKey(business.id, 'view'), next);
     content.current?.scrollIntoView();
   };
   const colours = useMemo(() => {

@@ -155,7 +155,7 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
           if (patch.slug && patch.slug !== business.slug) {
             requireFreeSlug(db, patch.slug, business.ownerId);
             const kept = db.oldSlugs.filter((old) => old.slug !== patch.slug);
-            if (kept.filter((old) => old.businessId === id).length >= MAX_OLD_ADDRESSES) throw new ApiError('validation', TOO_MANY_ADDRESSES);
+            if (kept.filter((old) => old.businessId === id).length >= MAX_OLD_ADDRESSES) throw new ApiError('conflict', TOO_MANY_ADDRESSES);
             db.oldSlugs = [...kept, { slug: business.slug, businessId: id }];
           }
           return Object.assign(business, patch);

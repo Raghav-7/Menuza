@@ -142,7 +142,7 @@ describe.each([
     expect([await meena.business.isSlugAvailable('arun-test'), await arun.business.isSlugAvailable('arun-test')]).toEqual([false, true]);
     await expect(meena.business.update(cafe.id, { slug: 'arun-test' })).rejects.toMatchObject({ code: 'conflict', message: expect.stringMatching(/web address/) });
     for (let n = 1; n <= 9; n++) await arun.business.update(mess.id, { slug: `arun-try-${n}` });
-    await expect(arun.business.update(mess.id, { slug: 'arun-eleven' })).rejects.toMatchObject({ code: 'validation', message: expect.stringMatching(/10 times/) });
+    await expect(arun.business.update(mess.id, { slug: 'arun-eleven' })).rejects.toMatchObject({ code: 'conflict', message: expect.stringMatching(/10 times/) });
     expect(await arun.business.update(mess.id, { slug: 'arun-test' })).toMatchObject({ slug: 'arun-test' });
     expect((await customer.publicMenu.get('arun-try-9'))?.business.id).toBe(mess.id);
 

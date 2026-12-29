@@ -30,7 +30,7 @@ function toApiError(error: ServiceError): ApiError {
     case 'MZ001':
       return make('conflict', 'The dishes in this category have just changed. Check the number and confirm again.');
     case 'MZ002':
-      return make('validation', TOO_MANY_ADDRESSES);
+      return make('conflict', TOO_MANY_ADDRESSES);
     case '42501':
       return make('forbidden', 'You do not have access to this. Try signing in again.');
     case 'PGRST116': case 'P0002':

@@ -191,9 +191,10 @@ end $$;
 create function public.is_slug_available(p_slug text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select not exists (
-    select 1 from public.businesses b
-    where b.owner_id is distinct from (select auth.uid())
-      and (b.slug = p_slug or exists (select 1 from public.business_old_slugs o where o.slug = p_slug and o.business_id = b.id))
+    select 1 from public.businesses b where b.slug = p_slug and b.owner_id is distinct from (select auth.uid())
+  ) and not exists (
+    select 1 from public.business_old_slugs o left join public.businesses b on b.id = o.business_id
+    where o.slug = p_slug and (b.id is null or b.owner_id is distinct from (select auth.uid()))
   );
 $$;
 

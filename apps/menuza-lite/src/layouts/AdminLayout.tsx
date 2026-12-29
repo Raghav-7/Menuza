@@ -25,13 +25,12 @@ export default function AdminLayout() {
 function AdminArea() {
   const api = useApi();
   const { data, error, loading, reload, setData } = useLoad(useCallback(async () => ((await api.admin.isAdmin()) ? api.admin.overview() : null), [api]));
-  if (error) return <main className="page-center"><ErrorState message={error} onRetry={reload} /></main>;
-  if (data === undefined) return <PageLoader />;
+  if (data === undefined) return error ? <main className="page-center"><ErrorState message={error} onRetry={reload} /></main> : <PageLoader />;
   if (data === null) return <Navigate to="/dashboard" replace />;
 
   const context: AdminContext = {
     overview: data,
     showSuspended: (id, suspended) => setData((old) => old && { ...old, businesses: old.businesses.map((row) => (row.id === id ? { ...row, suspended } : row)) }),
   };
-  return <WorkspaceShell label="Admin" links={LINKS} title={<><strong>Menuza team</strong><span className="badge">Admin</span></>} actions={<Button variant="quiet" busy={loading} onClick={reload}>Refresh</Button>} context={context} />;
+  return <WorkspaceShell label="Admin" links={LINKS} title={<><strong>Menuza team</strong><span className="badge">Admin</span></>} actions={<Button variant="quiet" busy={loading} onClick={reload}>Refresh</Button>} notice={error && <p className="paused-notice" role="alert">The list could not be refreshed, so it may be out of date. {error}</p>} context={context} />;
 }
