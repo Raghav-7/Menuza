@@ -163,14 +163,17 @@ describe('browsing', () => {
   it('shows only the facts supplied and never implies a dish is free of allergens', async () => {
     const { user } = renderApp(MARINA);
     await loaded();
-    await user.click(button('Masala Dosa'));
-    const plain = await screen.findByRole('dialog', { name: 'Masala Dosa' });
+    await user.click(button('Fresh Lime Soda'));
+    const plain = await screen.findByRole('dialog', { name: 'Fresh Lime Soda' });
     expect(within(plain).queryByText('Allergens')).not.toBeInTheDocument();
-    expect(within(plain).queryByText('Nutrition')).not.toBeInTheDocument();
+    expect(within(plain).queryByText(/Nutrition/)).not.toBeInTheDocument();
     expect(within(plain).getByText(/ask the restaurant before you order/)).toBeInTheDocument();
     await user.click(within(plain).getByRole('button', { name: 'Close' }));
     await user.click(button('Chicken Biryani'));
-    expect(within(await screen.findByRole('dialog', { name: 'Chicken Biryani' })).getByText('540 kcal')).toBeInTheDocument();
+    const full = within(await screen.findByRole('dialog', { name: 'Chicken Biryani' }));
+    expect(full.getByRole('heading', { name: 'Nutrition per serving (350 g)' })).toBeInTheDocument();
+    for (const value of ['540 kcal', '28 g', '58 g', '21 g', '3 g', '890 mg']) expect(full.getByText(value)).toBeInTheDocument();
+    expect(full.getByText(/requires 2,000 kcal/)).toBeInTheDocument();
   });
 
   it('opens as a book, keeps hidden pages inert and shares the cart', async () => {
@@ -211,6 +214,10 @@ describe('browsing', () => {
     await user.type(screen.getByRole('searchbox'), 'dosa');
     expect(await screen.findByRole('button', { name: 'Masala Dosa' })).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toHaveFocus();
+    expect(screen.getByText('1 dish found')).toBeInTheDocument();
+    // The browser's own Back does not turn a page.
+    fireEvent.keyDown(screen.getByRole('region', { name: /Menu book/ }), { key: 'ArrowRight', altKey: true });
+    expect(button('Masala Dosa')).toBeInTheDocument();
   });
 
   it('keeps the order when the restaurant changes its address before a reload', async () => {

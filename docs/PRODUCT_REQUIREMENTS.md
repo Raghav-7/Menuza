@@ -31,6 +31,7 @@ Scan, see the right restaurant, switch language, browse, search, filter to veg, 
 - Opening a menu is a **menu open**, never a "verified scan".
 - Analytics show stored events only. No events means an empty state.
 - A missing translation falls back to English. Missing allergen or nutrition details are not shown, never guessed.
+- Nutrition is for one serving: serving size, calories, protein, carbs, fat, fibre and sodium. Calories also show in the dish list. The restaurant is responsible for its figures; those in the demo are made up.
 - Sold-out dishes stay visible and cannot be added. A combo is sold out when one of its dishes is.
 - The price shown for a combo is the price in the order and in the message.
 - Demo data and real data never share a store.

@@ -41,7 +41,7 @@ export async function seedOwner(patch: Partial<BusinessInput> = {}, dishes: Dish
     for (const dish of dishes) {
       items.push(await api.menu.createItem(business.id, {
         categoryId: category.id, nameTa: '', descriptionEn: '', descriptionTa: '', price: 50, foodType: 'veg', available: true, imagePath: null,
-        ingredients: '', allergens: '', servingG: null, calories: null, proteinG: null, carbsG: null, fatG: null, ...dish,
+        ingredients: '', allergens: '', servingG: null, calories: null, proteinG: null, carbsG: null, fatG: null, fibreG: null, sodiumMg: null, ...dish,
       }));
     }
   }

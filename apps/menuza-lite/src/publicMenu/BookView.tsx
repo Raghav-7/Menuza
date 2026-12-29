@@ -26,9 +26,11 @@ export function BookView({ business, tableCode, pages, sections, language, curre
   const t = STRINGS[language];
   const total = pages.length;
   const page = Math.max(0, pages.findIndex(({ id }) => id === current));
+  const open = pages[page];
   const [turn, setTurn] = useState({ from: page, to: page });
   if (turn.to !== page) setTurn({ from: turn.to, to: page });
   const touch = useRef({ x: 0, y: 0 });
+  const turning = useRef(false);
   const book = useRef<HTMLElement>(null);
 
   // The button that turned the page is now on a hidden page or switched off. The book takes over, so the arrow keys work.
@@ -36,6 +38,7 @@ export function BookView({ business, tableCode, pages, sections, language, curre
   useEffect(() => {
     if (shown.current === page) return;
     shown.current = page;
+    book.current?.querySelector('.pm-leaf-open .pm-page-body')?.scrollTo(0, 0);
     const focused = document.activeElement;
     if (!focused || focused === document.body || focused.closest('[inert], :disabled')) book.current?.focus({ preventScroll: true });
   }, [page]);
@@ -45,18 +48,22 @@ export function BookView({ business, tableCode, pages, sections, language, curre
     if (next && next.id !== current) onTurn(next.id);
   };
   const onKeyDown = (event: KeyboardEvent) => {
+    // Alt with an arrow is the browser's own Back and Forward.
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const target = { ArrowRight: page + 1, ArrowLeft: page - 1, Home: 0, End: total - 1 }[event.key];
     if (target === undefined) return;
     event.preventDefault();
     goTo(target);
   };
-  const onTouchStart = ({ changedTouches }: TouchEvent) => {
+  const onTouchStart = ({ touches, changedTouches }: TouchEvent) => {
     const finger = changedTouches[0];
+    // Two fingers zoom, and on a zoomed page one finger looks around. Neither turns a page.
+    turning.current = touches.length === 1 && (window.visualViewport?.scale ?? 1) < 1.05;
     if (finger) touch.current = { x: finger.clientX, y: finger.clientY };
   };
   const onTouchEnd = ({ changedTouches }: TouchEvent) => {
     const finger = changedTouches[0];
-    if (!finger) return;
+    if (!finger || !turning.current) return;
     const across = finger.clientX - touch.current.x;
     const down = finger.clientY - touch.current.y;
     if (Math.abs(across) > 45 && Math.abs(across) > Math.abs(down) * 1.5) goTo(page + (across < 0 ? 1 : -1));
@@ -116,7 +123,7 @@ export function BookView({ business, tableCode, pages, sections, language, curre
       </div>
       <div className="pm-book-controls">
         <button type="button" className="pm-previous" aria-label={t.previousPage} disabled={page === 0} onClick={() => goTo(page - 1)}><ChevronIcon />{t.previous}</button>
-        <span role="status">{t.page(page + 1, total)}</span>
+        <span role="status">{open && <span className="sr-only">{localized(language, open.nameEn, open.nameTa)}. </span>}{t.page(page + 1, total)}</span>
         <button type="button" className="pm-next" aria-label={t.nextPage} disabled={page === total - 1} onClick={() => goTo(page + 1)}>{t.next}<ChevronIcon /></button>
       </div>
     </section>

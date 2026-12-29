@@ -95,10 +95,20 @@ test('the menu opens as a book whose pages turn by button, key and swipe', async
   }).toBeGreaterThan(40);
 
   const touch = await context.newCDPSession(page);
-  const at = (x: number) => [{ x, y: 420 }];
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(320) });
-  for (const x of [260, 180, 100]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(x) });
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  // A finger moving up scrolls the dishes of the open page.
+  const dishes = page.locator('.pm-leaf-open .pm-page-body');
+  expect(await dishes.evaluate((body) => body.scrollHeight - body.clientHeight)).toBeGreaterThan(20);
+  const drag = async (from: { x: number; y: number }, across: number, down: number) => {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    for (let step = 1; step <= 10; step++) {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + (across * step) / 10, y: from.y + (down * step) / 10 }] });
+    }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  await drag({ x: 150, y: 420 }, 0, -200);
+  await expect.poll(() => dishes.evaluate((body) => body.scrollTop)).toBeGreaterThan(20);
+  await expect(page.getByText('Page 3 of 9')).toBeVisible();
+  await drag({ x: 320, y: 420 }, -220, 0);
   await expect(page.getByText('Page 4 of 9')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Starters' })).toBeVisible();
   await context.close();

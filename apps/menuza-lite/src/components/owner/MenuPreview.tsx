@@ -28,9 +28,14 @@ export function MenuPreview({ path, onClose }: { path: string; onClose: () => vo
   }, []);
 
   // A computer's scroll bar takes room that it does not take on a phone.
-  const hideScrollBar = ({ currentTarget }: SyntheticEvent<HTMLIFrameElement>) => {
-    const page = currentTarget.contentDocument?.documentElement;
-    if (page) page.style.scrollbarWidth = 'none';
+  const onLoad = ({ currentTarget }: SyntheticEvent<HTMLIFrameElement>) => {
+    const page = currentTarget.contentDocument;
+    if (!page) return;
+    page.documentElement.style.scrollbarWidth = 'none';
+    // Keys pressed in the menu do not reach this page. A window or search open in the menu closes first.
+    page.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !page.querySelector('dialog[open], input[type="search"]')) onClose();
+    }, { capture: true });
   };
 
   const scale = Math.max(0.2, Math.min(1, room.width / (size.width + 2 * EDGE), room.height / (size.height + 2 * EDGE)));
@@ -47,7 +52,7 @@ export function MenuPreview({ path, onClose }: { path: string; onClose: () => vo
       <div className="preview-stage" ref={stage}>
         <div style={box}>
           <iframe
-            title="Menu preview" src={path} onLoad={hideScrollBar} className="preview-screen"
+            title="Menu preview" src={path} onLoad={onLoad} className="preview-screen"
             style={{ width: size.width + 2 * EDGE, height: size.height + 2 * EDGE, transform: `scale(${scale})` }}
           />
         </div>

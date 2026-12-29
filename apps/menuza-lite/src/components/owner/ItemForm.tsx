@@ -22,6 +22,7 @@ const FOOD_TYPES: FoodType[] = ['veg', 'non_veg', 'egg'];
 const AMOUNTS = [
   { field: 'servingG', label: 'Serving size (g)' }, { field: 'calories', label: 'Calories (kcal)' },
   { field: 'proteinG', label: 'Protein (g)' }, { field: 'carbsG', label: 'Carbs (g)' }, { field: 'fatG', label: 'Fat (g)' },
+  { field: 'fibreG', label: 'Fibre (g)' }, { field: 'sodiumMg', label: 'Sodium (mg)' },
 ] as const;
 const EXTRA_FIELDS = ['ingredients', 'allergens', ...AMOUNTS.map(({ field }) => field)] as const;
 
@@ -169,7 +170,7 @@ function ExtraDetails({ draft, errors, onChange }: ExtraProps) {
     <details className="extra-details" open={open || hasError} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>Ingredients, allergens and nutrition</summary>
       <div className="stack">
-        <p className="field-hint">Fill in only what you are sure of. Empty details are not shown to customers.</p>
+        <p className="field-hint">Fill in only what you are sure of. Empty details are not shown to customers. Give the nutrition for one serving.</p>
         <TextArea label="Ingredients" rows={2} value={draft.ingredients} error={errors.ingredients} onChange={(event) => onChange({ ingredients: event.target.value })} />
         <TextField label="Allergens" hint="For example: dairy, nuts, gluten." value={draft.allergens} error={errors.allergens} onChange={(event) => onChange({ allergens: event.target.value })} />
         <div className="amount-grid">

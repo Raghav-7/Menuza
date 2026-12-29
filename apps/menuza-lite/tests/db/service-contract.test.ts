@@ -16,7 +16,7 @@ const business = (slug: string, patch: Partial<BusinessInput> = {}): BusinessInp
 });
 const dish = (categoryId: string, patch: Partial<MenuItemInput> = {}): MenuItemInput => ({
   categoryId, nameEn: 'Dosa', nameTa: 'தோசை', descriptionEn: '', descriptionTa: '', price: 90.5, foodType: 'veg', available: true,
-  imagePath: null, ingredients: '', allergens: '', servingG: null, calories: null, proteinG: null, carbsG: null, fatG: null, ...patch,
+  imagePath: null, ingredients: '', allergens: '', servingG: null, calories: null, proteinG: null, carbsG: null, fatG: null, fibreG: null, sodiumMg: null, ...patch,
 });
 
 let emulator: Awaited<ReturnType<typeof startSupabaseEmulator>>;

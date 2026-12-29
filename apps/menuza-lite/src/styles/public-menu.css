@@ -79,7 +79,10 @@
 
 /* List */
 .pm-content { max-width: 1120px; margin: 0 auto; min-height: calc(100dvh - var(--toolbar)); padding: 0 var(--side) 24px; scroll-margin-top: var(--toolbar); }
-.pm-view-switch { display: flex; justify-content: flex-end; gap: 4px; margin: 14px -8px -58px 0; position: relative; z-index: 1; }
+.pm-view-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px -8px -58px 0; position: relative; z-index: 1; }
+.pm-view-switch div { display: flex; gap: 4px; margin-left: auto; }
+.pm-view-switch p { color: var(--ink-soft); font-weight: 600; }
+.pm-view-switch.pm-view-found { margin-bottom: -10px; }
 .pm-view-switch button { min-height: 44px; min-width: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--ink-soft); font-size: 0.9375rem; }
 .pm-view-switch [aria-pressed='true'] { color: var(--ink); font-weight: 700; text-decoration: underline 2px var(--theme); text-underline-offset: 6px; }
 .pm-section { scroll-margin-top: calc(var(--toolbar) - 20px); padding-top: 24px; }
@@ -94,6 +97,9 @@
 .pm-dish-text .food-mark { height: 1.4375rem; }
 .pm-dish-text h3 { font-size: 1.125rem; font-weight: 650; line-height: 1.3; }
 .pm-dish-text p { grid-column: 1 / -1; color: var(--ink-soft); font-size: 0.9688rem; line-height: 1.4; margin-top: 2px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.pm-dish-text .pm-dish-more { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 0.875rem; font-weight: 600; }
+.pm-dish-more span[aria-hidden] { display: inline-flex; align-items: center; color: var(--theme); }
+.pm-dish-more svg { width: 15px; height: 15px; }
 .pm-dish-text h3:lang(ta), .pm-dish-text p:lang(ta) { line-height: 1.5; }
 .pm-dish-open { overflow-wrap: anywhere; padding: 0; border: 0; background: none; font-weight: inherit; text-align: left; line-height: inherit; }
 /* The whole row opens the dish; the quantity buttons sit above this layer. */
@@ -152,10 +158,10 @@
 .pm-facts dt, .pm-details h3 { font-size: 1rem; font-weight: 700; }
 .pm-facts dd { margin: 0; color: var(--ink-soft); }
 .pm-hint { padding: 10px 14px; border-radius: 10px; background: var(--theme-wash); }
-.pm-nutrition { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 12px; margin: 6px 0 0; }
-.pm-nutrition div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
-.pm-nutrition dt { font-size: 0.9375rem; color: var(--ink-soft); }
-.pm-nutrition dd { margin: 0; font-weight: 700; font-size: 1.125rem; }
+.pm-nutrition { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0 10px; }
+.pm-nutrition div { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--theme) 16%, transparent); border-radius: 12px; background: var(--theme-wash); }
+.pm-nutrition dt { font-size: 0.875rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+.pm-nutrition dd { margin: 0; color: var(--theme-deep); font-weight: 750; font-size: 1.125rem; }
 .pm-details-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .pm-details-foot .pm-price { font-size: 1.5rem; }
 .pm-details-foot .pm-add { background: var(--theme); color: #fff; min-width: 168px; height: 48px; }
@@ -193,14 +199,14 @@
 /* Book: a framed cover, cream pages that turn on their left edge, and dishes that slide in. */
 .pm-as-book { --paper: #fffdf8; --paper-shade: #faf6ec; --paper-line: #ebe4d5; --bar: 0px; }
 .pm-as-book.pm-with-bar { --bar: 76px; }
-.pm-as-book .pm-view-switch { margin: 4px -8px 4px 0; }
+.pm-as-book .pm-view-switch, .pm-as-book .pm-view-switch.pm-view-found { margin: 4px -8px 4px 0; }
 .pm-as-book .pm-tabs { gap: 8px; align-items: start; }
 .pm-as-book .pm-tabs button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 99px; font-size: 1rem; transition: background 0.2s, color 0.2s, transform 0.2s, box-shadow 0.2s; }
 .pm-as-book .pm-tabs [aria-current] { background: var(--theme); border-color: var(--theme); color: #fff; transform: translateY(-2px); box-shadow: 0 5px 12px rgb(16 44 53 / 20%); }
 .pm-as-book .pm-tabs button:focus-visible { box-shadow: inset 0 0 0 2px var(--ground), inset 0 0 0 5px var(--ink); }
 .pm-as-book .pm-tabs { padding-top: 3px; height: 54px; }
 
-.pm-book { overflow-x: clip; margin: 0 calc(-1 * var(--side)); padding: 0 12px; touch-action: pan-y; }
+.pm-book { overflow-x: clip; margin: 0 calc(-1 * var(--side)); padding: 0 12px; touch-action: pan-y pinch-zoom; }
 .pm-book:focus-visible { box-shadow: none; }
 .pm-book:focus-visible .pm-page, .pm-book:focus-visible .pm-book-cover { box-shadow: inset 0 0 0 3px var(--ink); }
 .pm-book-stage { position: relative; height: clamp(380px, calc(100dvh - var(--toolbar) - 132px - var(--bar)), 660px); perspective: 1600px; transition: transform 0.88s cubic-bezier(0.6, 0.02, 0.24, 1), height 0.3s; animation: pm-book-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
@@ -216,7 +222,7 @@
 .pm-page-head h2 { min-width: 0; overflow-wrap: anywhere; font-size: 1.375rem; font-weight: 750; color: var(--theme-deep); }
 .pm-page-head span { flex: none; padding: 3px 12px; border-radius: 99px; background: var(--theme-wash); color: var(--theme-deep); font-size: 0.875rem; font-weight: 650; }
 /* A scroller does not inherit touch-action, and without it a sideways swipe leaves the menu. */
-.pm-page-body { touch-action: pan-y; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 18px; }
+.pm-page-body { touch-action: pan-y pinch-zoom; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 18px; }
 .pm-page-body .pm-dish { border-bottom: 1px dashed #dcd2bd; }
 .pm-page-body .pm-dish:last-child { border-bottom: 0; }
 .pm-page-foot { min-height: 48px; border-top: 1px solid var(--paper-line); background: linear-gradient(to right, rgb(16 44 53 / 13%), transparent 16px) var(--paper-shade); color: var(--ink-soft); font-size: 0.9375rem; }
@@ -235,11 +241,11 @@
 .pm-book-frame { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; height: 100%; padding: 22px 16px 18px; border: 1.5px solid rgb(255 255 255 / 38%); border-radius: 14px; outline: 1px solid rgb(255 255 255 / 14%); outline-offset: -9px; text-align: center; line-height: 1.45; }
 /* Long texts scroll here, so that the button below is always in sight. */
 .pm-book-text, .pm-page-body { scrollbar-width: thin; }
-.pm-book-text { scrollbar-color: rgb(255 255 255 / 50%) transparent; flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding-top: 8px; }
+.pm-book-text { scrollbar-color: rgb(255 255 255 / 50%) transparent; flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y pinch-zoom; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding-top: 8px; }
 .pm-book-text > div { display: grid; gap: 8px; justify-items: center; width: 100%; max-width: 380px; }
 .pm-book-kind { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
 .pm-book-kind:lang(ta) { letter-spacing: 0; }
-.pm-crest { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 8px; border: 1.5px solid rgb(255 255 255 / 55%); border-radius: 50%; overflow: hidden; background: rgb(255 255 255 / 12%); font-size: 2.125rem; font-weight: 700; line-height: 1; animation: pm-crest 4.5s ease-in-out infinite; }
+.pm-crest { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 8px; border: 1.5px solid rgb(255 255 255 / 55%); border-radius: 50%; overflow: hidden; background: rgb(255 255 255 / 12%); font-size: 2.125rem; font-weight: 700; line-height: 1; animation: pm-crest 4.5s ease-in-out 2; }
 .pm-leaf:not(.pm-leaf-open) .pm-crest { animation-play-state: paused; }
 .pm-book-name { font-size: clamp(1.625rem, 7.6vw, 2.125rem); font-weight: 750; line-height: 1.12; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .pm-book-table { padding: 3px 14px; border-radius: 99px; background: #fff; color: var(--theme-deep); font-weight: 700; }
@@ -247,7 +253,8 @@
 .pm-book-frame > button { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; max-width: 380px; min-height: 50px; border: 0; border-radius: 10px; background: #fff; color: var(--theme-deep); font-weight: 750; }
 .pm-book-frame button:focus-visible { box-shadow: 0 0 0 2px var(--deep), 0 0 0 5px #fff; }
 
-.pm-back { transform: rotateY(180deg); display: grid; place-items: center; border-radius: 18px 4px 4px 18px; background: linear-gradient(135deg, #f3efe6, #eae3d5); border-color: #ddd5c5; color: #8a7c5f; }
+/* Never touched: without this the hidden back of an open page catches the finger, and its dishes do not scroll. */
+.pm-back { pointer-events: none; transform: rotateY(180deg); display: grid; place-items: center; border-radius: 18px 4px 4px 18px; background: linear-gradient(135deg, #f3efe6, #eae3d5); border-color: #ddd5c5; color: #8a7c5f; }
 .pm-back > .kolam { position: absolute; inset: 0; opacity: 0.22; }
 .pm-back span { position: relative; max-width: 80%; padding: 14px 26px; border-radius: 10px; background: #f3efe6; color: var(--theme-deep); font-size: 1.625rem; font-weight: 750; line-height: 1.35; text-align: center; }
 

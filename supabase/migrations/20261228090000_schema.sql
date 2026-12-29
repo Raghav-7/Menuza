@@ -113,6 +113,8 @@ create table public.menu_items (
   protein_g numeric(7, 1) check (protein_g between 0 and 99999.9),
   carbs_g numeric(7, 1) check (carbs_g between 0 and 99999.9),
   fat_g numeric(7, 1) check (fat_g between 0 and 99999.9),
+  fibre_g numeric(7, 1) check (fibre_g between 0 and 99999.9),
+  sodium_mg numeric(7, 1) check (sodium_mg between 0 and 99999.9),
   position integer not null check (position >= 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

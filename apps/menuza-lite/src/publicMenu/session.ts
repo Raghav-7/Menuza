@@ -1,5 +1,8 @@
-/** Session storage that behaves as if empty when the browser blocks it. */
+import { isFramed } from '../utils/framed';
+
+/** Session storage that behaves as if empty when the browser blocks it, and in the owner's preview, which would share it with the dashboard. */
 export function readSession(key: string): string | null {
+  if (isFramed()) return null;
   try {
     return window.sessionStorage.getItem(key);
   } catch {
@@ -8,6 +11,7 @@ export function readSession(key: string): string | null {
 }
 
 export function writeSession(key: string, value: string): void {
+  if (isFramed()) return;
   try {
     window.sessionStorage.setItem(key, value);
   } catch {

@@ -105,7 +105,7 @@ describe('prices and amounts', () => {
 describe('forms', () => {
   const dish: ItemDraft = {
     nameEn: ' Dosa ', nameTa: '', descriptionEn: '', descriptionTa: '', categoryId: 'c', price: '90', foodType: 'veg', available: true, imagePath: null,
-    ingredients: '', allergens: '', servingG: '', calories: '', proteinG: '', carbsG: '', fatG: '',
+    ingredients: '', allergens: '', servingG: '', calories: '', proteinG: '', carbsG: '', fatG: '', fibreG: '', sodiumMg: '',
   };
   it('accepts a dish with only the essentials', () => {
     expect(validateItem(dish)).toMatchObject({ ok: true, value: { nameEn: 'Dosa', price: 90, calories: null } });

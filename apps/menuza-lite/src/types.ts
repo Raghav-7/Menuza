@@ -54,6 +54,8 @@ export interface PublicItem {
   proteinG: number | null;
   carbsG: number | null;
   fatG: number | null;
+  fibreG: number | null;
+  sodiumMg: number | null;
 }
 export interface MenuItem extends PublicItem { businessId: string; position: number }
 export type MenuItemInput = Omit<PublicItem, 'id'>;

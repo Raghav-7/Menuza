@@ -34,7 +34,7 @@ const ident = (name: string) => {
 /** opening_hours is the only JSON column, and the only array sent to a table. */
 const columnValue = (column: string, value: unknown) => (column === 'opening_hours' ? JSON.stringify(value) : value);
 /** node-postgres style drivers return numeric as text; PostgREST returns numbers. */
-const NUMERIC = new Set(['price', 'serving_g', 'calories', 'protein_g', 'carbs_g', 'fat_g']);
+const NUMERIC = new Set(['price', 'serving_g', 'calories', 'protein_g', 'carbs_g', 'fat_g', 'fibre_g', 'sodium_mg']);
 const toJson = (row: Row): Row => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, NUMERIC.has(key) && value !== null ? Number(value) : value]));
 
 async function rest(tx: Transaction, request: Request, url: URL): Promise<Reply> {

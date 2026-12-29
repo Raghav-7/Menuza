@@ -7,6 +7,7 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { useApi } from '../services/ApiProvider';
 import type { Language, PublicCategory, PublicMenu } from '../types';
 import { menuColours } from '../utils/colour';
+import { isFramed } from '../utils/framed';
 import { localized, localizedLang } from '../utils/localized';
 import { formatInr } from '../utils/money';
 import { orderSubtotal } from '../utils/whatsapp';
@@ -71,7 +72,7 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
   }, [staleIds, remove]);
 
   // Owners looking at a draft, or at the phone preview in their dashboard, are not customers.
-  const counted = business.status === 'published' && window.self === window.top;
+  const counted = business.status === 'published' && !isFramed();
   const event = { businessId: business.id, language, tableCode };
   const openCounted = useRef(false);
   useEffect(() => {
@@ -127,7 +128,7 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
 
   const showView = (next: 'list' | 'book') => {
     if (next === view) return;
-    if (next === 'book') setBookPage(COVER);
+    if (next === 'book') setBookPage(filtering ? '' : COVER);
     setView(next);
     writeSession(sessionKey(business.id, 'view'), next);
     content.current?.scrollIntoView();
@@ -168,12 +169,14 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
       />
       <main className="pm-content" ref={content}>
         {hasDishes && (
-          <div className="pm-view-switch" role="group" aria-label={t.view}>
-            <button type="button" aria-pressed={view === 'list'} onClick={() => showView('list')}>{t.list}</button>
-            <button type="button" aria-pressed={view === 'book'} onClick={() => showView('book')}>{t.book}</button>
+          <div className={`pm-view-switch ${filtering ? 'pm-view-found' : ''}`}>
+            <p role="status">{filtering ? t.found(sections.reduce((sum, section) => sum + section.items.length + section.combos.length, 0)) : ''}</p>
+            <div role="group" aria-label={t.view}>
+              <button type="button" aria-pressed={view === 'list'} onClick={() => showView('list')}>{t.list}</button>
+              <button type="button" aria-pressed={view === 'book'} onClick={() => showView('book')}>{t.book}</button>
+            </div>
           </div>
         )}
-        <p className="sr-only" role="status">{filtering ? t.found(sections.reduce((sum, section) => sum + section.items.length + section.combos.length, 0)) : ''}</p>
         {!hasDishes ? <EmptyState title={t.emptyTitle}>{t.emptyBody}</EmptyState>
           : sections.length === 0 ? (
             <EmptyState title={t.noMatches} action={<Button onClick={() => { setQuery(''); setVegOnly(false); }}>{t.showAll}</Button>}>{t.noMatchesBody}</EmptyState>
@@ -190,8 +193,8 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
         {hasDishes && !asBook && <ReviewLink business={business} t={t} />}
       </main>
       <footer className="pm-footer">
-        <span>{t.menuBy} <Link to="/" lang="en">Menuza</Link></span>
-        <Link to="/privacy">{t.privacy}</Link>
+        <span>{t.menuBy} <Link to="/" lang="en" target={isFramed() ? '_blank' : undefined}>Menuza</Link></span>
+        <Link to="/privacy" target={isFramed() ? '_blank' : undefined}>{t.privacy}</Link>
       </footer>
 
       {barVisible && (

@@ -3,6 +3,7 @@ import { FoodMark } from '../components/FoodMark';
 import type { Language, PublicItem } from '../types';
 import { localized, localizedLang } from '../utils/localized';
 import { formatInr } from '../utils/money';
+import { ChevronIcon } from './Icons';
 import { MenuImage } from './MenuImage';
 import { QuantityControl } from './QuantityControl';
 import { STRINGS } from './strings';
@@ -19,6 +20,8 @@ interface Props {
 export const DishRow = memo(function DishRow({ item, language, quantity, onOpen, onChange }: Props) {
   const t = STRINGS[language];
   const name = localized(language, item.nameEn, item.nameTa);
+  const hasNutrition = [item.calories, item.proteinG, item.carbsG, item.fatG, item.fibreG, item.sodiumMg].some((value) => value !== null);
+  const hasMore = hasNutrition || Boolean(item.ingredients.trim() || item.allergens.trim());
   const description = localized(language, item.descriptionEn, item.descriptionTa);
   return (
     <li className={`pm-dish ${item.available ? '' : 'pm-dish-off'}`}>
@@ -28,6 +31,13 @@ export const DishRow = memo(function DishRow({ item, language, quantity, onOpen,
           <button type="button" className="pm-dish-open" aria-haspopup="dialog" onClick={() => onOpen(item.id)}>{name}</button>
         </h3>
         {description && <p lang={localizedLang(language, item.descriptionTa)}>{description}</p>}
+        {/* The whole row opens the details, so this is a sign and not another button. */}
+        {hasMore && (
+          <p className="pm-dish-more">
+            {item.calories !== null && <span>{item.calories} kcal</span>}
+            <span aria-hidden="true">{hasNutrition ? t.nutrition : t.details}<ChevronIcon /></span>
+          </p>
+        )}
       </div>
       <div className="pm-dish-side">
         <strong className="pm-price">{formatInr(item.price)}</strong>

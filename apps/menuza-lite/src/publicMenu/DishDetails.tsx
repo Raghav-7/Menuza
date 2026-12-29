@@ -14,8 +14,8 @@ export function DishDetails({ item, language, quantity, onChange, onClose }: Pro
   const name = localized(language, item.nameEn, item.nameTa);
   const description = localized(language, item.descriptionEn, item.descriptionTa);
   const nutrition = [
-    [t.serving, item.servingG, 'g'], [t.calories, item.calories, 'kcal'], [t.protein, item.proteinG, 'g'],
-    [t.carbs, item.carbsG, 'g'], [t.fat, item.fatG, 'g'],
+    [t.calories, item.calories, 'kcal'], [t.protein, item.proteinG, 'g'],
+    [t.carbs, item.carbsG, 'g'], [t.fat, item.fatG, 'g'], [t.fibre, item.fibreG, 'g'], [t.sodium, item.sodiumMg, 'mg'],
   ] as const;
   const known = nutrition.filter(([, value]) => value !== null);
   return (
@@ -32,10 +32,11 @@ export function DishDetails({ item, language, quantity, onChange, onClose }: Pro
           {!item.allergens.trim() && <p className="pm-hint">{t.askAllergies}</p>}
           {known.length > 0 && (
             <section>
-              <h3>{t.nutrition}</h3>
+              <h3>{item.servingG === null ? t.nutritionServing : t.nutritionFor(item.servingG)}</h3>
               <dl className="pm-nutrition">
                 {known.map(([label, value, unit]) => <div key={label}><dt>{label}</dt><dd>{value} {unit}</dd></div>)}
               </dl>
+              {item.calories !== null && <p className="pm-hint">{t.dailyEnergy}</p>}
             </section>
           )}
           <div className="pm-sheet-foot pm-details-foot">

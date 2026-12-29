@@ -55,7 +55,7 @@ export function validateCombo(draft: ComboDraft): Validated<ComboInput> {
   return finish(value, errors);
 }
 
-type AmountField = 'servingG' | 'calories' | 'proteinG' | 'carbsG' | 'fatG';
+type AmountField = 'servingG' | 'calories' | 'proteinG' | 'carbsG' | 'fatG' | 'fibreG' | 'sodiumMg';
 /** The dish form as typed: numbers are still text. */
 export type ItemDraft = Omit<MenuItemInput, 'price' | AmountField> & Record<'price' | AmountField, string>;
 
@@ -88,7 +88,7 @@ export function validateItem(draft: ItemDraft): Validated<MenuItemInput> {
     {
       ...draft, ...text, price: price ?? 0,
       servingG: amount('servingG'), calories: amount('calories'), proteinG: amount('proteinG'),
-      carbsG: amount('carbsG'), fatG: amount('fatG'),
+      carbsG: amount('carbsG'), fatG: amount('fatG'), fibreG: amount('fibreG'), sodiumMg: amount('sodiumMg'),
     },
     errors,
   );

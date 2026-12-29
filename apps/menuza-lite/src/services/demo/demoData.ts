@@ -24,8 +24,8 @@ type Dish = {
   soldOut?: true;
   ingredients?: string;
   allergens?: string;
-  /** serving g, kcal, protein, carbs, fat */
-  nutrition?: [number, number, number, number, number];
+  /** Made-up sample figures: serving g, kcal, protein, carbs, fat, fibre, sodium mg */
+  nutrition?: [number, number, number, number, number, number, number];
 };
 type Section = { name: [en: string, ta: string]; dishes: Dish[] };
 
@@ -33,50 +33,50 @@ const MARINA: Section[] = [
   {
     name: ['Tiffin', 'டிபன்'],
     dishes: [
-      { name: ['Ghee Podi Idli', 'நெய் பொடி இட்லி'], about: ['Mini idlis tossed in gunpowder and ghee', 'பொடியும் நெய்யும் சேர்த்த மினி இட்லி'], price: 90, ingredients: 'Rice, urad dal, chilli podi, ghee', allergens: 'Dairy' },
-      { name: ['Masala Dosa', 'மசாலா தோசை'], about: ['Crisp dosa with potato masala, sambar and two chutneys', 'உருளைக்கிழங்கு மசாலா, சாம்பார், இரண்டு சட்னியுடன்'], price: 110, ingredients: 'Rice, urad dal, potato, onion, curry leaves' },
-      { name: ['Ven Pongal', 'வெண் பொங்கல்'], about: ['Soft rice and moong dal with pepper, cumin and cashew', 'மிளகு, சீரகம், முந்திரி சேர்த்த பொங்கல்'], price: 95, ingredients: 'Rice, moong dal, ghee, pepper, cashew', allergens: 'Dairy, cashew' },
-      { name: ['Medu Vada (2)', 'மெது வடை (2)'], about: ['Fried fresh, served with coconut chutney', 'சுடச்சுட, தேங்காய் சட்னியுடன்'], price: 70, soldOut: true, ingredients: 'Urad dal, pepper, curry leaves' },
+      { name: ['Ghee Podi Idli', 'நெய் பொடி இட்லி'], about: ['Mini idlis tossed in gunpowder and ghee', 'பொடியும் நெய்யும் சேர்த்த மினி இட்லி'], price: 90, ingredients: 'Rice, urad dal, chilli podi, ghee', allergens: 'Dairy', nutrition: [160, 290, 8, 42, 10, 3, 480] },
+      { name: ['Masala Dosa', 'மசாலா தோசை'], about: ['Crisp dosa with potato masala, sambar and two chutneys', 'உருளைக்கிழங்கு மசாலா, சாம்பார், இரண்டு சட்னியுடன்'], price: 110, ingredients: 'Rice, urad dal, potato, onion, curry leaves', nutrition: [210, 360, 8, 54, 12, 4, 620] },
+      { name: ['Ven Pongal', 'வெண் பொங்கல்'], about: ['Soft rice and moong dal with pepper, cumin and cashew', 'மிளகு, சீரகம், முந்திரி சேர்த்த பொங்கல்'], price: 95, ingredients: 'Rice, moong dal, ghee, pepper, cashew', allergens: 'Dairy, cashew', nutrition: [250, 380, 10, 52, 14, 3, 560] },
+      { name: ['Medu Vada (2)', 'மெது வடை (2)'], about: ['Fried fresh, served with coconut chutney', 'சுடச்சுட, தேங்காய் சட்னியுடன்'], price: 70, soldOut: true, ingredients: 'Urad dal, pepper, curry leaves', nutrition: [100, 270, 9, 26, 14, 5, 430] },
     ],
   },
   {
     name: ['Starters', 'தொடக்க உணவுகள்'],
     dishes: [
-      { name: ['Chicken 65', 'சிக்கன் 65'], about: ['Spicy fried chicken with curry leaves', 'கறிவேப்பிலையுடன் காரமான பொரித்த கோழி'], price: 210, type: 'non_veg', ingredients: 'Chicken, curd, chilli, curry leaves', allergens: 'Dairy' },
-      { name: ['Paneer Tikka', 'பன்னீர் டிக்கா'], about: ['Char-grilled paneer with capsicum and onion', 'குடைமிளகாய், வெங்காயத்துடன் சுட்ட பன்னீர்'], price: 220, ingredients: 'Paneer, curd, capsicum, tikka spices', allergens: 'Dairy', nutrition: [180, 280, 16, 10, 19] },
-      { name: ['Nethili Fry', 'நெத்திலி வறுவல்'], about: ['Crisp anchovies, straight from Kasimedu', 'காசிமேட்டிலிருந்து வந்த மொறுமொறு நெத்திலி'], price: 240, type: 'non_veg', ingredients: 'Anchovy, chilli, turmeric, rice flour', allergens: 'Fish' },
+      { name: ['Chicken 65', 'சிக்கன் 65'], about: ['Spicy fried chicken with curry leaves', 'கறிவேப்பிலையுடன் காரமான பொரித்த கோழி'], price: 210, type: 'non_veg', ingredients: 'Chicken, curd, chilli, curry leaves', allergens: 'Dairy', nutrition: [180, 370, 29, 12, 23, 1, 780] },
+      { name: ['Paneer Tikka', 'பன்னீர் டிக்கா'], about: ['Char-grilled paneer with capsicum and onion', 'குடைமிளகாய், வெங்காயத்துடன் சுட்ட பன்னீர்'], price: 220, ingredients: 'Paneer, curd, capsicum, tikka spices', allergens: 'Dairy', nutrition: [180, 280, 16, 10, 19, 2, 410] },
+      { name: ['Nethili Fry', 'நெத்திலி வறுவல்'], about: ['Crisp anchovies, straight from Kasimedu', 'காசிமேட்டிலிருந்து வந்த மொறுமொறு நெத்திலி'], price: 240, type: 'non_veg', ingredients: 'Anchovy, chilli, turmeric, rice flour', allergens: 'Fish', nutrition: [150, 310, 27, 14, 16, 1, 690] },
     ],
   },
   {
     name: ['Biryani & Meals', 'பிரியாணி & சாப்பாடு'],
     dishes: [
-      { name: ['Chicken Biryani', 'சிக்கன் பிரியாணி'], about: ['Seeraga samba rice, tender chicken, onion raita', 'சீரக சம்பா அரிசி, கோழி, வெங்காய பச்சடி'], price: 260, type: 'non_veg', ingredients: 'Seeraga samba rice, chicken, ghee, mint, whole spices', allergens: 'Dairy', nutrition: [350, 540, 28, 58, 21] },
-      { name: ['Mutton Biryani', 'மட்டன் பிரியாணி'], about: ['Slow-cooked mutton in the same samba rice', 'மெதுவாக வெந்த மட்டனுடன் சீரக சம்பா'], price: 340, type: 'non_veg', ingredients: 'Seeraga samba rice, mutton, ghee, mint, whole spices', allergens: 'Dairy' },
-      { name: ['Egg Biryani', 'முட்டை பிரியாணி'], about: ['Biryani rice with two boiled eggs', 'இரண்டு வேகவைத்த முட்டைகளுடன்'], price: 180, type: 'egg', ingredients: 'Seeraga samba rice, egg, ghee, mint', allergens: 'Egg, dairy' },
-      { name: ['South Indian Meals', 'தென்னிந்திய சாப்பாடு'], about: ['Rice, sambar, rasam, kootu, poriyal, curd and appalam', 'சாதம், சாம்பார், ரசம், கூட்டு, பொரியல், தயிர், அப்பளம்'], price: 150, allergens: 'Dairy' },
+      { name: ['Chicken Biryani', 'சிக்கன் பிரியாணி'], about: ['Seeraga samba rice, tender chicken, onion raita', 'சீரக சம்பா அரிசி, கோழி, வெங்காய பச்சடி'], price: 260, type: 'non_veg', ingredients: 'Seeraga samba rice, chicken, ghee, mint, whole spices', allergens: 'Dairy', nutrition: [350, 540, 28, 58, 21, 3, 890] },
+      { name: ['Mutton Biryani', 'மட்டன் பிரியாணி'], about: ['Slow-cooked mutton in the same samba rice', 'மெதுவாக வெந்த மட்டனுடன் சீரக சம்பா'], price: 340, type: 'non_veg', ingredients: 'Seeraga samba rice, mutton, ghee, mint, whole spices', allergens: 'Dairy', nutrition: [350, 610, 30, 57, 28, 3, 920] },
+      { name: ['Egg Biryani', 'முட்டை பிரியாணி'], about: ['Biryani rice with two boiled eggs', 'இரண்டு வேகவைத்த முட்டைகளுடன்'], price: 180, type: 'egg', ingredients: 'Seeraga samba rice, egg, ghee, mint', allergens: 'Egg, dairy', nutrition: [320, 470, 16, 60, 17, 3, 780] },
+      { name: ['South Indian Meals', 'தென்னிந்திய சாப்பாடு'], about: ['Rice, sambar, rasam, kootu, poriyal, curd and appalam', 'சாதம், சாம்பார், ரசம், கூட்டு, பொரியல், தயிர், அப்பளம்'], price: 150, allergens: 'Dairy', nutrition: [550, 720, 18, 122, 16, 11, 1150] },
     ],
   },
   {
     name: ['Parotta', 'பரோட்டா'],
     dishes: [
-      { name: ['Kothu Parotta', 'கொத்து பரோட்டா'], about: ['Parotta minced on the tawa with egg and salna', 'முட்டை, சால்னாவுடன் கொத்திய பரோட்டா'], price: 180, type: 'egg', soldOut: true, ingredients: 'Maida parotta, egg, onion, tomato, salna', allergens: 'Gluten, egg', nutrition: [280, 480, 15, 62, 18] },
+      { name: ['Kothu Parotta', 'கொத்து பரோட்டா'], about: ['Parotta minced on the tawa with egg and salna', 'முட்டை, சால்னாவுடன் கொத்திய பரோட்டா'], price: 180, type: 'egg', soldOut: true, ingredients: 'Maida parotta, egg, onion, tomato, salna', allergens: 'Gluten, egg', nutrition: [280, 480, 15, 62, 18, 4, 760] },
       // No Tamil description, to show how the menu falls back.
-      { name: ['Veg Kurma Parotta', 'வெஜ் குருமா பரோட்டா'], about: ['Two layered parottas with vegetable kurma', ''], price: 120, ingredients: 'Maida, coconut, carrot, beans, peas', allergens: 'Gluten, coconut' },
+      { name: ['Veg Kurma Parotta', 'வெஜ் குருமா பரோட்டா'], about: ['Two layered parottas with vegetable kurma', ''], price: 120, ingredients: 'Maida, coconut, carrot, beans, peas', allergens: 'Gluten, coconut', nutrition: [260, 460, 10, 61, 19, 6, 680] },
     ],
   },
   {
     name: ['Beverages', 'பானங்கள்'],
     dishes: [
-      { name: ['Filter Coffee', 'ஃபில்டர் காபி'], about: ['Strong decoction, frothed the old way', 'பாரம்பரிய முறையில் நுரை பொங்கும் காபி'], price: 55, ingredients: 'Coffee-chicory decoction, milk, sugar', allergens: 'Dairy', nutrition: [150, 110, 4, 14, 4] },
-      { name: ['Rose Milk', 'ரோஸ் மில்க்'], about: ['Chilled milk with rose syrup', 'ரோஜா சிரப் சேர்த்த குளிர்ந்த பால்'], price: 60, allergens: 'Dairy' },
+      { name: ['Filter Coffee', 'ஃபில்டர் காபி'], about: ['Strong decoction, frothed the old way', 'பாரம்பரிய முறையில் நுரை பொங்கும் காபி'], price: 55, ingredients: 'Coffee-chicory decoction, milk, sugar', allergens: 'Dairy', nutrition: [150, 110, 4, 14, 4, 0, 60] },
+      { name: ['Rose Milk', 'ரோஸ் மில்க்'], about: ['Chilled milk with rose syrup', 'ரோஜா சிரப் சேர்த்த குளிர்ந்த பால்'], price: 60, allergens: 'Dairy', nutrition: [200, 170, 6, 26, 5, 0, 90] },
       { name: ['Fresh Lime Soda', 'எலுமிச்சை சோடா'], about: ['Sweet, salt or both', 'இனிப்பு, உப்பு அல்லது இரண்டும்'], price: 50 },
     ],
   },
   {
     name: ['Desserts', 'இனிப்புகள்'],
     dishes: [
-      { name: ['Elaneer Payasam', 'இளநீர் பாயசம்'], about: ['Tender coconut in chilled coconut milk', 'குளிர்ந்த தேங்காய்ப் பாலில் இளநீர் வழுக்கை'], price: 110, allergens: 'Coconut, dairy' },
-      { name: ['Jigarthanda', 'ஜிகர்தண்டா'], about: ['Madurai’s own: milk, sarsaparilla and ice cream', 'மதுரை ஸ்பெஷல்: பால், நன்னாரி, ஐஸ்கிரீம்'], price: 95, allergens: 'Dairy' },
+      { name: ['Elaneer Payasam', 'இளநீர் பாயசம்'], about: ['Tender coconut in chilled coconut milk', 'குளிர்ந்த தேங்காய்ப் பாலில் இளநீர் வழுக்கை'], price: 110, allergens: 'Coconut, dairy', nutrition: [150, 240, 3, 28, 13, 2, 45] },
+      { name: ['Jigarthanda', 'ஜிகர்தண்டா'], about: ['Madurai’s own: milk, sarsaparilla and ice cream', 'மதுரை ஸ்பெஷல்: பால், நன்னாரி, ஐஸ்கிரீம்'], price: 95, allergens: 'Dairy', nutrition: [250, 330, 8, 46, 12, 1, 140] },
     ],
   },
 ];
@@ -85,16 +85,16 @@ const MYLAPORE: Section[] = [
   {
     name: ['Coffee & Tea', 'காபி & டீ'],
     dishes: [
-      { name: ['Degree Coffee', 'டிகிரி காபி'], about: ['Pure milk, first decoction', 'முதல் டிகாக்‌ஷன், சுத்தமான பால்'], price: 45, allergens: 'Dairy' },
-      { name: ['Sukku Coffee', 'சுக்கு காபி'], about: ['Dry ginger, pepper and palm jaggery. No milk', 'சுக்கு, மிளகு, கருப்பட்டி. பால் இல்லை'], price: 40 },
-      { name: ['Ginger Tea', 'இஞ்சி டீ'], about: ['Boiled with crushed ginger', 'இடித்த இஞ்சியுடன் கொதிக்க வைத்தது'], price: 30, allergens: 'Dairy' },
+      { name: ['Degree Coffee', 'டிகிரி காபி'], about: ['Pure milk, first decoction', 'முதல் டிகாக்‌ஷன், சுத்தமான பால்'], price: 45, allergens: 'Dairy', nutrition: [150, 105, 4, 13, 4, 0, 55] },
+      { name: ['Sukku Coffee', 'சுக்கு காபி'], about: ['Dry ginger, pepper and palm jaggery. No milk', 'சுக்கு, மிளகு, கருப்பட்டி. பால் இல்லை'], price: 40, nutrition: [150, 60, 0, 15, 0, 0, 10] },
+      { name: ['Ginger Tea', 'இஞ்சி டீ'], about: ['Boiled with crushed ginger', 'இடித்த இஞ்சியுடன் கொதிக்க வைத்தது'], price: 30, allergens: 'Dairy', nutrition: [150, 85, 3, 12, 3, 0, 45] },
     ],
   },
   {
     name: ['Snacks', 'சிற்றுண்டி'],
     dishes: [
-      { name: ['Keerai Vadai', 'கீரை வடை'], about: ['Crisp dal vadai with greens', 'கீரை சேர்த்த மொறுமொறு வடை'], price: 35 },
-      { name: ['Egg Puff', 'முட்டை பஃப்ஸ்'], about: ['Baked every evening at four', 'தினமும் மாலை நான்கு மணிக்கு'], price: 30, type: 'egg', allergens: 'Gluten, egg' },
+      { name: ['Keerai Vadai', 'கீரை வடை'], about: ['Crisp dal vadai with greens', 'கீரை சேர்த்த மொறுமொறு வடை'], price: 35, nutrition: [45, 125, 5, 13, 6, 3, 190] },
+      { name: ['Egg Puff', 'முட்டை பஃப்ஸ்'], about: ['Baked every evening at four', 'தினமும் மாலை நான்கு மணிக்கு'], price: 30, type: 'egg', allergens: 'Gluten, egg', nutrition: [85, 260, 7, 23, 15, 1, 320] },
     ],
   },
 ];
@@ -106,13 +106,13 @@ function buildMenu(businessId: string, sections: Section[]): { categories: Categ
     const categoryId = `${businessId}-c${s + 1}`;
     categories.push({ id: categoryId, businessId, nameEn: section.name[0], nameTa: section.name[1], position: s, enabled: true });
     for (const dish of section.dishes) {
-      const [servingG, calories, proteinG, carbsG, fatG] = dish.nutrition ?? [null, null, null, null, null];
+      const [servingG, calories, proteinG, carbsG, fatG, fibreG, sodiumMg] = dish.nutrition ?? [null, null, null, null, null, null, null];
       items.push({
         id: `${businessId}-i${items.length + 1}`, businessId, categoryId, position: items.length,
         nameEn: dish.name[0], nameTa: dish.name[1], descriptionEn: dish.about[0], descriptionTa: dish.about[1],
         price: dish.price, foodType: dish.type ?? 'veg', available: !dish.soldOut, imagePath: null,
         ingredients: dish.ingredients ?? '', allergens: dish.allergens ?? '',
-        servingG, calories, proteinG, carbsG, fatG,
+        servingG, calories, proteinG, carbsG, fatG, fibreG, sodiumMg,
       });
     }
   });

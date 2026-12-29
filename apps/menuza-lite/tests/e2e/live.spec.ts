@@ -418,7 +418,7 @@ test('long words wrap, and a sideways swipe stays inside the book', async ({ pag
   });
   expect(name).toBeLessThanOrEqual((await page.locator('.pm-price').first().boundingBox())?.x ?? 0);
   await page.getByRole('button', { name: 'புத்தகம்' }).click();
-  expect(await page.locator('.pm-page-body').first().evaluate((body) => getComputedStyle(body).touchAction)).toBe('pan-y');
+  expect(await page.locator('.pm-page-body').first().evaluate((body) => getComputedStyle(body).touchAction)).toBe('pan-y pinch-zoom');
   await signIn(page, email);
   for (const path of ['/dashboard/menu', '/dashboard/categories']) {
     await page.goto(path);
@@ -494,6 +494,11 @@ test('an owner sees the menu at a phone’s size, and that visit is not counted'
   // Scaling leaves fractions of a pixel, so not quite 1.
   for (const edge of [page.locator('iframe'), page.getByRole('link', { name: 'Open full page' })]) await expect(edge).toBeInViewport({ ratio: 0.99 });
   expect(counted).toEqual([]);
+  // Escape closes the preview from inside the menu, and nothing of it stays in the dashboard's tab.
+  await menu.getByRole('button', { name: 'Add Masala Dosa' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('iframe')).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith('menuza.menu')))).toEqual([]);
 
   // The same address opened by a customer is counted.
   const seen = page.waitForRequest(/track_event/);

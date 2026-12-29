@@ -57,6 +57,8 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-36 | AC-3 | An administrator pauses a menu and switches it on again | Customers cannot open it and nothing is counted; the owner is told; it returns unchanged | `security.test.ts`, `live.spec.ts` | Pass |
 | TC-37 | AC-5 | Save a review link that is not Google's | Refused by the form and the database | `security.test.ts`, `combo-colour.test.ts` | Pass |
 | TC-38 | AC-1 | An owner opens View menu on a computer and picks a phone size | The real menu at exactly that width; the visit is not counted; other sites cannot frame it | `live.spec.ts`, `owner-business.test.tsx` | Pass |
+| TC-39 | AC-2 | Open a dish with nutrition figures, one with some and one with none | Only the figures the restaurant entered, per serving; nothing about nutrition when there are none | `public-menu.test.tsx`, `service-contract.test.ts` | Pass |
+| TC-40 | AC-2 | With a finger on a phone size, scroll a long book page, then swipe sideways | The dishes scroll; the page turns | `demo.spec.ts` | Pass |
 
 ## Results
 

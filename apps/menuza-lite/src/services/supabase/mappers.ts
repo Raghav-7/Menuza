@@ -27,7 +27,7 @@ function toPublicItem(row: PublicMenuJson['items'][number]): PublicItem {
     descriptionEn: row.description_en, descriptionTa: row.description_ta, price: Number(row.price),
     foodType: row.food_type, available: row.available, imagePath: row.image_path,
     ingredients: row.ingredients, allergens: row.allergens, servingG: row.serving_g, calories: row.calories,
-    proteinG: row.protein_g, carbsG: row.carbs_g, fatG: row.fat_g,
+    proteinG: row.protein_g, carbsG: row.carbs_g, fatG: row.fat_g, fibreG: row.fibre_g, sodiumMg: row.sodium_mg,
   };
 }
 export const toItem = (row: ItemRow): MenuItem => ({
@@ -82,7 +82,7 @@ const ITEM_COLUMNS = {
   categoryId: 'category_id', nameEn: 'name_en', nameTa: 'name_ta', descriptionEn: 'description_en',
   descriptionTa: 'description_ta', price: 'price', foodType: 'food_type', available: 'available',
   imagePath: 'image_path', ingredients: 'ingredients', allergens: 'allergens', servingG: 'serving_g',
-  calories: 'calories', proteinG: 'protein_g', carbsG: 'carbs_g', fatG: 'fat_g',
+  calories: 'calories', proteinG: 'protein_g', carbsG: 'carbs_g', fatG: 'fat_g', fibreG: 'fibre_g', sodiumMg: 'sodium_mg',
 } as const satisfies Record<keyof MenuItemInput, keyof ItemRow>;
 
 type Renamed<T, M extends Record<keyof T, string>> = { [K in keyof T as M[K]]: T[K] };

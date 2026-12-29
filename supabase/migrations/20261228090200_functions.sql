@@ -28,7 +28,7 @@ language sql stable security definer set search_path = '' as $$
         'price', i.price, 'food_type', i.food_type, 'available', i.available,
         'image_path', i.image_path, 'ingredients', i.ingredients, 'allergens', i.allergens,
         'serving_g', i.serving_g, 'calories', i.calories, 'protein_g', i.protein_g,
-        'carbs_g', i.carbs_g, 'fat_g', i.fat_g
+        'carbs_g', i.carbs_g, 'fat_g', i.fat_g, 'fibre_g', i.fibre_g, 'sodium_mg', i.sodium_mg
       ) order by i.position, i.created_at)
       from public.menu_items i
       join public.menu_categories c on c.id = i.category_id and c.enabled

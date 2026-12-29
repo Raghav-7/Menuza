@@ -16,7 +16,7 @@ export type ItemRow = {
   id: string; business_id: string; category_id: string; name_en: string; name_ta: string;
   description_en: string; description_ta: string; price: number; food_type: FoodType; available: boolean;
   image_path: string | null; ingredients: string; allergens: string; serving_g: number | null;
-  calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null;
+  calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; fibre_g: number | null; sodium_mg: number | null;
   position: number; created_at: string; updated_at: string;
 };
 export type ComboRow = {

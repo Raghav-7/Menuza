@@ -258,7 +258,7 @@ describe('public menu', () => {
     expect(keys(result)).toEqual(['business', 'categories', 'combos', 'items']);
     expect(keys(result?.business)).toEqual(['address', 'brand_color', 'cover_path', 'default_language', 'description', 'description_ta', 'google_review_url', 'id', 'logo_path', 'name', 'opening_hours', 'phone', 'slug', 'status', 'theme', 'whatsapp']);
     expect(keys(result?.categories[0])).toEqual(['id', 'name_en', 'name_ta']);
-    expect(keys(result?.items[0])).toEqual(['allergens', 'available', 'calories', 'carbs_g', 'category_id', 'description_en', 'description_ta', 'fat_g', 'food_type', 'id', 'image_path', 'ingredients', 'name_en', 'name_ta', 'price', 'protein_g', 'serving_g']);
+    expect(keys(result?.items[0])).toEqual(['allergens', 'available', 'calories', 'carbs_g', 'category_id', 'description_en', 'description_ta', 'fat_g', 'fibre_g', 'food_type', 'id', 'image_path', 'ingredients', 'name_en', 'name_ta', 'price', 'protein_g', 'serving_g', 'sodium_mg']);
   });
   it('keeps a draft to its owner', async () => {
     expect(await menu(null, 'meena-cafe')).toBeNull();
