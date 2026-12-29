@@ -31,7 +31,7 @@ The security header allows `*.supabase.co`. Add your domain to `connect-src` and
 
 ## Before printing QR codes
 
-A printed code holds the web address. Decide the final domain first, set it in Supabase and `VITE_PUBLIC_APP_URL`, and scan a test code with a phone on mobile data. Changing the domain or a restaurant's web address later breaks printed codes, unless the old domain keeps redirecting.
+A printed code holds the web address. Decide the final domain first, set it in Supabase and `VITE_PUBLIC_APP_URL`, and scan a test code with a phone on mobile data. Changing the domain later breaks printed codes, unless the old domain keeps redirecting. Changing only a restaurant's own address is safe: the old one keeps opening its menu.
 
 ## After publishing
 

@@ -24,6 +24,7 @@ The browser is treated as hostile. Hiding a page is convenience; PostgreSQL deci
 - Administrators are the rows of `platform_admins`. The app has no right to read or write that table: a row can only be added in the Supabase SQL editor. The two administrator functions check it themselves, and refuse everyone else.
 - An owner can change only the listed columns of their restaurant. `suspended_at` is not one of them, so a pause cannot be lifted from the browser.
 - A combo holds dish ids. `get_public_menu` matches them with the restaurant's own visible dishes and leaves out a combo with any other id.
+- An address a restaurant gives up stays reserved for it, so nobody can take over its printed codes. At most ten are kept, which stops one account from reserving many.
 - The review link must be one of Google's review or map addresses, so a menu cannot send customers to another site.
 - Sign-up details written by the user are used for the display name only.
 - Prices, text lengths, web addresses, phone numbers, hours, themes, colours and image paths are checked in the database as well as in the form.

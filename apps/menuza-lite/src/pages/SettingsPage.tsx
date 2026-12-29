@@ -52,7 +52,7 @@ export default function SettingsPage() {
             setSlugQuestion(null);
           }}
         >
-          <p><strong>QR codes you have already printed will stop working.</strong> You will need to print and replace all of them, including the ones on tables.</p>
+          <p><strong>QR codes you have already printed keep working.</strong> The old address stays yours and opens the same menu. New codes will use the new address.</p>
           <p className="address-change">Old: {menuUrl(publicOrigin(), business.slug)}<br />New: {menuUrl(publicOrigin(), slugQuestion.slug)}</p>
         </ConfirmDialog>
       )}

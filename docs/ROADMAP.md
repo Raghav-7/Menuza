@@ -8,7 +8,7 @@
 - **One combo price, no choices.** A combo cannot offer "any juice". It is hidden while one of its dishes is deleted or in a hidden category.
 - **Owners cannot download their menu.** Backups depend on the Supabase plan.
 - **Owners cannot delete their account in the app.** Deleting the user in Supabase removes the restaurant, menu and events. Its pictures must be deleted from the bucket separately.
-- **Changing a restaurant's web address breaks printed QR codes.** The app warns first.
+- **Old menu addresses keep working, up to ten for each restaurant.** Codes printed with one open the same menu. Changing the domain itself still breaks printed codes.
 - **Menu opens are not people.** A refresh counts again, by design: no visitor id is kept.
 - **A WhatsApp tap is not an order.** Menuza cannot see whether the message was sent.
 - **Prices are re-checked before sending, but not after.** The restaurant confirms the final amount.
@@ -18,12 +18,11 @@
 ## Next, in order of likely value
 
 1. A copy of the menu that owners can download, as their own backup.
-2. Old web addresses keep working after a change, so printed codes survive.
-3. Tamil owner dashboard.
-4. Staff logins that can only mark dishes sold out.
-5. Dish variants (half/full, small/large) and add-ons.
-6. Menus by time of day, such as breakfast until 11.
-7. Copying a menu from a spreadsheet.
-8. Several branches per owner.
+2. Tamil owner dashboard.
+3. Staff logins that can only mark dishes sold out.
+4. Dish variants (half/full, small/large) and add-ons.
+5. Menus by time of day, such as breakfast until 11.
+6. Copying a menu from a spreadsheet.
+7. Several branches per owner.
 
 Payments, POS, kitchen screens and the WhatsApp Business API stay out until restaurants ask for them.

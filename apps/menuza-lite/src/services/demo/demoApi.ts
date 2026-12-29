@@ -1,11 +1,11 @@
 import type { AnalyticsDays, AnalyticsSummary, Business, Language, SessionUser } from '../../types';
 import { imageExtension, prepareImage } from '../../utils/image';
 import { normalizeTableCode } from '../../utils/links';
-import { ApiError, type MenuzaApi } from '../api';
+import { ApiError, MAX_OLD_ADDRESSES, TOO_MANY_ADDRESSES, type MenuzaApi } from '../api';
 import { createDemoDb, type DemoDb, type StoredEvent } from './demoData';
 
-const DB_KEY = 'menuza.demo.v2.db';
-const SESSION_KEY = 'menuza.demo.v2.session';
+const DB_KEY = 'menuza.demo.v3.db';
+const SESSION_KEY = 'menuza.demo.v3.session';
 const DAY = 86_400_000;
 const IST = 330 * 60_000;
 
@@ -89,8 +89,12 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
       if (index >= 0 && row.businessId === businessId) row.position = index;
     }
   };
+  /** By its present address, or one it used before. */
+  const findBySlug = (db: DemoDb, slug: string) =>
+    db.businesses.find((row) => row.slug === slug) ?? db.businesses.find((row) => row.id === db.oldSlugs.find((old) => old.slug === slug)?.businessId);
+  const slugIsFree = (db: DemoDb, slug: string, ownerId: string) => (findBySlug(db, slug)?.ownerId ?? ownerId) === ownerId;
   const requireFreeSlug = (db: DemoDb, slug: string, ownerId: string) => {
-    if (db.businesses.some((business) => business.slug === slug && business.ownerId !== ownerId)) {
+    if (!slugIsFree(db, slug, ownerId)) {
       throw new ApiError('conflict', 'That web address is already taken. Try another one.');
     }
   };
@@ -148,12 +152,17 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
       update: async (id, patch) =>
         write((db) => {
           const business = requireMine(db, id);
-          if (patch.slug) requireFreeSlug(db, patch.slug, business.ownerId);
+          if (patch.slug && patch.slug !== business.slug) {
+            requireFreeSlug(db, patch.slug, business.ownerId);
+            const kept = db.oldSlugs.filter((old) => old.slug !== patch.slug);
+            if (kept.filter((old) => old.businessId === id).length >= MAX_OLD_ADDRESSES) throw new ApiError('validation', TOO_MANY_ADDRESSES);
+            db.oldSlugs = [...kept, { slug: business.slug, businessId: id }];
+          }
           return Object.assign(business, patch);
         }),
       isSlugAvailable: async (slug) => {
         const user = requireUser();
-        return !read().businesses.some((business) => business.slug === slug && business.ownerId !== user.id);
+        return slugIsFree(read(), slug, user.id);
       },
     },
 
@@ -276,7 +285,7 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
     publicMenu: {
       async get(slug) {
         const db = read();
-        const business = db.businesses.find((row) => row.slug === slug);
+        const business = findBySlug(db, slug);
         if (!business || ((business.status !== 'published' || business.suspended) && business.ownerId !== currentUser()?.id)) return null;
         const { ownerId: _owner, createdAt: _since, suspended, ...publicBusiness } = business;
         const categories = db.categories.filter((row) => row.businessId === business.id && row.enabled).sort(byPosition);

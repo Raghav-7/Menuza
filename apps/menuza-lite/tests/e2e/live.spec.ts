@@ -349,7 +349,7 @@ test('when the database cannot be reached, the menu and sign-in say so and recov
   await expect(page.getByRole('heading', { name: 'Test Mess' })).toBeVisible();
 });
 
-test('a taken web address is refused, and changing a used one warns about printed codes', async ({ page }) => {
+test('a taken web address is refused, and codes printed with an old one keep working', async ({ page }) => {
   const [other, mine] = await Promise.all([seedOwner(), seedOwner()]);
   await signIn(page, mine.email);
   await page.goto('/dashboard/settings');
@@ -359,10 +359,20 @@ test('a taken web address is refused, and changing a used one warns about printe
   await page.getByLabel('Menu web address').fill(wanted);
   await expect(page.getByText('This address is free to use.')).toBeVisible();
   await page.locator('.save-bar button[type=submit]').click();
-  const warning = page.getByRole('dialog');
-  await expect(warning).toContainText(/print/i);
-  await warning.getByRole('button', { name: 'Cancel' }).click();
+  const question = page.getByRole('dialog');
+  await expect(question).toContainText(/already printed keep working/);
+  await question.getByRole('button', { name: 'Cancel' }).click();
   expect((await mine.api.business.getMine())?.slug).toBe(mine.business.slug);
+
+  await mine.api.tables.create(mine.business.id, ['T01']);
+  await page.locator('.save-bar button[type=submit]').click();
+  await question.getByRole('button', { name: 'Change address' }).click();
+  await expect(page.getByText('Settings saved.')).toBeVisible();
+  expect((await mine.api.business.getMine())?.slug).toBe(wanted);
+  // The code on the table still holds the old address.
+  await page.goto(`/m/${mine.business.slug}?table=T01`);
+  await expect(page.getByRole('heading', { name: 'Test Mess' })).toBeVisible();
+  await expect(page.getByText('Table T01')).toBeVisible();
 });
 
 test('unsaved settings survive the Back button', async ({ page }) => {

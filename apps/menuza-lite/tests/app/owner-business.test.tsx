@@ -91,7 +91,7 @@ describe('settings', () => {
     fill('Menu web address', 'marina-new');
     await user.click(screen.getByRole('button', { name: 'Save settings' }));
     const question = await screen.findByRole('dialog', { name: 'Change your menu web address?' });
-    expect(question).toHaveTextContent('already printed will stop working');
+    expect(question).toHaveTextContent('already printed keep working');
     await user.click(within(question).getByRole('button', { name: 'Cancel' }));
     expect((await api.business.getMine())?.slug).toBe('marina-spice');
     expect(screen.getByLabelText('Menu web address')).toHaveValue('marina-new');
@@ -100,6 +100,7 @@ describe('settings', () => {
     await user.click(await screen.findByRole('button', { name: 'Change address' }));
     expect(await screen.findByText('Settings saved.')).toBeVisible();
     expect((await api.business.getMine())?.slug).toBe('marina-new');
+    expect((await api.publicMenu.get('marina-spice'))?.business.slug).toBe('marina-new');
   });
 
   it('saves other changes, split hours and theme without that question', async () => {

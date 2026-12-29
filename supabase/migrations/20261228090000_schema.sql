@@ -70,6 +70,15 @@ create table public.businesses (
   updated_at timestamptz not null default now()
 );
 
+-- Addresses a restaurant used before. Printed QR codes hold them, so they keep opening its menu and
+-- nobody else can take them. Written only by the trigger below.
+create table public.business_old_slugs (
+  slug text primary key,
+  business_id uuid not null references public.businesses (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index business_old_slugs_business_idx on public.business_old_slugs (business_id);
+
 create table public.menu_categories (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null references public.businesses (id) on delete cascade,
@@ -162,6 +171,34 @@ create trigger profiles_updated before update on public.profiles
   for each row execute function public.set_updated_at();
 create trigger businesses_updated before update on public.businesses
   for each row execute function public.set_updated_at();
+create function public.keep_old_slug() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_slug text;
+begin
+  if tg_op = 'UPDATE' and new.slug = old.slug then return new; end if;
+  -- One change at a time for each address, so that nobody takes one while it is being given up.
+  for v_slug in
+    select s from unnest(array[new.slug, case when tg_op = 'UPDATE' then old.slug end]) s where s is not null order by s
+  loop
+    perform pg_advisory_xact_lock(hashtextextended('slug:' || v_slug, 0));
+  end loop;
+  if exists (select 1 from public.business_old_slugs o where o.slug = new.slug and o.business_id <> new.id) then
+    raise exception 'slug is kept for another restaurant' using errcode = '23505';
+  end if;
+  if tg_op = 'UPDATE' then
+    delete from public.business_old_slugs o where o.slug = new.slug;
+    -- Otherwise one account could reserve any number of addresses.
+    if (select count(*) from public.business_old_slugs o where o.business_id = new.id) >= 10 then
+      raise exception 'Too many old addresses' using errcode = 'MZ002';
+    end if;
+    insert into public.business_old_slugs (slug, business_id) values (old.slug, new.id);
+  end if;
+  return new;
+end $$;
+create trigger businesses_keep_old_slug before insert or update of slug on public.businesses
+  for each row execute function public.keep_old_slug();
+
 create trigger menu_categories_updated before update on public.menu_categories
   for each row execute function public.set_updated_at();
 create trigger menu_items_updated before update on public.menu_items

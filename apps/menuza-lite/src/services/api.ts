@@ -19,6 +19,10 @@ export function errorMessage(error: unknown): string {
 
 export type ImageKind = 'logo' | 'cover' | 'item';
 
+/** Old addresses stay reserved for printed codes, so their number is limited. */
+export const MAX_OLD_ADDRESSES = 10;
+export const TOO_MANY_ADDRESSES = `You have already changed your web address ${MAX_OLD_ADDRESSES} times. Choose one you used before, or contact Menuza.`;
+
 export interface MenuzaApi {
   readonly mode: 'live' | 'demo';
 
@@ -40,7 +44,7 @@ export interface MenuzaApi {
     getMine(): Promise<Business | null>;
     create(input: BusinessInput): Promise<Business>;
     update(id: string, patch: Partial<BusinessInput>): Promise<Business>;
-    /** The caller's own slug counts as available. */
+    /** The caller's own address, and those they used before, count as available. */
     isSlugAvailable(slug: string): Promise<boolean>;
   };
 
@@ -83,6 +87,7 @@ export interface MenuzaApi {
 
   publicMenu: {
     /** null when there is no published restaurant at this address. Owners also get their own draft. */
+    /** An address the restaurant used before works too: printed QR codes may still hold it. */
     get(slug: string): Promise<PublicMenu | null>;
     /** Never rejects: counting must not break a customer's menu. */
     track(event: AnalyticsEvent): Promise<void>;

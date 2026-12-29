@@ -8,6 +8,7 @@ export type StoredEvent = AnalyticsEvent & { at: number };
 export interface DemoDb {
   accounts: DemoAccount[];
   businesses: Business[];
+  oldSlugs: { slug: string; businessId: string }[];
   categories: Category[];
   items: MenuItem[];
   combos: Combo[];
@@ -166,6 +167,7 @@ export function createDemoDb(now: number): DemoDb {
       { id: 'demo-kavya', email: 'kavya@demo.menuza', fullName: 'Kavya Selvam', createdAt: daysAgo(3) },
       { id: 'demo-priya', email: DEMO_ADMIN_EMAIL, fullName: 'Priya Raman', createdAt: daysAgo(60), admin: true },
     ],
+    oldSlugs: [],
     businesses: [
       {
         id: marina, ownerId: 'demo-arun', slug: DEMO_SLUG, name: 'Marina Spice Kitchen',

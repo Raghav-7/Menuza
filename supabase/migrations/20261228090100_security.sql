@@ -2,7 +2,7 @@
 -- Supabase grants new public tables to anon and authenticated by default, so start from nothing.
 
 revoke all on public.profiles, public.businesses, public.menu_categories, public.menu_items,
-  public.menu_combos, public.restaurant_tables, public.analytics_events, public.platform_admins from anon, authenticated;
+  public.menu_combos, public.restaurant_tables, public.analytics_events, public.platform_admins, public.business_old_slugs from anon, authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.businesses enable row level security;
@@ -10,6 +10,7 @@ alter table public.menu_categories enable row level security;
 alter table public.menu_items enable row level security;
 alter table public.menu_combos enable row level security;
 alter table public.platform_admins enable row level security;
+alter table public.business_old_slugs enable row level security;
 alter table public.restaurant_tables enable row level security;
 alter table public.analytics_events enable row level security;
 
@@ -29,7 +30,7 @@ grant select, insert, update, delete on public.menu_combos to authenticated;
 grant select, insert, delete on public.restaurant_tables to authenticated;
 -- Events are written only by track_event(); owners cannot edit their own numbers.
 grant select on public.analytics_events to authenticated;
--- platform_admins gets no grant and no policy: only the functions below, running as the definer, read it.
+-- platform_admins and business_old_slugs get no grant and no policy: only functions running as the definer use them.
 
 create policy "read own profile" on public.profiles for select to authenticated
   using (id = (select auth.uid()));

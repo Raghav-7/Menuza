@@ -43,7 +43,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => db.close());
 
-const TABLES = ['profiles', 'businesses', 'menu_categories', 'menu_items', 'menu_combos', 'restaurant_tables', 'analytics_events', 'platform_admins'];
+const TABLES = ['profiles', 'businesses', 'menu_categories', 'menu_items', 'menu_combos', 'restaurant_tables', 'analytics_events', 'platform_admins', 'business_old_slugs'];
 
 describe('every table', () => {
   it('has row level security on', async () => {
@@ -123,6 +123,37 @@ describe('accounts', () => {
     await expect(createBusiness(ARUN, 'second-place', 'draft')).rejects.toThrow(/owner_id/);
     await expect(query(MEENA, `update businesses set slug = 'arun-mess'`)).rejects.toThrow(/slug/);
     expect((await one(MEENA, `select is_slug_available('arun-mess') a, is_slug_available('meena-cafe') own, is_slug_available('free') f`))).toEqual({ a: false, own: true, f: true });
+  });
+});
+
+describe('old web addresses', () => {
+  const rename = (user: string, slug: string) => query(user, 'update businesses set slug = $1 returning slug', [slug]);
+  const opens = async (slug: string) => ((await one(null, 'select get_public_menu($1) as m', [slug])).m as { business: { slug: string } } | null)?.business.slug;
+
+  it('keep opening the menu, and nobody else can take or read them', async () => {
+    await rename(ARUN, 'arun-new');
+    expect([await opens('arun-mess'), await opens('arun-new')]).toEqual(['arun-new', 'arun-new']);
+    await expect(rename(MEENA, 'arun-mess')).rejects.toThrow(/slug/);
+    await expect(createBusiness(KAVYA, 'arun-mess', 'draft')).rejects.toThrow(/slug/);
+    const free = async (user: string) => (await one(user, `select is_slug_available('arun-mess') a`)).a;
+    expect([await free(MEENA), await free(KAVYA), await free(ARUN)]).toEqual([false, false, true]);
+    await expect(query(ARUN, 'select * from business_old_slugs')).rejects.toThrow(/permission denied/);
+    await expect(query(MEENA, `insert into business_old_slugs (slug, business_id) values ('steal-this', $1)`, [ids.meenaBiz])).rejects.toThrow(/permission denied/);
+    // Unpublishing closes the old address as well.
+    await query(ARUN, `update businesses set status = 'draft'`);
+    expect(await opens('arun-mess')).toBeUndefined();
+    await query(ARUN, `update businesses set status = 'published'`);
+    // Going back is allowed, and keeps the other one.
+    await rename(ARUN, 'arun-mess');
+    expect([await opens('arun-mess'), await opens('arun-new')]).toEqual(['arun-mess', 'arun-mess']);
+  });
+  it('are limited to ten, without blocking other changes or a return', async () => {
+    for (let n = 1; n <= 9; n++) await rename(ARUN, `arun-${n}`);
+    await expect(rename(ARUN, 'arun-one-too-many')).rejects.toThrow(/Too many/);
+    await query(ARUN, `update businesses set name = 'Arun Mess', slug = slug`);
+    expect(await rename(ARUN, 'arun-mess')).toEqual([{ slug: 'arun-mess' }]);
+    expect(await opens('arun-9')).toBe('arun-mess');
+    await db.query('delete from business_old_slugs');
   });
 });
 

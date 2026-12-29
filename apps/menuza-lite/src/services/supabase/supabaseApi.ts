@@ -1,7 +1,7 @@
 import { createClient, type User } from '@supabase/supabase-js';
 import type { BusinessInput, CategoryInput, ComboInput, MenuItemInput, SessionUser } from '../../types';
 import { imageExtension, prepareImage } from '../../utils/image';
-import { ApiError, type MenuzaApi } from '../api';
+import { ApiError, TOO_MANY_ADDRESSES, type MenuzaApi } from '../api';
 import type { Database } from './database.types';
 import {
   businessColumns, categoryColumns, comboColumns, itemColumns, toAdminOverview, toAnalytics, toBusiness, toCategory, toCombo, toItem, toPublicMenu, toTable,
@@ -29,6 +29,8 @@ function toApiError(error: ServiceError): ApiError {
       return make('conflict', 'This changed in another window. Refresh the page and try again.');
     case 'MZ001':
       return make('conflict', 'The dishes in this category have just changed. Check the number and confirm again.');
+    case 'MZ002':
+      return make('validation', TOO_MANY_ADDRESSES);
     case '42501':
       return make('forbidden', 'You do not have access to this. Try signing in again.');
     case 'PGRST116': case 'P0002':

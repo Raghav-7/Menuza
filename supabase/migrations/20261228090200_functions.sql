@@ -50,7 +50,10 @@ language sql stable security definer set search_path = '' as $$
     ), '[]'::jsonb)
   )
   from public.businesses b
-  where b.slug = p_slug and ((b.status = 'published' and b.suspended_at is null) or b.owner_id = (select auth.uid()));
+  where b.id = coalesce(
+      (select n.id from public.businesses n where n.slug = p_slug),
+      (select o.business_id from public.business_old_slugs o where o.slug = p_slug)
+    ) and ((b.status = 'published' and b.suspended_at is null) or b.owner_id = (select auth.uid()));
 $$;
 
 -- The only way to write analytics. Anything that does not check out is dropped quietly:
@@ -189,7 +192,8 @@ create function public.is_slug_available(p_slug text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select not exists (
     select 1 from public.businesses b
-    where b.slug = p_slug and b.owner_id is distinct from (select auth.uid())
+    where b.owner_id is distinct from (select auth.uid())
+      and (b.slug = p_slug or exists (select 1 from public.business_old_slugs o where o.slug = p_slug and o.business_id = b.id))
   );
 $$;
 

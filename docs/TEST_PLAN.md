@@ -48,7 +48,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-27 | AC-7 | Main journeys with the keyboard only | Everything reachable, focus visible | | Pass |
 | TC-28 | AC-8 | Database unreachable: public menu, sign-in, saving a dish | Clear message and retry; the form keeps its content | | Pass |
 | TC-29 | AC-8 | Picture upload fails; wrong file type; file too large | Explained; the rest of the form is kept | | Pass |
-| TC-30 | AC-8 | Taken web address; changing an address already in use | Refused; warned about printed codes | | Pass |
+| TC-30 | AC-8 | Taken web address; changing an address already in use | Refused; codes printed with the old address open the same menu, and nobody else can take it | | Pass |
 | TC-31 | AC-1 | Real hosted Supabase: email confirmation, password reset, storage, policies | Works as in `SUPABASE_SETUP.md` step 6 | Needs a project | Blocked |
 | TC-32 | AC-2 | Order a combo; then change its price, its dishes, or mark one dish sold out | The price shown is charged and sent with the dishes named; every change is explained before sending | `public-menu.test.tsx`, `live.spec.ts` | Pass |
 | TC-33 | AC-4 | A combo with another restaurant's dish, a hidden dish or an unknown id | Never shown to customers | `security.test.ts` | Pass |
@@ -79,6 +79,6 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 
 **Retest on commit `1eb3d9b`:** QA passed. All 11 corrected defects are fixed and TC-15, TC-23, TC-25 and TC-26 pass. The other cases were not all repeated by hand. The Reviewer found no blockers and nine smaller issues, and QA two more nits, one of them the same. All were corrected afterwards and are covered by automated tests or by reading; neither has repeated them.
 
-**Later additions (TC-32 to TC-37, new dashboard look):** all 239 fast tests and 26 browser tests pass, and the main screens were looked at on a phone size and a desktop size. The independent Reviewer and QA have not checked these yet.
+**Later additions (TC-32 to TC-37, new dashboard look, old addresses in TC-30):** all 242 fast tests and 26 browser tests pass, and the main screens were looked at on a phone size and a desktop size. The independent Reviewer and QA have not checked these yet.
 
 **Not covered by any test so far:** a hosted Supabase project, a real phone or printer, Safari, and a screen reader.

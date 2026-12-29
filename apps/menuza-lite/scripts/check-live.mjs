@@ -67,7 +67,7 @@ await check('The published code uses this database and holds no secret key', asy
   return connected ? null : `None of the ${seen.size} code files mentions ${database}. Were the settings in place when the site was built?`;
 });
 
-for (const table of ['profiles', 'businesses', 'menu_categories', 'menu_items', 'menu_combos', 'restaurant_tables', 'analytics_events', 'platform_admins']) {
+for (const table of ['profiles', 'businesses', 'menu_categories', 'menu_items', 'menu_combos', 'restaurant_tables', 'analytics_events', 'platform_admins', 'business_old_slugs']) {
   await check(`Strangers cannot read the table ${table}`, async () => {
     const response = await get(`${database}/rest/v1/${table}?select=*`, { headers: { ...headers, Range: '0-0' } });
     const body = await response.json().catch(() => null);
