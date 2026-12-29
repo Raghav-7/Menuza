@@ -210,7 +210,7 @@
 .pm-send-info { font-size: 0.9375rem; color: var(--ink-soft); }
 .pm-after-send { display: grid; gap: 10px; justify-items: start; padding-top: 12px; border-top: 1px solid var(--line); }
 
-/* Book: a framed cover, cream pages that turn on their left edge, and dishes that slide in. */
+/* Book: a framed cover, and cream pages that bend and fall like paper. */
 .pm-as-book { --paper: #fbf6e9; --paper-shade: #f4ead2; --paper-line: #e2d3ab; --bar: 0px; }
 .pm-as-book.pm-with-bar { --bar: 82px; }
 /* The book lies on a table. */
@@ -232,8 +232,8 @@
 .pm-book:focus-visible { box-shadow: none; }
 .pm-book:focus-visible .pm-page, .pm-book:focus-visible .pm-book-cover { box-shadow: inset 0 0 0 3px var(--ink); }
 .pm-book-stage { position: relative; height: clamp(380px, calc(100dvh - var(--toolbar) - 142px - var(--bar)), 660px); perspective: 1600px; transition: transform 0.88s cubic-bezier(0.6, 0.02, 0.24, 1), height 0.3s; animation: pm-book-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-.pm-leaf { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; transition: transform 0.88s cubic-bezier(0.6, 0.02, 0.24, 1); }
-.pm-book-measure { visibility: hidden; transition: none; }
+.pm-leaf { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; }
+.pm-book-measure { visibility: hidden; }
 .pm-book-measure .pm-page-body { overflow: hidden; }
 /* The hard cover under the pages, and the edges of the pages still to come. */
 .pm-book-stage::before, .pm-book-stage::after { content: ''; position: absolute; z-index: -1; }
@@ -242,13 +242,21 @@
 .pm-book-closed .pm-book-stage::before { left: 0; }
 .pm-leaf-turned { transform: rotateY(-180deg); }
 .pm-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 4px 18px 18px 4px; overflow: hidden; border: 1px solid #d9c592; box-shadow: 1px 1px 5px rgb(42 33 27 / 18%); }
-/* Light on the paper: a page darkens as it lifts, and its back brightens as it lands. */
-.pm-face::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(to right, rgb(36 20 10 / 42%), rgb(36 20 10 / 8%)); opacity: 0; transition: opacity 0.88s cubic-bezier(0.6, 0.02, 0.24, 1); }
-.pm-leaf-turned > .pm-face:not(.pm-back)::after, .pm-leaf:not(.pm-leaf-turned) > .pm-back::after { opacity: 1; }
+/* A page on its way over: strips side by side, each at its own angle, so that the paper bends. The script moves them. */
+.pm-turning { position: absolute; inset: 0; perspective: 1600px; transform-style: flat; pointer-events: none; }
+.pm-strip { position: absolute; inset: 0 auto 0 0; transform-origin: left center; transform-style: preserve-3d; will-change: transform; }
+/* A little wider than its place, so that no gap shows between two strips. */
+.pm-strip-face { position: absolute; inset: 0 -1.4px 0 0; overflow: hidden; contain: strict; backface-visibility: hidden; }
+.pm-strip-back { inset: 0 -1.4px 0 0; transform: rotateY(180deg); }
+.pm-strip-page { position: absolute; top: 0; bottom: 0; }
+.pm-strip-page > .pm-face { transform: none; backface-visibility: visible; box-shadow: none; }
+.pm-shade { position: absolute; inset: 0; background: linear-gradient(to right, #24140a, transparent); opacity: 0; will-change: opacity; }
+.pm-shade-right { background: linear-gradient(to left, #24140a, transparent); }
+.pm-turning-shadow { position: absolute; inset: 0; transform-origin: left center; background: linear-gradient(to right, rgb(20 10 4 / 62%), rgb(20 10 4 / 44%) 70%, transparent); opacity: 0; will-change: transform, opacity; }
 /* The paper sinks into the fold on the left and catches the light before the outer edge. */
 .pm-page { --fold: linear-gradient(to right, rgb(60 42 24 / 34%), rgb(60 42 24 / 12%) 9px, rgb(60 42 24 / 4%) 24px, transparent 44px); display: flex; flex-direction: column; background: var(--fold), linear-gradient(to right, transparent 82%, rgb(60 42 24 / 5%)), var(--paper); }
 /* A lifted corner says that the page can be turned. */
-.pm-leaf:not(:last-of-type) > .pm-page::before { content: ''; position: absolute; right: 0; bottom: 0; z-index: 3; width: 30px; height: 30px; border-top-left-radius: 9px; background: linear-gradient(135deg, #fffef9 8%, #e6dac3 44%, #bfae90 50%, #efe6d4 51%); box-shadow: -3px -3px 6px rgb(60 42 24 / 20%); pointer-events: none; }
+.pm-leaf:not(:last-of-type) > .pm-page::before, .pm-strip-page > .pm-page::before { content: ''; position: absolute; right: 0; bottom: 0; z-index: 3; width: 30px; height: 30px; border-top-left-radius: 9px; background: linear-gradient(135deg, #fffef9 8%, #e6dac3 44%, #bfae90 50%, #efe6d4 51%); box-shadow: -3px -3px 6px rgb(60 42 24 / 20%); pointer-events: none; }
 .pm-page-head, .pm-page-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; }
 .pm-page-head { padding-block: 13px 11px; border-bottom: var(--rule); background: none; }
 .pm-page-head h2 { min-width: 0; overflow-wrap: anywhere; font-size: 1.5rem; color: var(--theme-deep); }
@@ -270,10 +278,6 @@
 .pm-page-foot span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pm-page-foot button { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--theme); font-weight: 700; font-family: 'Anek Tamil Variable', sans-serif; }
 .pm-page-foot svg, .pm-book-frame button svg, .pm-book-controls svg { flex: none; width: 18px; height: 18px; }
-.pm-leaf-open .pm-dish, .pm-leaf-open .pm-visit > * { animation: pm-line-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.24s backwards; }
-.pm-leaf-open .pm-dish:nth-child(2), .pm-leaf-open .pm-visit > :nth-child(2) { animation-delay: 0.32s; }
-.pm-leaf-open .pm-dish:nth-child(3), .pm-leaf-open .pm-visit > :nth-child(3) { animation-delay: 0.4s; }
-.pm-leaf-open .pm-dish:nth-child(n + 4), .pm-leaf-open .pm-visit > :nth-child(n + 4) { animation-delay: 0.48s; }
 
 .pm-book-cover { --deep: color-mix(in srgb, var(--theme-deep) 60%, #0c1a22); padding: 18px; border: 0; background: linear-gradient(160deg, var(--theme-deep), color-mix(in srgb, var(--theme-deep) 62%, #0d0806)); color: #fff; }
 .pm-book-cover > .kolam { position: absolute; inset: 0; opacity: 0.13; color: var(--gold-light); }
@@ -370,7 +374,6 @@
   .pm-book-frame { gap: 8px; padding: 10px; outline: 0; }
 }
 @keyframes pm-book-in { from { opacity: 0; transform: translateY(16px) scale(0.985); } }
-@keyframes pm-line-in { from { opacity: 0; transform: translateX(14px); } }
 @keyframes pm-crest { 50% { transform: translateY(-7px); } }
 
 /* Loading and messages */
@@ -453,7 +456,8 @@
   .pm-section .pm-dishes { column-gap: 72px; }
   /* An open spread: the reading page on the right, turned pages on the left. */
   .pm-book-stage { max-width: 1000px; perspective: 2600px; }
-  .pm-leaf { left: 50%; }
+  .pm-leaf, .pm-turning { left: 50%; }
+  .pm-turning { perspective: 2600px; perspective-origin: left center; }
   /* Closed, only the right half is there, so it stands in the middle until it is opened. */
   .pm-book-closed .pm-book-stage { transform: translateX(-25%); }
   .pm-book-closed .pm-book-stage::before { left: 50%; }
@@ -461,7 +465,7 @@
   .pm-as-book .pm-tabs { height: 68px; align-items: center; padding: 0; gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pm-leaf, .pm-book-stage { transition: none; }
+  .pm-book-stage { transition: none; }
 }
 
 /* Template styles. "classic" is the plain list above. On a real menu they change the list; the book keeps its own layout. */

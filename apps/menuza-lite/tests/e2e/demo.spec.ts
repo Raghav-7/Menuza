@@ -88,10 +88,11 @@ test('the menu opens as a book whose pages turn by button, key and swipe', async
   await page.setViewportSize({ width: 320, height: 568 });
   await expect(page.getByRole('button', { name: 'Open the menu' })).toBeInViewport({ ratio: 1 });
   await page.setViewportSize({ width: 390, height: 780 });
-  const cover = page.locator('.pm-leaf').first();
   await page.getByRole('button', { name: 'Open the menu' }).click();
-  // Part of the way round, so it really turns.
-  await expect.poll(() => cover.evaluate((leaf) => leaf.getAnimations().length)).toBeGreaterThan(0);
+  // It turns as a sheet of its own, which is gone once it has landed.
+  const strips = page.locator('.pm-strip');
+  await expect.poll(() => strips.count()).toBeGreaterThan(3);
+  await expect(strips).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add Lunch Combo' })).toBeInViewport();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByText(/Page 3 of/)).toBeVisible();
@@ -106,15 +107,23 @@ test('the menu opens as a book whose pages turn by button, key and swipe', async
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect(page.getByText(/Page 3 of/)).toBeVisible();
   // The page follows a finger across it, and falls back after a short move.
-  const leaf = page.locator('.pm-leaf-open');
+  const angles = () => strips.evaluateAll((all) => all.map((strip) => Number(/rotateY\((-?[\d.]+)rad/.exec((strip as HTMLElement).style.transform)?.[1])));
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 320, y: 420 }] });
   for (const x of [305, 295, 285]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: 420 }] });
-  await expect.poll(() => leaf.evaluate((element) => element.style.transform)).toContain('rotateY');
+  // The paper bends: its edge is lifted more than the part at the spine.
+  await expect.poll(async () => { const all = await angles(); return Math.abs(all.at(-1) ?? 0) - Math.abs(all[0] ?? 0); }).toBeGreaterThan(0.3);
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await expect.poll(() => leaf.evaluate((element) => element.style.transform)).toBe('');
+  await expect(strips).toHaveCount(0);
   await expect(page.getByText(/Page 3 of/)).toBeVisible();
   await drag(touch, { x: 320, y: 420 }, -220, 0);
   await expect(page.getByText(/Page 4 of/)).toBeVisible();
+  await expect(strips).toHaveCount(0);
+  // Turned on and back before it lands, it ends up where the reader wants it, and nothing stays hidden.
+  await page.getByRole('button', { name: 'Next page' }).tap();
+  await page.getByRole('button', { name: 'Previous page' }).tap();
+  await expect(page.getByText(/Page 4 of/)).toBeVisible();
+  await expect(strips).toHaveCount(0);
+  await expect(page.locator('.pm-leaf-open')).toHaveCSS('opacity', '1');
   await context.close();
 });
 
@@ -149,8 +158,8 @@ test('the menu book shows the same dishes and order, with or without animation',
   await expect(page.getByRole('group', { name: '1 Masala Dosa in your order' })).toBeVisible();
   await page.getByRole('navigation').getByRole('button', { name: 'Starters' }).click();
   await expect(page.getByRole('heading', { name: 'Starters' })).toBeVisible();
-  const seconds = await page.locator('.pm-leaf').first().evaluate((leaf) => parseFloat(getComputedStyle(leaf).transitionDuration));
-  expect(seconds).toBeLessThan(0.02);
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(page.locator('.pm-strip')).toHaveCount(0, { timeout: 1 });
 });
 
 test('every sample dish shows its picture, and in Tamil on a small phone nothing covers a heading', async ({ browser }) => {

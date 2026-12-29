@@ -73,6 +73,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-52 | AC-2 | Turn every page of the book on the same three phones; drag a page a little, then all the way | Every dish of the list is there once, in order; no page and no screen scrolls; the page follows the finger, falls back after a short move and turns after a long one | `demo.spec.ts`, `book-pages.test.ts` | Pass |
 | TC-53 | AC-1 | Download stickers in each design for a restaurant with a logo, for one table and for all, as a picture, an A4 sheet and a print shop file | Every picture scans to the right table and shows the logo; the PDFs have real page sizes and one sticker for each table | `live.spec.ts`, `sticker.test.ts` | Pass |
 | TC-54 | AC-1 | Download round stickers and folding table tents; as the Menuza team, open the stickers of any restaurant | Each picture scans to the right table; sheets hold 12 round stickers or 2 tents; the team sees each restaurant's own tables, and only a verified administrator gets them | `live.spec.ts`, `sticker.test.ts`, `qr-analytics.test.tsx`, `security.test.ts` | Pass |
+| TC-55 | AC-2 | Turn pages of the book by button, key and finger; let go early; go on and back quickly; use reduced motion | The page bends like paper: the edge lifts first, the sheet follows and settles; the hard cover stays stiff; let go early, it falls back; nothing stays hidden; no movement when reduced | `paper.test.ts`, `demo.spec.ts` | Pass |
 
 ## Results
 
@@ -115,5 +116,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 **QR stickers (TC-53):** the QR codes page became QR stickers, with three designs and three sizes. The PDFs were also opened in the Windows PDF reader: page sizes are right, and each code on the first page of the A4 and print shop files was read by a decoder. No sticker has been printed on paper yet. All 307 fast tests and 38 browser tests (in visible Chrome) pass. The Reviewer and QA have not looked at this change.
 
 **Round stickers, table tents and stickers for the team (TC-54):** the PDFs were opened in the Windows PDF reader, and each code on their first page was read by a decoder, on both sides of the tents. No tent has been printed and folded yet. All 310 fast tests and 39 browser tests (in visible Chrome) pass. The Reviewer and QA have not looked at this change.
+
+**Paper in the book (TC-55):** on a production build in Chrome with the processor slowed four times, half of the frames of a turn took 17 ms or less. A turn starts later than before the change: about 0.1 to 0.2 seconds after the tap instead of about 0.05 to 0.1. If that is slow on a phone, later pages use fewer strips. All 316 fast tests and 39 browser tests (in visible Chrome) pass. It has not been tried on a real phone or in Safari.
 
 **Not covered by any test so far:** a hosted Supabase project, a real phone or printer, Safari, and a screen reader.

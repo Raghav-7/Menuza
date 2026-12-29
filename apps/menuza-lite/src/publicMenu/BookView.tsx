@@ -71,7 +71,7 @@ export function BookView({ business, tableCode, pages, sections, language, curre
     setPlace({ id: next.entry.id, first: next.from });
     if (next.entry.id !== current) onTurn(next.entry.id);
   };
-  const drag = usePageDrag(book, page, total, goTo);
+  const { holder, drag } = usePageDrag(stage, page, total, starts, goTo);
   const onKeyDown = (event: KeyboardEvent) => {
     // Alt with an arrow is the browser's own Back and Forward.
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -111,11 +111,13 @@ export function BookView({ business, tableCode, pages, sections, language, curre
   };
 
   // Only the pages that can be seen during a turn are drawn, so long menus stay light.
-  const visible = leaves.map((entry, index) => ({ entry, index })).filter(({ index }) => Math.abs(index - page) <= 1 || index === turn.from);
+  const visible = leaves.map((entry, index) => ({ entry, index })).filter(({ index }) =>
+    (index >= page - 2 && index <= page + 1) || index === turn.from || index === turn.from - 1);
 
   return (
     <section ref={book} className={`pm-book ${page === 0 ? 'pm-book-closed' : ''}`} aria-label={t.bookLabel} tabIndex={0} onKeyDown={onKeyDown} {...drag}>
       <div ref={stage} className="pm-book-stage" style={{ '--rest': `${2 + Math.round((5 * (total - 1 - page)) / Math.max(1, total - 1))}px` } as CSSProperties}>
+        <div ref={holder} className="pm-turning" style={{ zIndex: total + 1 }} aria-hidden="true" inert />
         {visible.map(({ entry, index }) => {
           const turned = index < page;
           const next = leaves[index + 1]?.entry;
