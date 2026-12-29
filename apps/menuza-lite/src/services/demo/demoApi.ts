@@ -5,8 +5,8 @@ import { ApiError, MAX_OLD_ADDRESSES, TOO_MANY_ADDRESSES, type MenuzaApi } from 
 import { drawnUrl } from './demoArt';
 import { createDemoDb, type DemoDb, type StoredEvent } from './demoData';
 
-const DB_KEY = 'menuza.demo.v6.db';
-const SESSION_KEY = 'menuza.demo.v6.session';
+const DB_KEY = 'menuza.demo.v7.db';
+const SESSION_KEY = 'menuza.demo.v7.session';
 const DAY = 86_400_000;
 const IST = 330 * 60_000;
 
@@ -146,7 +146,7 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
           const user = requireUser();
           if (mine(db)) throw new ApiError('conflict', 'This account already has a restaurant.');
           requireFreeSlug(db, input.slug, user.id);
-          const business = { ...input, id: crypto.randomUUID(), ownerId: user.id, suspended: false, createdAt: new Date(now()).toISOString() };
+          const business = { ...input, id: crypto.randomUUID(), ownerId: user.id, suspended: false, allowedTemplates: [], createdAt: new Date(now()).toISOString() };
           db.businesses.push(business);
           return business;
         }),
@@ -159,6 +159,7 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
             if (kept.filter((old) => old.businessId === id).length >= MAX_OLD_ADDRESSES) throw new ApiError('conflict', TOO_MANY_ADDRESSES);
             db.oldSlugs = [...kept, { slug: business.slug, businessId: id }];
           }
+          if (patch.template && !business.allowedTemplates.includes(patch.template)) throw new ApiError('validation', 'Some details were not accepted. Check the form and try again.');
           return Object.assign(business, patch);
         }),
       isSlugAvailable: async (slug) => {
@@ -295,7 +296,7 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
         const db = read();
         const business = findBySlug(db, slug);
         if (!business || ((business.status !== 'published' || business.suspended) && business.ownerId !== currentUser()?.id)) return null;
-        const { ownerId: _owner, createdAt: _since, suspended, ...publicBusiness } = business;
+        const { ownerId: _owner, createdAt: _since, allowedTemplates: _allowed, suspended, ...publicBusiness } = business;
         const categories = db.categories.filter((row) => row.businessId === business.id && row.enabled).sort(byPosition);
         const visible = new Set(categories.map((category) => category.id));
         const items = db.items.filter((item) => visible.has(item.categoryId)).sort(byPosition);
@@ -363,10 +364,10 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
         const recent = db.events.filter((event) => event.at > now() - 30 * DAY);
         const count = (businessId: string, type: StoredEvent['type']) => recent.filter((event) => event.businessId === businessId && event.type === type).length;
         return {
-          businesses: db.businesses.map(({ id, slug, name, phone, status, suspended, createdAt, ownerId }) => {
+          businesses: db.businesses.map(({ id, slug, name, phone, status, suspended, template, allowedTemplates, createdAt, ownerId }) => {
             const owner = db.accounts.find((account) => account.id === ownerId);
             return {
-              id, slug, name, phone, status, suspended, createdAt, ownerName: owner?.fullName ?? '', ownerEmail: owner?.email ?? '',
+              id, slug, name, phone, status, suspended, template, allowedTemplates, createdAt, ownerName: owner?.fullName ?? '', ownerEmail: owner?.email ?? '',
               dishes: db.items.filter((item) => item.businessId === id).length,
               menuOpens: count(id, 'menu_open'), whatsappClicks: count(id, 'whatsapp_click'),
             };
@@ -384,6 +385,14 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
           const business = db.businesses.find((row) => row.id === businessId);
           if (!business) throw gone();
           business.suspended = suspended;
+        }),
+      setTemplates: async (businessId, templates) =>
+        write((db) => {
+          requireAdmin(db);
+          const business = db.businesses.find((row) => row.id === businessId);
+          if (!business) throw gone();
+          business.allowedTemplates = templates;
+          if (business.template && !templates.includes(business.template)) business.template = null;
         }),
       clearProblem: async (id) =>
         write((db) => {

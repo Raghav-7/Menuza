@@ -10,7 +10,7 @@ language sql stable security definer set search_path = '' as $$
       'description', b.description, 'description_ta', b.description_ta,
       'address', b.address, 'phone', b.phone, 'whatsapp', b.whatsapp,
       'opening_hours', b.opening_hours, 'logo_path', b.logo_path, 'cover_path', b.cover_path,
-      'default_language', b.default_language, 'theme', b.theme, 'brand_color', b.brand_color,
+      'default_language', b.default_language, 'theme', b.theme, 'brand_color', b.brand_color, 'template', b.template,
       'google_review_url', b.google_review_url,
       -- A suspended menu is again only a preview for its owner.
       'status', case when b.suspended_at is null then b.status else 'draft' end
@@ -298,6 +298,7 @@ begin
       select jsonb_agg(jsonb_build_object(
         'id', b.id, 'slug', b.slug, 'name', b.name, 'phone', b.phone, 'status', b.status,
         'suspended', b.suspended_at is not null, 'created_at', b.created_at,
+        'template', b.template, 'allowed_templates', to_jsonb(b.allowed_templates),
         'owner_name', p.full_name, 'owner_email', coalesce(u.email, ''),
         'dishes', (select count(*) from public.menu_items i where i.business_id = b.id),
         'menu_opens', coalesce(e.opens, 0), 'whatsapp_clicks', coalesce(e.clicks, 0)
@@ -344,6 +345,22 @@ begin
   end if;
 end $$;
 
+-- Which menu templates a restaurant may use. One taken away while in use leaves the plain design.
+create function public.admin_set_templates(p_business_id uuid, p_templates text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_verified_admin() then
+    raise exception 'Administrators only' using errcode = '42501';
+  end if;
+  update public.businesses b
+  set allowed_templates = coalesce(p_templates, '{}'),
+    template = case when b.template = any (p_templates) then b.template end
+  where b.id = p_business_id;
+  if not found then
+    raise exception 'Restaurant not found' using errcode = 'P0002';
+  end if;
+end $$;
+
 create function public.admin_clear_problem(p_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -363,5 +380,6 @@ grant execute on function
   public.is_slug_available(text), public.get_analytics(uuid, integer),
   public.delete_category(uuid, uuid, integer), public.reorder_categories(uuid[]), public.reorder_items(uuid[]),
   public.is_platform_admin(), public.admin_overview(), public.admin_set_suspended(uuid, boolean),
+  public.admin_set_templates(uuid, text[]),
   public.admin_clear_problem(uuid)
   to authenticated;

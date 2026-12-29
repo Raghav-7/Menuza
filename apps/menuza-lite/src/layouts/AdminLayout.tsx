@@ -12,11 +12,12 @@ const SecondStep = lazy(() => import('../pages/SecondStep'));
 
 const LINKS: ShellLink[] = [
   { to: '/admin', label: 'Restaurants', icon: 'M4 20V9l2-5h12l2 5v11ZM4 9h16M10 20v-6h4v6' },
+  { to: '/admin/templates', label: 'Templates', icon: 'M4 4h16v5H4ZM4 13h7v7H4ZM15 13h5v7h-5Z' },
   { to: '/admin/accounts', label: 'New accounts', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21c0-4 3.500-6 8-6s8 2 8 6' },
   { to: '/admin/problems', label: 'Problems', icon: 'M12 4 2.5 20h19ZM12 10v4M12 17v.01' },
 ];
 
-export interface AdminContext { overview: AdminOverview; showSuspended: (businessId: string, suspended: boolean) => void; removeProblem: (id: string) => void }
+export interface AdminContext { overview: AdminOverview; showSuspended: (businessId: string, suspended: boolean) => void; showTemplates: (businessId: string, templates: string[]) => void; removeProblem: (id: string) => void }
 export const useAdmin = () => useOutletContext<AdminContext>();
 
 /** For the Menuza team. This only decides what to show: the database refuses the data to everyone else. */
@@ -40,6 +41,7 @@ function AdminArea() {
   const context: AdminContext = {
     overview: data,
     showSuspended: (id, suspended) => change((old) => ({ ...old, businesses: old.businesses.map((row) => (row.id === id ? { ...row, suspended } : row)) })),
+    showTemplates: (id, templates) => change((old) => ({ ...old, businesses: old.businesses.map((row) => (row.id === id ? { ...row, allowedTemplates: templates, template: row.template && templates.includes(row.template) ? row.template : null } : row)) })),
     removeProblem: (id) => change((old) => ({ ...old, problems: old.problems.filter((row) => row.id !== id) })),
   };
   return <WorkspaceShell label="Admin" links={LINKS.map((link) => (link.to === '/admin/problems' ? { ...link, count: data.problems.length } : link))} title={<><strong>Menuza team</strong><span className="badge">Admin</span></>} actions={<Button variant="quiet" busy={loading} onClick={reload}>Refresh</Button>} notice={error && <p className="paused-notice" role="alert">The list could not be refreshed, so it may be out of date. {error}</p>} context={context} />;

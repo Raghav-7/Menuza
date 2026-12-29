@@ -15,11 +15,12 @@
 6. Sell dishes together as a combo at one price.
 7. Choose a colour, or use the restaurant's own. The app darkens it if text would be hard to read.
 8. Add a link to the restaurant's Google reviews.
-9. See menu opens, most viewed dishes, language choice, table activity and WhatsApp taps.
+9. Use a ready-made menu template that the Menuza team has given them: a design for their kind of shop, and dish names in both languages to start from. A dish is added only when the owner types its price.
+10. See menu opens, most viewed dishes, language choice, table activity and WhatsApp taps.
 
 ## What the Menuza team can do
 
-See every restaurant with its owner, state and last 30 days of use; see who signed up without adding a restaurant; pause a menu and switch it on again.
+See every restaurant with its owner, state and last 30 days of use; see who signed up without adding a restaurant; pause a menu and switch it on again; choose which of the 50 menu templates each restaurant may use. A new restaurant has none until the team gives it some. Taking away a template in use puts that menu back to the plain design and keeps its dishes.
 
 ## What a customer can do
 

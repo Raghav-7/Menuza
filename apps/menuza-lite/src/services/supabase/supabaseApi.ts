@@ -310,6 +310,9 @@ export function createSupabaseApi(url: string, anonKey: string): MenuzaApi {
       async setSuspended(businessId, suspended) {
         unwrap(await client.rpc('admin_set_suspended', { p_business_id: businessId, p_suspended: suspended }));
       },
+      async setTemplates(businessId, templates) {
+        unwrap(await client.rpc('admin_set_templates', { p_business_id: businessId, p_templates: templates }));
+      },
       async clearProblem(id) {
         unwrap(await client.rpc('admin_clear_problem', { p_id: id }));
       },

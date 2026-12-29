@@ -351,3 +351,60 @@
 @media (prefers-reduced-motion: reduce) {
   .pm-leaf, .pm-book-stage { transition: none; }
 }
+
+/* Template styles. "classic" is the plain list above. On a real menu they change the list; the book keeps its own layout. */
+.pm[data-style]:not([data-style='classic']) .pm-view-switch { margin-bottom: -8px; }
+.pm[data-style]:not([data-style='classic']) .pm-section:first-of-type h2 { padding-right: 0; }
+
+/* Cards: every dish on its own white card. */
+.pm[data-style='cards'] { --ground: color-mix(in srgb, var(--theme-wash) 42%, #fffdfa); }
+.pm[data-style='cards'] .pm-section .pm-add { background: #fff; }
+.pm[data-style='cards'] .pm-section h2 { border: 0; padding-bottom: 12px; }
+.pm[data-style='cards'] .pm-section .pm-dish { margin-bottom: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: #fff; box-shadow: 0 2px 8px rgb(42 33 27 / 6%); }
+.pm[data-style='cards'] .pm-section .pm-dish-text h3 { font-size: 1.125rem; }
+
+/* Photo: tiles with the picture on top, for things people choose by eye. */
+.pm[data-style='photo'] .pm-section h2 { border: 0; padding-bottom: 12px; text-align: center; }
+.pm[data-style='photo'] .pm-section .pm-dishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr)); gap: 14px; }
+.pm[data-style='photo'] .pm-section .pm-dish { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+.pm[data-style='photo'] .pm-section .pm-dish-text { flex: 1; }
+.pm[data-style='photo'] .pm-section .pm-dish-text h3 { font-size: 1.0625rem; }
+.pm[data-style='photo'] .pm-section .pm-dish-side { justify-items: stretch; }
+.pm[data-style='photo'] .pm-section .pm-dish-side:has(img) { order: -1; justify-items: center; }
+.pm[data-style='photo'] .pm-section .pm-dish-photo { width: 100%; height: auto; aspect-ratio: 5 / 4; }
+.pm[data-style='photo'] .pm-section .pm-add { width: 100%; }
+.pm[data-style='photo'] .pm-section .pm-dish-photo + .pm-quantity .pm-add { width: auto; }
+.pm[data-style='photo'] .pm-section .pm-stepper { margin-inline: auto; }
+
+/* Elegant: headings in the middle between fine lines. */
+.pm[data-style='elegant'] .pm-section h2 { display: flex; align-items: center; justify-content: center; gap: 16px; border: 0; text-align: center; font-weight: 600; letter-spacing: 0.02em; }
+.pm[data-style='elegant'] .pm-section h2::before, .pm[data-style='elegant'] .pm-section h2::after { content: ''; flex: 1; min-width: 20px; height: 5px; border-block: 1px solid var(--theme); opacity: 0.55; }
+.pm[data-style='elegant'] .pm-section .pm-dish { border-bottom: 1px dotted var(--line-strong); }
+.pm[data-style='elegant'] .pm-dish-text h3 { font-weight: 550; }
+.pm[data-style='elegant'] .pm-dish-text .pm-price { color: var(--theme); }
+
+/* Bold: headings as solid bands. */
+.pm[data-style='bold'] .pm-section h2 { padding: 10px 16px; border: 0; border-radius: 12px; background: var(--theme); color: #fff; font-weight: 800; }
+.pm[data-style='bold'] .pm-section:first-of-type h2 { padding-right: 16px; }
+.pm[data-style='bold'] .pm-dish-text h3 { font-weight: 750; }
+.pm[data-style='bold'] .pm-dish-text .pm-price { color: var(--theme); font-size: 1.25rem; font-weight: 800; }
+
+/* Compact: a board with the price beside the name, for long lists of small things. */
+.pm[data-style='compact'] .pm-section h2 { font-size: 1.375rem; border-bottom-style: dashed; }
+.pm[data-style='compact'] .pm-section .pm-dish { grid-template-columns: minmax(0, 1fr) 116px; gap: 12px; padding: 11px 0; align-items: center; }
+.pm[data-style='compact'] .pm-section .pm-dish-text { grid-template-columns: 16px minmax(0, 1fr) auto; }
+.pm[data-style='compact'] .pm-section .pm-dish-text h3 { font-size: 1.0625rem; }
+.pm[data-style='compact'] .pm-section .pm-dish-text .pm-price { grid-column: 3; font-size: 1.0625rem; }
+.pm[data-style='compact'] .pm-section .pm-dish-photo { width: 104px; height: 72px; }
+.pm[data-style='compact'] .pm-section .pm-dish-photo + .pm-quantity { margin-top: -22px; }
+@media (max-width: 379px) {
+  /* Beside a price, a Tamil name would have to break inside a word. */
+  .pm[data-style='compact'] .pm-section .pm-dish-text { grid-template-columns: 16px minmax(0, 1fr); }
+  .pm[data-style='compact'] .pm-section .pm-dish-text .pm-price { grid-column: 1 / -1; }
+}
+@media (min-width: 700px) {
+  .pm[data-style='cards'] .pm-section .pm-dishes { column-gap: 20px; }
+  .pm[data-style='cards'] .pm-section .pm-dish:nth-last-child(2):nth-child(odd) { border-bottom: 1px solid var(--line); }
+  .pm[data-style='photo'] .pm-section .pm-dishes { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
+  .pm[data-style='photo'] .pm-section .pm-dish:nth-last-child(2):nth-child(odd) { border-bottom: 1px solid var(--line); }
+}

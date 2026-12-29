@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type TouchEvent } from 'react';
-import { Kolam } from '../components/Kolam';
+import { MenuArt } from '../templates/MenuArt';
 import type { Language, PublicBusiness, PublicCategory } from '../types';
 import { localized, localizedLang } from '../utils/localized';
 import { ChevronIcon } from './Icons';
@@ -114,7 +114,7 @@ export function BookView({ business, tableCode, pages, sections, language, curre
             >
               {front(entry, index)}
               <div className="pm-face pm-back" aria-hidden="true">
-                <Kolam />
+                <MenuArt template={business.template} />
                 {next && <span lang={localizedLang(language, next.nameTa)}>{localized(language, next.nameEn, next.nameTa)}</span>}
               </div>
             </div>
@@ -135,7 +135,7 @@ function Cover({ business, tableCode, language, onOpen }: { business: PublicBusi
   const description = localized(language, business.description, business.descriptionTa);
   return (
     <div className={`pm-face pm-book-cover ${business.coverPath ? 'pm-book-photo' : ''}`}>
-      <MenuImage path={business.coverPath} width={1000} height={1200} className="pm-book-art" eager fallback={<Kolam />} />
+      <MenuImage path={business.coverPath} width={1000} height={1200} className="pm-book-art" eager fallback={<MenuArt template={business.template} />} />
       <div className="pm-book-frame">
         <div className="pm-book-text">
           <p className="pm-book-kind">{t.digitalMenu}</p>

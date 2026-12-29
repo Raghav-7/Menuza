@@ -256,6 +256,21 @@ test('an owner sells a combo in their own colour, and the Menuza team can pause 
   await expect(admin.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
   await admin.getByLabel('6-digit code').fill(totp(key));
   await admin.getByRole('button', { name: 'Continue' }).click();
+  // The team gives a template; the owner uses it and customers see it.
+  await admin.getByLabel('Search restaurants').fill(email);
+  await admin.getByRole('link', { name: 'Templates of Test Mess, 0 given' }).click();
+  await admin.getByRole('checkbox', { name: 'Biryani shop' }).check();
+  await admin.getByRole('button', { name: 'Save templates' }).click();
+  await expect(admin.getByText('Test Mess can now use 1 template.')).toBeVisible();
+  await page.goto('/dashboard/templates');
+  await expect(page.locator('.tp-grid > li')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Biryani shop' }).click();
+  await page.getByRole('button', { name: 'Use this design' }).click();
+  await expect(page.getByText('This is your menu’s design now.')).toBeVisible();
+  await customer.goto(`/m/${business.slug}`);
+  await expect(customer.locator('.pm')).toHaveAttribute('data-style', 'bold');
+
+  await admin.goto('/admin');
   await admin.getByLabel('Search restaurants').fill(email);
   await admin.getByRole('button', { name: 'Pause Test Mess' }).click();
   await admin.getByRole('button', { name: 'Pause menu' }).click();

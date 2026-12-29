@@ -24,12 +24,15 @@ export interface PublicBusiness {
   theme: Theme;
   /** "#rrggbb", used instead of the theme's colour. */
   brandColor: string | null;
+  /** The built-in menu template in use. See templates/looks.ts. */
+  template: string | null;
   /** '' when there is none. */
   googleReviewUrl: string;
   status: BusinessStatus;
 }
-/** `suspended`: an administrator has paused the menu, so customers cannot see it even when published. */
-export type Business = PublicBusiness & { ownerId: string; suspended: boolean; createdAt: string };
+/** `suspended`: an administrator has paused the menu, so customers cannot see it even when published.
+    `allowedTemplates`: the menu templates the Menuza team lets it use. */
+export type Business = PublicBusiness & { ownerId: string; suspended: boolean; allowedTemplates: string[]; createdAt: string };
 export type BusinessInput = Omit<PublicBusiness, 'id'>;
 
 export interface PublicCategory { id: string; nameEn: string; nameTa: string }
@@ -103,6 +106,8 @@ export interface AdminBusiness {
   phone: string;
   status: BusinessStatus;
   suspended: boolean;
+  template: string | null;
+  allowedTemplates: string[];
   createdAt: string;
   ownerName: string;
   ownerEmail: string;

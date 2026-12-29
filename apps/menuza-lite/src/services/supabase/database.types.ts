@@ -5,7 +5,7 @@ export type BusinessRow = {
   id: string; owner_id: string; slug: string; name: string; description: string; description_ta: string;
   address: string; phone: string; whatsapp: string; opening_hours: OpeningHours;
   logo_path: string | null; cover_path: string | null; default_language: Language; theme: Theme;
-  brand_color: string | null; google_review_url: string; suspended_at: string | null;
+  brand_color: string | null; template: string | null; allowed_templates: string[]; google_review_url: string; suspended_at: string | null;
   status: BusinessStatus; created_at: string; updated_at: string;
 };
 export type CategoryRow = {
@@ -34,7 +34,7 @@ export type PublicMenuJson = {
 export type AdminJson = {
   businesses: {
     id: string; slug: string; name: string; phone: string; status: BusinessStatus; suspended: boolean; created_at: string;
-    owner_name: string; owner_email: string; dishes: number; menu_opens: number; whatsapp_clicks: number;
+    template: string | null; allowed_templates: string[]; owner_name: string; owner_email: string; dishes: number; menu_opens: number; whatsapp_clicks: number;
   }[];
   waiting: { id: string; name: string; email: string; created_at: string }[];
   problems: { id: string; kind: 'crash' | 'service'; message: string; page: string; count: number; last_seen: string }[];
@@ -80,6 +80,7 @@ export type Database = {
       admin_overview: { Args: Record<never, never>; Returns: AdminJson };
       report_problem: { Args: { p_kind: string; p_message: string; p_page: string }; Returns: undefined };
       admin_clear_problem: { Args: { p_id: string }; Returns: undefined };
+      admin_set_templates: { Args: { p_business_id: string; p_templates: string[] }; Returns: undefined };
       admin_set_suspended: { Args: { p_business_id: string; p_suspended: boolean }; Returns: undefined };
     };
   };

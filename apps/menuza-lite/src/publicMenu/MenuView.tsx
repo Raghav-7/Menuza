@@ -16,6 +16,7 @@ import { CartSheet } from './CartSheet';
 import { ComboRow } from './ComboRow';
 import { DishDetails } from './DishDetails';
 import { DishRow } from './DishRow';
+import { lookOf } from '../templates/looks';
 import { BookIcon, ChevronIcon, ListIcon } from './Icons';
 import { MenuHeader, ReviewLink } from './MenuHeader';
 import { COVER, VISIT, buildSections, cartLines, findChanges, mergeChanges, orderName, type CartChange, type MenuSection } from './menuModel';
@@ -159,7 +160,7 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
   const barVisible = count > 0 || changes.length > 0;
 
   return (
-    <div className={`pm ${asBook ? 'pm-as-book' : ''} ${barVisible ? 'pm-with-bar' : ''}`} data-theme={business.theme} style={colours}>
+    <div className={`pm ${asBook ? 'pm-as-book' : ''} ${barVisible ? 'pm-with-bar' : ''}`} data-theme={business.theme} data-style={lookOf(business.template)?.style} style={colours}>
       <DemoBanner />
       {business.status === 'draft' && <p className="pm-preview" role="note">{t.preview}</p>}
       {/* The cover and the last page of the book hold what the header says. */}

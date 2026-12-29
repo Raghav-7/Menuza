@@ -14,7 +14,7 @@ A single React page of about 1,000 lines. It builds, but nothing leaves the brow
 | WhatsApp | `wa.me` link with a basic message | Rebuilt: table, note, line prices, normalised number, price re-check. |
 | QR | Real encoder, but always pointing at `https://menuza.in/m/marina-spice` | Encoder kept, destination now comes from the running site. |
 | Analytics | "1,428 scans", "78% Android", "38% Tamil" typed into the JSX | Invented. Replaced by stored events. |
-| HTML templates | Admin could upload HTML, sanitised and shown in an iframe with `allow-same-origin` | Unsafe extension point. Replaced by built-in themes; DOMPurify is no longer needed. |
+| HTML templates | Admin could upload HTML, sanitised and shown in an iframe with `allow-same-origin` | Unsafe extension point. Replaced by built-in themes and 50 templates that are part of the app: six layouts, each shop with its own colour, cover drawing and dish names. No HTML is uploaded, and DOMPurify is no longer needed. |
 | Platform admin | Lists businesses and toggles a flag in local state | No backend behind it. Removed, then rebuilt at `/admin` on database rules. |
 | Combos, Google review | Hardcoded combo with a discount; it showed one price and charged another | Removed, then rebuilt: the price shown is the price in the order. |
 | Tests | None | Added. |
@@ -34,5 +34,6 @@ A single React page of about 1,000 lines. It builds, but nothing leaves the brow
 | Analytics | Done |
 | Combos, own colour, Google review link, administrator area, new dashboard look | Done and reviewed |
 | Menu backup, second sign-in step for administrators, fault reports and health check | Done and reviewed; the corrections have automated tests but no second review. Real authenticator codes and alerts wait for the hosted project |
+| 50 menu templates, given to each restaurant by the administrator | Done, with automated tests; not reviewed independently. The Tamil names need a native speaker |
 | Independent review and QA | Done; results in [TEST_PLAN.md](TEST_PLAN.md) |
 | Hosted Supabase project and live site | Waiting for accounts; steps in [PILOT_LAUNCH.md](PILOT_LAUNCH.md) |

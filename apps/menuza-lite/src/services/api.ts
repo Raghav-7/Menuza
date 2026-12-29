@@ -118,6 +118,8 @@ export interface MenuzaApi {
     confirmSecondStep(code: string, id?: string): Promise<void>;
     overview(): Promise<AdminOverview>;
     setSuspended(businessId: string, suspended: boolean): Promise<void>;
+    /** Which menu templates the restaurant may use. One taken away while in use leaves the plain design. */
+    setTemplates(businessId: string, templates: string[]): Promise<void>;
     /** Takes a problem off the list. It returns if it happens again. */
     clearProblem(id: string): Promise<void>;
   };

@@ -39,7 +39,7 @@ export default function MenuItemsPage() {
       <>
         <MenuTabs />
         <PageHeader title="Menu" />
-        <EmptyState title="Start with a category" action={<LinkButton variant="primary" to="/dashboard/categories">Add a category</LinkButton>}>
+        <EmptyState title="Start with a category" action={<><LinkButton variant="primary" to="/dashboard/categories">Add a category</LinkButton>{business.allowedTemplates.length > 0 && <LinkButton to="/dashboard/templates">Start from a template</LinkButton>}</>}>
           Every dish belongs to a category, like Tiffin or Beverages. Add one first, then come back to add dishes.
         </EmptyState>
       </>

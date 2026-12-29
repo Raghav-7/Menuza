@@ -14,7 +14,7 @@ import { startSupabaseEmulator } from '../support/supabaseEmulator';
 const business = (slug: string, patch: Partial<BusinessInput> = {}): BusinessInput => ({
   slug, name: 'Test Mess', description: '', descriptionTa: '', address: '1 Main Road, Chennai', phone: '+91 98400 12345',
   whatsapp: '919840012345', openingHours: everyDay({ open: '09:00', close: '22:00' }), logoPath: null, coverPath: null,
-  defaultLanguage: 'en', theme: 'teal', brandColor: null, googleReviewUrl: '', status: 'draft', ...patch,
+  defaultLanguage: 'en', theme: 'teal', brandColor: null, template: null, googleReviewUrl: '', status: 'draft', ...patch,
 });
 const dish = (categoryId: string, patch: Partial<MenuItemInput> = {}): MenuItemInput => ({
   categoryId, nameEn: 'Dosa', nameTa: 'தோசை', descriptionEn: '', descriptionTa: '', price: 90.5, foodType: 'veg', available: true,
@@ -188,6 +188,20 @@ describe.each([
     expect([(await arun.business.getMine())?.suspended, (await arun.publicMenu.get('arun-test'))?.business.status]).toEqual([true, 'draft']);
     await admin.admin.setSuspended(mess.id, false);
     expect((await customer.publicMenu.get('arun-test'))?.business.status).toBe('published');
+
+    // Menu templates: only the team gives them, and one taken away is no longer used
+    await expect(arun.admin.setTemplates(mess.id, ['biryani'])).rejects.toMatchObject({ code: 'forbidden' });
+    await expect(arun.business.update(mess.id, { template: 'biryani' })).rejects.toMatchObject({ code: 'validation' });
+    await admin.admin.setTemplates(mess.id, ['biryani', 'cafe']);
+    expect(await arun.business.getMine()).toMatchObject({ template: null, allowedTemplates: ['biryani', 'cafe'] });
+    await expect(arun.business.update(mess.id, { template: 'pizza' })).rejects.toMatchObject({ code: 'validation' });
+    expect(await arun.business.update(mess.id, { template: 'biryani' })).toMatchObject({ template: 'biryani' });
+    const themed = (await customer.publicMenu.get('arun-test'))?.business;
+    expect(themed).toMatchObject({ template: 'biryani' });
+    expect(themed).not.toHaveProperty('allowedTemplates');
+    await admin.admin.setTemplates(mess.id, ['cafe']);
+    expect((await customer.publicMenu.get('arun-test'))?.business.template).toBeNull();
+    expect((await admin.admin.overview()).businesses.find((row) => row.id === mess.id)).toMatchObject({ template: null, allowedTemplates: ['cafe'] });
 
     // Problems
     expect(all.problems).toEqual([]);

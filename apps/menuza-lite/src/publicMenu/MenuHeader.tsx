@@ -1,4 +1,4 @@
-import { Kolam } from '../components/Kolam';
+import { MenuArt } from '../templates/MenuArt';
 import type { Language, PublicBusiness } from '../types';
 import { DAY_NAMES, formatRanges, isOpenAt, todayRanges } from '../utils/hours';
 import { localized, localizedLang } from '../utils/localized';
@@ -14,7 +14,7 @@ export function MenuHeader({ business, language, tableCode }: { business: Public
   return (
     <header className="pm-header">
       <div className="pm-cover">
-        <MenuImage path={business.coverPath} width={1600} height={600} className="pm-cover-photo" eager fallback={<Kolam />} />
+        <MenuImage path={business.coverPath} width={1600} height={600} className="pm-cover-photo" eager fallback={<MenuArt template={business.template} />} />
       </div>
       <div className="pm-identity">
         <div className="pm-badge">

@@ -65,6 +65,10 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-44 | AC-2 | Turn a phone sideways while reading a page of the book, scroll to the end with a finger, turn it back | The plain list opens at the same category and scrolls to its end; upright, the book is back at that page | `demo.spec.ts` | Pass |
 | TC-45 | AC-2 | Open the sample menu on a 320 px phone, in English and in Tamil | Every dish has its picture and the List/Book switch covers no heading | `demo.spec.ts` | Pass |
 | TC-46 | AC-8 | On Settings, press a section name | The page moves to that section | `demo.spec.ts` | Pass |
+| TC-47 | AC-8 | As administrator, give a restaurant one template; as its owner, open Templates and use it | The owner sees only that one, and the customer's menu has its design | `live.spec.ts` | Pass |
+| TC-48 | AC-8 | As an owner, use a template that was not given, or change the list of given ones | The database refuses both | `security.test.ts`, `service-contract.test.ts` | Pass |
+| TC-49 | AC-8 | Take away a template that is in use | The menu goes back to the plain design; dishes stay | `security.test.ts`, `service-contract.test.ts` | Pass |
+| TC-50 | AC-3 | Add dishes from a template with some prices missing, one unreadable, and a lost connection halfway | Only priced dishes are added, none twice | `templates.test.tsx` | Pass |
 
 ## Results
 
@@ -93,5 +97,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 **Book, phone preview and nutrition, commit `701692c`:** the Reviewer approved it, and QA passed TC-15, TC-39 and TC-40. QA found one fault: on a phone held sideways, a finger could not move past the end of a page's dishes to the Next button. A sideways phone now shows the plain list, and the book returns when it is upright (TC-44). **Backup, second sign-in step and fault reports, commit `0c07641`:** the Reviewer found no blockers and could not enter the admin area with a password alone. Five findings (D-01 to D-05): the lost-phone steps left open sessions alive, a slow database was not reported, a mistyped email set off the alert, some spellings of phone numbers and emails were stored, and an administrator could not finish a password reset. All of these were corrected afterwards and have automated tests, except the lost-phone SQL, which needs a hosted project. Neither has repeated them.
 
 **New look (TC-45, TC-46):** pictures and a larger layout on the menu, a useful overview, pictures in the dish list, and a new home page. All 286 fast tests and 32 browser tests (in visible Chrome) pass. The main screens were looked at on a phone and a desktop size, in both languages and all four colour themes, and a menu without any photos was checked too. The Reviewer and QA have not looked at this change.
+
+**Menu templates (TC-47 to TC-50):** 298 fast tests and 32 browser tests (in visible Chrome) pass. All 50 template cards were looked at on a desktop, and a real menu in each of the six layouts on a phone and a desktop, and in Tamil at 320 px with some photos missing. The Reviewer and QA have not looked at this change.
 
 **Not covered by any test so far:** a hosted Supabase project, a real phone or printer, Safari, and a screen reader.

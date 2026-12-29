@@ -60,6 +60,15 @@ create table public.businesses (
   theme text not null default 'teal' check (theme in ('teal', 'coffee', 'leaf', 'chilli')),
   -- The restaurant's own colour, used instead of the theme's.
   brand_color text check (brand_color ~ '^#[0-9a-f]{6}$'),
+  -- The built-in menu templates the Menuza team lets this restaurant use, by name, and the one in use.
+  -- Only admin_set_templates() writes the first. The app knows the names; one it does not know looks like none.
+  allowed_templates text[] not null default '{}' check (
+    cardinality(allowed_templates) <= 200 and array_position(allowed_templates, null) is null
+    and array_to_string(allowed_templates, ',') ~ '^([a-z][a-z0-9-]{1,39}(,[a-z][a-z0-9-]{1,39})*)?$'
+    -- No name holds a comma.
+    and cardinality(string_to_array(array_to_string(allowed_templates, ','), ',')) = cardinality(allowed_templates)),
+  template text,
+  constraint businesses_template_allowed check (template is null or template = any (allowed_templates)),
   -- Google's own review and map addresses only, so that a menu cannot lead customers elsewhere.
   -- No share.google, maps.google.com/url or "/..": they can forward to any site.
   google_review_url text not null default '' check (google_review_url = '' or (char_length(google_review_url) <= 300

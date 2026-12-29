@@ -208,7 +208,7 @@ describe('administrators', () => {
     await db.query('insert into platform_admins (user_id) values ($1)', [KAVYA]);
     // The password alone is not enough.
     expect((await one(KAVYA, 'select is_platform_admin() a')).a).toBe(true);
-    for (const run of ['select admin_overview()', `select admin_set_suspended('${ids.arunBiz}', true)`, `select admin_clear_problem('${KAVYA}')`]) {
+    for (const run of ['select admin_overview()', `select admin_set_suspended('${ids.arunBiz}', true)`, `select admin_set_templates('${ids.arunBiz}', '{cafe}')`, `select admin_clear_problem('${KAVYA}')`]) {
       await expect(query(KAVYA, run)).rejects.toThrow(/Administrators only/);
     }
     await expect(query(KAVYA, 'select is_verified_admin()', [], 'aal2')).rejects.toThrow(/permission denied/);
@@ -228,6 +228,16 @@ describe('administrators', () => {
     await suspend(KAVYA, false);
     expect((await published(null))?.business.status).toBe('published');
     await expect(query(KAVYA, 'select admin_set_suspended($1, true)', [KAVYA], 'aal2')).rejects.toThrow(/not found/);
+    // Menu templates are the team's to give.
+    const give = (templates: string) => query(KAVYA, 'select admin_set_templates($1, $2)', [ids.arunBiz, templates], 'aal2');
+    await expect(query(ARUN, `update businesses set allowed_templates = '{cafe}'`)).rejects.toThrow(/permission denied/);
+    await expect(query(ARUN, `select admin_set_templates('${ids.arunBiz}', '{cafe}')`, [], 'aal2')).rejects.toThrow(/Administrators only/);
+    for (const bad of ['{<style>}', '{"a,b"}', '{"cafe,"}', '{NULL}', '{""}']) await expect(give(bad), bad).rejects.toThrow(/check constraint/);
+    await give('{cafe,tea-stall}');
+    await query(ARUN, `update businesses set template = 'cafe'`);
+    await expect(query(ARUN, `update businesses set template = 'pizza'`)).rejects.toThrow(/check constraint/);
+    await give('{}');
+    expect((await one(ARUN, 'select template from businesses')).template).toBeNull();
     await db.query('delete from platform_admins');
   });
 });
@@ -281,7 +291,7 @@ describe('data checks', () => {
   });
   it.each([
     ['slug', 'Bad Slug'], ['slug', '-x-'], ['whatsapp', '+91 98400'], ['whatsapp', '0984001234'], ['theme', '<style>'], ['status', 'live'],
-    ['brand_color', 'red'], ['brand_color', '#0C8A78'], ['google_review_url', 'https://evil.example/g.page/'], ['google_review_url', 'http://g.page/r/x'],
+    ['brand_color', 'red'], ['brand_color', '#0C8A78'], ['template', '<style>'], ['template', 'biryani'], ['google_review_url', 'https://evil.example/g.page/'], ['google_review_url', 'http://g.page/r/x'],
     ['google_review_url', 'https://www.google.com/url?q=https://evil.example'], ['google_review_url', 'https://www.google.com.evil.example/maps/'], ['google_review_url', 'https://www.google.com/maps/../url?q=https://evil.example'], ['google_review_url', 'https://www.google.com/maps/%2e%2E/url?q=x'], ['google_review_url', 'https://www.google.com/maps/..\\url'], ['google_review_url', 'https://maps.google.com/url?q=https://evil.example'], ['google_review_url', 'https://share.google/abc'], ['google_review_url', 'javascript:alert(1)'],
     ['opening_hours', '[]'], ['opening_hours', '[[{"open":"25:00","close":"01:00"}],[],[],[],[],[],[]]'],
   ])('rejects business %s = %s', async (column, value) => {
@@ -299,7 +309,7 @@ describe('public menu', () => {
     expect(JSON.stringify(result)).not.toContain(ARUN);
     const keys = (value: unknown) => Object.keys(value as object).sort();
     expect(keys(result)).toEqual(['business', 'categories', 'combos', 'items']);
-    expect(keys(result?.business)).toEqual(['address', 'brand_color', 'cover_path', 'default_language', 'description', 'description_ta', 'google_review_url', 'id', 'logo_path', 'name', 'opening_hours', 'phone', 'slug', 'status', 'theme', 'whatsapp']);
+    expect(keys(result?.business)).toEqual(['address', 'brand_color', 'cover_path', 'default_language', 'description', 'description_ta', 'google_review_url', 'id', 'logo_path', 'name', 'opening_hours', 'phone', 'slug', 'status', 'template', 'theme', 'whatsapp']);
     expect(keys(result?.categories[0])).toEqual(['id', 'name_en', 'name_ta']);
     expect(keys(result?.items[0])).toEqual(['allergens', 'available', 'calories', 'carbs_g', 'category_id', 'description_en', 'description_ta', 'fat_g', 'fibre_g', 'food_type', 'id', 'image_path', 'ingredients', 'name_en', 'name_ta', 'price', 'protein_g', 'serving_g', 'sodium_mg']);
   });

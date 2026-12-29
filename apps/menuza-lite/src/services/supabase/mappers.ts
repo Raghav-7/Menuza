@@ -9,11 +9,11 @@ function toPublicBusiness(row: PublicMenuJson['business']): PublicBusiness {
     id: row.id, slug: row.slug, name: row.name, description: row.description, descriptionTa: row.description_ta,
     address: row.address, phone: row.phone, whatsapp: row.whatsapp, openingHours: row.opening_hours,
     logoPath: row.logo_path, coverPath: row.cover_path, defaultLanguage: row.default_language,
-    theme: row.theme, brandColor: row.brand_color, googleReviewUrl: row.google_review_url, status: row.status,
+    theme: row.theme, brandColor: row.brand_color, template: row.template, googleReviewUrl: row.google_review_url, status: row.status,
   };
 }
 export const toBusiness = (row: BusinessRow): Business => ({
-  ...toPublicBusiness(row), ownerId: row.owner_id, suspended: row.suspended_at !== null, createdAt: row.created_at,
+  ...toPublicBusiness(row), ownerId: row.owner_id, suspended: row.suspended_at !== null, allowedTemplates: row.allowed_templates, createdAt: row.created_at,
 });
 
 export const toCategory = (row: CategoryRow): Category => ({
@@ -58,7 +58,7 @@ export const toAnalytics = (json: AnalyticsJson): AnalyticsSummary => ({
 export const toAdminOverview = (json: AdminJson): AdminOverview => ({
   businesses: json.businesses.map((row) => ({
     id: row.id, slug: row.slug, name: row.name, phone: row.phone, status: row.status, suspended: row.suspended,
-    createdAt: row.created_at, ownerName: row.owner_name, ownerEmail: row.owner_email,
+    createdAt: row.created_at, template: row.template, allowedTemplates: row.allowed_templates, ownerName: row.owner_name, ownerEmail: row.owner_email,
     dishes: row.dishes, menuOpens: row.menu_opens, whatsappClicks: row.whatsapp_clicks,
   })),
   waiting: json.waiting.map((row) => ({ id: row.id, name: row.name, email: row.email, createdAt: row.created_at })),
@@ -68,7 +68,7 @@ export const toAdminOverview = (json: AdminJson): AdminOverview => ({
 const BUSINESS_COLUMNS = {
   slug: 'slug', name: 'name', description: 'description', descriptionTa: 'description_ta', address: 'address',
   phone: 'phone', whatsapp: 'whatsapp', openingHours: 'opening_hours', logoPath: 'logo_path', coverPath: 'cover_path',
-  defaultLanguage: 'default_language', theme: 'theme', brandColor: 'brand_color', googleReviewUrl: 'google_review_url', status: 'status',
+  defaultLanguage: 'default_language', theme: 'theme', brandColor: 'brand_color', template: 'template', googleReviewUrl: 'google_review_url', status: 'status',
 } as const satisfies Record<keyof BusinessInput, keyof BusinessRow>;
 
 const CATEGORY_COLUMNS = {

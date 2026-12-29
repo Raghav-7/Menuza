@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useBusiness } from '../auth/BusinessProvider';
+import { LinkButton } from '../components/Button';
 import { ConfirmDialog } from '../components/Dialog';
 import { BackupPanel } from '../components/owner/BackupPanel';
 import { toBusinessDraft } from '../components/owner/businessDraft';
@@ -12,6 +13,7 @@ import { useToast } from '../components/Toast';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useApi } from '../services/ApiProvider';
 import '../styles/owner-pages.css';
+import { templateName } from '../templates/starters';
 import { menuUrl } from '../utils/links';
 import type { BusinessDraft } from '../validation';
 
@@ -42,6 +44,13 @@ export default function SettingsPage() {
     <>
       <PageHeader title="Settings" />
       <PublishPanel />
+      <section className="card publish-panel">
+        <div>
+          <h2>Menu templates</h2>
+          <p className="muted">{business.template ? `Your menu uses the “${templateName(business.template)}” design.` : 'Ready-made designs for your kind of shop, chosen by the Menuza team.'}</p>
+        </div>
+        <LinkButton to="/dashboard/templates">See templates</LinkButton>
+      </section>
       <BusinessForm initial={toBusinessDraft(business)} logoPath={business.logoPath} coverPath={business.coverPath} submitLabel="Save settings" onSubmit={save} />
       <BackupPanel />
       {slugQuestion && (

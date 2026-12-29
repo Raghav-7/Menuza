@@ -11,6 +11,7 @@ const LINKS: ShellLink[] = [
   { to: '/dashboard/combos', label: 'Combos', icon: 'M4 4h11v11H4ZM9 19h11V8', under: '/dashboard/menu' },
   { to: '/dashboard/qr', label: 'QR codes', icon: 'M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2v2h-2ZM18 18h2v2h-2Z' },
   { to: '/dashboard/analytics', label: 'Analytics', icon: 'M5 20v-7M12 20V5M19 20v-10' },
+  { to: '/dashboard/templates', label: 'Templates', icon: 'M4 4h16v5H4ZM4 13h7v7H4ZM15 13h5v7h-5Z', under: '/dashboard/settings' },
   { to: '/dashboard/settings', label: 'Settings', icon: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4' },
 ];
 

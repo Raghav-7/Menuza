@@ -21,9 +21,9 @@ grant update (full_name) on public.profiles to authenticated;
 grant select on public.businesses to authenticated;
 -- By column, so that an owner cannot lift a suspension. A new column must be added here to be editable.
 grant insert (id, owner_id, slug, name, description, description_ta, address, phone, whatsapp, opening_hours, logo_path,
-    cover_path, default_language, theme, brand_color, google_review_url, status),
+    cover_path, default_language, theme, brand_color, template, google_review_url, status),
   update (owner_id, slug, name, description, description_ta, address, phone, whatsapp, opening_hours, logo_path,
-    cover_path, default_language, theme, brand_color, google_review_url, status)
+    cover_path, default_language, theme, brand_color, template, google_review_url, status)
   on public.businesses to authenticated;
 grant select, insert, update, delete on public.menu_categories to authenticated;
 grant select, insert, update, delete on public.menu_items to authenticated;
