@@ -11,10 +11,10 @@ const HOURS = JSON.stringify(Array.from({ length: 7 }, () => [{ open: '09:00', c
 let db: PGlite;
 const ids = { arunBiz: '', meenaBiz: '', arunCat: '', arunCat2: '', meenaCat: '', dosa: '', hidden: '', meenaDish: '' };
 
-const query = async (user: string | null, sql: string, params: unknown[] = []) =>
-  asUser(db, user, async (tx) => (await tx.query<Record<string, unknown>>(sql, params)).rows);
-const one = async (user: string | null, sql: string, params: unknown[] = []) => {
-  const [row] = await query(user, sql, params);
+const query = async (user: string | null, sql: string, params: unknown[] = [], aal?: 'aal2') =>
+  asUser(db, user, async (tx) => (await tx.query<Record<string, unknown>>(sql, params)).rows, aal);
+const one = async (user: string | null, sql: string, params: unknown[] = [], aal?: 'aal2') => {
+  const [row] = await query(user, sql, params, aal);
   if (!row) throw new Error(`No row: ${sql}`);
   return row;
 };
@@ -43,7 +43,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => db.close());
 
-const TABLES = ['profiles', 'businesses', 'menu_categories', 'menu_items', 'menu_combos', 'restaurant_tables', 'analytics_events', 'platform_admins', 'business_old_slugs'];
+const TABLES = ['profiles', 'businesses', 'menu_categories', 'menu_items', 'menu_combos', 'restaurant_tables', 'analytics_events', 'platform_admins', 'business_old_slugs', 'app_problems'];
 
 describe('every table', () => {
   it('has row level security on', async () => {
@@ -59,7 +59,7 @@ describe('every table', () => {
   it('only exposes the intended functions to visitors', async () => {
     const { rows } = await db.query<{ proname: string }>(
       `select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1`);
-    expect(rows.map((row) => row.proname)).toEqual(['get_public_menu', 'track_event']);
+    expect(rows.map((row) => row.proname)).toEqual(['get_public_menu', 'health_check', 'report_problem', 'track_event']);
   });
   it('pins the search path of every function that runs with raised rights', async () => {
     const { rows } = await db.query<{ proname: string; proconfig: string[] | null }>(
@@ -191,12 +191,12 @@ describe('combos', () => {
 });
 
 describe('administrators', () => {
-  const suspend = (user: string | null, suspended: boolean) => query(user, 'select admin_set_suspended($1, $2)', [ids.arunBiz, suspended]);
+  const suspend = (user: string | null, suspended: boolean) => query(user, 'select admin_set_suspended($1, $2)', [ids.arunBiz, suspended], 'aal2');
   const published = async (user: string | null) => (await one(user, `select get_public_menu('arun-mess') as m`)).m as { business: { status: string } } | null;
 
   it('are nobody by default, whatever a sign-up claims', async () => {
     expect((await one(ARUN, 'select is_platform_admin() a')).a).toBe(false); // signed up with "role": "admin"
-    await expect(query(ARUN, 'select admin_overview()')).rejects.toThrow(/Administrators only/);
+    await expect(query(ARUN, 'select admin_overview()', [], 'aal2')).rejects.toThrow(/Administrators only/);
     await expect(suspend(ARUN, true)).rejects.toThrow(/Administrators only/);
     for (const run of ['select admin_overview()', 'select is_platform_admin()']) await expect(query(null, run)).rejects.toThrow(/permission denied/);
     await expect(suspend(null, true)).rejects.toThrow(/permission denied/);
@@ -206,7 +206,13 @@ describe('administrators', () => {
   });
   it('see every restaurant, and can pause a menu that its owner cannot switch on again', async () => {
     await db.query('insert into platform_admins (user_id) values ($1)', [KAVYA]);
-    const { r } = await one(KAVYA, 'select admin_overview() as r');
+    // The password alone is not enough.
+    expect((await one(KAVYA, 'select is_platform_admin() a')).a).toBe(true);
+    for (const run of ['select admin_overview()', `select admin_set_suspended('${ids.arunBiz}', true)`, `select admin_clear_problem('${KAVYA}')`]) {
+      await expect(query(KAVYA, run)).rejects.toThrow(/Administrators only/);
+    }
+    await expect(query(KAVYA, 'select is_verified_admin()', [], 'aal2')).rejects.toThrow(/permission denied/);
+    const { r } = await one(KAVYA, 'select admin_overview() as r', [], 'aal2');
     expect(r).toMatchObject({ businesses: expect.arrayContaining([expect.objectContaining({ slug: 'arun-mess', owner_email: 'arun@test', dishes: 2, suspended: false })]), waiting: [] });
     await suspend(KAVYA, true);
     expect(await published(null)).toBeNull();
@@ -221,8 +227,36 @@ describe('administrators', () => {
     expect(await query(KAVYA, 'select * from menu_items')).toEqual([]);
     await suspend(KAVYA, false);
     expect((await published(null))?.business.status).toBe('published');
-    await expect(query(KAVYA, 'select admin_set_suspended($1, true)', [KAVYA])).rejects.toThrow(/not found/);
+    await expect(query(KAVYA, 'select admin_set_suspended($1, true)', [KAVYA], 'aal2')).rejects.toThrow(/not found/);
     await db.query('delete from platform_admins');
+  });
+});
+
+describe('problem reports', () => {
+  const report = (kind: string | null, message: string | null, page: string | null = '/m/arun-mess') => query(null, 'select report_problem($1, $2, $3)', [kind, message, page]);
+  const stored = async () => (await db.query<Record<string, unknown>>('select kind, message, page, count from app_problems order by first_seen, message')).rows;
+  const health = async () => (await one(null, 'select health_check() as h')).h;
+
+  it('keep no personal details, count repeats and drop what does not check out', async () => {
+    expect(await health()).toBe('menuza-ok');
+    await report('crash', 'Bad row 0a1b2c3d-0000-4000-8000-00000000000a for arun@example.com, +91 98400 12345\nat index.js:12:34567');
+    await report('crash', 'Bad row 0a1b2c3d-0000-4000-8000-00000000000b for meena@example.com, +91 98400 99999\nat index.js:12:34567');
+    await report('service', 'x'.repeat(5000), '/m/a?table=T01');
+    for (const [kind, message] of [[null, 'x'], ['other', 'x'], ['crash', null], ['crash', '  ']] as const) await report(kind, message);
+    expect(await stored()).toEqual([
+      { kind: 'crash', message: 'Bad row [id] for [email] +[number] at index.js:12:34567', page: '/m/arun-mess', count: 2 },
+      { kind: 'service', message: 'x'.repeat(300), page: '', count: 1 },
+    ]);
+    expect(await health()).toBe('menuza-problem');
+  });
+  it('cannot fill the database, and old ones leave', async () => {
+    for (let n = 0; n < 120; n++) await report('crash', `Fault ${n}!`);
+    expect(await stored()).toHaveLength(100);
+    await db.query(`update app_problems set last_seen = now() - interval '31 days'`);
+    expect(await health()).toBe('menuza-ok');
+    await report('crash', 'New one');
+    expect(await stored()).toMatchObject([{ message: 'New one' }]);
+    await db.query('delete from app_problems');
   });
 });
 

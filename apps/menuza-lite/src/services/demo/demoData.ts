@@ -1,4 +1,4 @@
-import type { AnalyticsEvent, Business, Category, Combo, FoodType, MenuItem, RestaurantTable } from '../../types';
+import type { AnalyticsEvent, Business, Category, Combo, FoodType, MenuItem, RestaurantTable, SeenProblem } from '../../types';
 import { everyDay } from '../../utils/hours';
 
 /** Fictional restaurants for demonstrations. Never loaded when a real database is configured. */
@@ -14,6 +14,7 @@ export interface DemoDb {
   combos: Combo[];
   tables: RestaurantTable[];
   events: StoredEvent[];
+  problems: SeenProblem[];
 }
 
 type Dish = {
@@ -192,5 +193,6 @@ export function createDemoDb(now: number): DemoDb {
     combos: [combo(marina, marinaMenu.items, ['Lunch Combo', 'மதிய காம்போ'], ['Chicken Biryani', 'Filter Coffee'], 289)],
     tables,
     events: sampleEvents(marina, marinaMenu.items, tables, now),
+    problems: [],
   };
 }

@@ -21,7 +21,7 @@ export const DishRow = memo(function DishRow({ item, language, quantity, onOpen,
   const t = STRINGS[language];
   const name = localized(language, item.nameEn, item.nameTa);
   const hasNutrition = [item.calories, item.proteinG, item.carbsG, item.fatG, item.fibreG, item.sodiumMg].some((value) => value !== null);
-  const hasMore = hasNutrition || Boolean(item.ingredients.trim() || item.allergens.trim());
+  const hasMore = hasNutrition || item.servingG !== null || Boolean(item.ingredients.trim() || item.allergens.trim());
   const description = localized(language, item.descriptionEn, item.descriptionTa);
   return (
     <li className={`pm-dish ${item.available ? '' : 'pm-dish-off'}`}>

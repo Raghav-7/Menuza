@@ -20,7 +20,7 @@ Prices and limits below were read on 28 December 2026. Check them again before y
 | [Supabase](https://supabase.com/pricing) | Free while testing. **Pro, from $25 a month, before the first restaurant prints codes** | Free projects pause after a week of low activity and have no automatic backups. A paused project means every printed code stops working |
 | [Cloudflare Pages](https://developers.cloudflare.com/pages/platform/limits/) | Free | Unlimited visits to static sites. Vercel's free plan is for non-commercial use only |
 | Email sending, such as [Resend](https://resend.com/docs/knowledge-base/what-is-resend-pricing) | Free: 100 emails a day | Supabase's own sender delivers only to your team, two an hour, so restaurants could not sign up |
-| An uptime monitor | Free | It must tell you before a restaurant does |
+| An uptime monitor | One that allows business use, can look for a word in the answer and can send a request header | It must tell you before a restaurant does, see step 3 |
 
 Turn on two-step sign-in for every one of these. Keep the database password and email key in a password manager, never in the repository or a chat.
 
@@ -44,7 +44,14 @@ Turn on two-step sign-in for every one of these. Keep the database password and 
    - [ ] Mark a dish sold out, and see it change on the other phone
    - [ ] Sign up as a second restaurant. Nothing of the first is visible
    - [ ] Press the Android Back button with a dish or the order open
-5. Point the uptime monitor at `https://YOUR_DOMAIN/`. The site can be up while the database is down, so also open a real menu yourself every morning.
+5. Set up two monitors, checking every 5 minutes, that alert your phone or email:
+
+   | Watch | Alert when |
+   |---|---|
+   | `https://YOUR_DOMAIN/` | it does not open |
+   | `https://YOUR_PROJECT_REF.supabase.co/rest/v1/rpc/health_check`, with the header `apikey` set to the anon key | the answer does not contain `menuza-ok` |
+
+   The second one fails when the database is down or paused. It answers `menuza-problem` when a customer or owner ran into a fault in the last day. Open `/admin/problems` to read it, and press **Mark as fixed** to make the alert stop. Try it once: a deliberate fault must reach your phone. Still open a real menu yourself every morning.
 6. Ask a native Tamil speaker to read the whole customer menu in Tamil.
 
 Do not print for a restaurant until all of this passes.
@@ -61,6 +68,7 @@ One visit, about an hour:
 4. Send a test order. Make sure the phone that receives it is one the staff watch.
 5. Print codes for a few tables, not all. Put them up and scan each one.
 6. Teach three things only: change a price, mark a dish sold out, reply to an order.
+7. Press **Settings > Download backup** together, so that the owner has a copy from the first day.
 
 ## 5. During the pilot
 
@@ -91,9 +99,11 @@ If these are not met, talk to the owners before building more.
 |---|---|
 | Every menu says "did not load" | Check [Supabase status](https://status.supabase.com), then whether the project is paused |
 | The site is broken after an update | In Cloudflare Pages, open **Deployments** and roll back to the last good one |
-| An owner deleted something | Restore needs a daily backup and affects **every** restaurant. For a few dishes, type them in again |
+| An owner deleted something | Restore needs a daily backup and affects **every** restaurant. For a few dishes, use the owner's own backup file and type them in again |
+| An alert says `menuza-problem` | Open `/admin/problems` |
+| An administrator lost their phone | See step 4 of [SUPABASE_SETUP.md](SUPABASE_SETUP.md) |
 | A restaurant misuses its menu, or stops paying | In `/admin`, pause its menu. Nothing is deleted. Tell the owner first: every printed code stops working |
 | An owner wants to leave | In Supabase, delete their pictures from the `menu-images` bucket, then delete the user. That removes the restaurant, menu and events |
 | A key was shared by mistake | Replace it in Supabase at once, then publish the site again |
 
-Database backups do not include pictures. Ask owners to keep their originals.
+Database backups do not include pictures. The file from **Settings > Download backup** does: ask owners to save one a month.

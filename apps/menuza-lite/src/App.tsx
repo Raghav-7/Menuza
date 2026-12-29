@@ -29,6 +29,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const AdminLayout = lazy(() => import('./layouts/AdminLayout'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const AdminAccountsPage = lazy(() => import('./pages/AdminAccountsPage'));
+const AdminProblemsPage = lazy(() => import('./pages/AdminProblemsPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 export function App({ api }: { api: MenuzaApi }) {
@@ -52,6 +53,7 @@ export function App({ api }: { api: MenuzaApi }) {
                   <Route path="/admin" element={<AdminLayout />}>
                     <Route index element={<AdminPage />} />
                     <Route path="accounts" element={<AdminAccountsPage />} />
+                    <Route path="problems" element={<AdminProblemsPage />} />
                   </Route>
                   <Route element={<RequireBusiness />}>
                     <Route path="/dashboard" element={<DashboardLayout />}>

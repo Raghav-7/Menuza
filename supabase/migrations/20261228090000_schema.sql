@@ -171,6 +171,18 @@ create table public.analytics_events (
 create index analytics_events_business_idx on public.analytics_events (business_id, created_at);
 create index analytics_events_item_idx on public.analytics_events (item_id, business_id);
 
+-- Faults the app noticed, one row for each kind. Written only by report_problem().
+create table public.app_problems (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('crash', 'service')),
+  message text not null check (char_length(message) between 1 and 300),
+  page text not null default '' check (char_length(page) <= 120),
+  count integer not null default 1,
+  first_seen timestamptz not null default now(),
+  last_seen timestamptz not null default now(),
+  unique (kind, message, page)
+);
+
 create trigger profiles_updated before update on public.profiles
   for each row execute function public.set_updated_at();
 create trigger businesses_updated before update on public.businesses

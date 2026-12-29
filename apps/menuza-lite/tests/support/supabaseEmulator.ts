@@ -1,18 +1,21 @@
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHmac, randomInt, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { PGlite, Transaction } from '@electric-sql/pglite';
 import { sign, TEST_ANON_KEY, TEST_SECRET } from './anonKey.ts';
 import { asUser, createDatabase } from './database.ts';
+import { totp } from './totp.ts';
 
 /**
  * Answers the Supabase HTTP calls this app makes, on top of the real migrations.
  * Permissions come from PostgreSQL, not from here. For tests only: it covers just
  * the request shapes supabase-js sends for this app and is not a Supabase replacement.
  */
-function verify(token: string): { sub?: string } | null {
+interface Claims { sub?: string; aal?: 'aal1' | 'aal2' }
+interface Factor { id: string; userId: string; friendly_name: string; factor_type: 'totp'; status: 'verified' | 'unverified'; secret: string }
+function verify(token: string): Claims | null {
   const [head, body, signature] = token.split('.');
   if (!body || createHmac('sha256', TEST_SECRET).update(`${head}.${body}`).digest('base64url') !== signature) return null;
-  return JSON.parse(Buffer.from(body, 'base64url').toString()) as { sub?: string };
+  return JSON.parse(Buffer.from(body, 'base64url').toString()) as Claims;
 }
 
 class HttpError extends Error {
@@ -41,7 +44,7 @@ async function rest(tx: Transaction, request: Request, url: URL): Promise<Reply>
   const target = url.pathname.replace('/rest/v1/', '');
   if (target.startsWith('rpc/')) {
     const name = target.slice(4);
-    const args = Object.entries((await request.json()) as Row);
+    const args = request.method === 'GET' ? [...url.searchParams] : Object.entries((await request.json()) as Row);
     const call = args.map(([key], index) => `${ident(key)} => $${index + 1}`).join(', ');
     const { rows } = await tx.query<{ r: unknown }>(`select public.${ident(name)}(${call}) as r`, args.map(([, value]) => value));
     const result = rows[0]?.r;
@@ -87,16 +90,41 @@ async function rest(tx: Transaction, request: Request, url: URL): Promise<Reply>
   return { status: 200, body: rows };
 }
 
-async function auth(db: PGlite, request: Request, url: URL, userId: string | null, confirmEmail: boolean): Promise<Reply> {
+async function auth(db: PGlite, request: Request, url: URL, { sub: userId = null, aal }: { sub?: string | null; aal?: Claims['aal'] }, confirmEmail: boolean, factors: Factor[]): Promise<Reply> {
   type UserRow = { id: string; email: string; raw_user_meta_data: object };
-  const json = (user: UserRow) => ({ id: user.id, aud: 'authenticated', role: 'authenticated', email: user.email, user_metadata: user.raw_user_meta_data, app_metadata: {}, created_at: '2026-01-01T00:00:00Z' });
-  const session = (user: UserRow) => {
+  const json = (user: UserRow) => ({ id: user.id, aud: 'authenticated', role: 'authenticated', email: user.email, user_metadata: user.raw_user_meta_data, app_metadata: {}, created_at: '2026-01-01T00:00:00Z', factors: factors.filter((factor) => factor.userId === user.id).map(({ secret: _secret, userId: _user, ...factor }) => factor) });
+  const session = (user: UserRow, level: Claims['aal'] = 'aal1') => {
     const expires_at = Math.floor(Date.now() / 1000) + 3600;
-    return { access_token: sign({ sub: user.id, role: 'authenticated', exp: expires_at }), token_type: 'bearer', expires_in: 3600, expires_at, refresh_token: user.id, user: json(user) };
+    return { access_token: sign({ sub: user.id, role: 'authenticated', exp: expires_at, aal: level }), token_type: 'bearer', expires_in: 3600, expires_at, refresh_token: `${user.id}/${level}`, user: json(user) };
   };
   const hash = (password: string) => createHmac('sha256', TEST_SECRET).update(password).digest('hex');
   const find = async (column: 'id' | 'email', value: string) => (await db.query<UserRow & { encrypted_password: string }>(`select * from auth.users where ${column} = $1`, [value])).rows[0];
-  const body = request.method === 'GET' || request.headers.get('content-length') === '0' ? {} : ((await request.json().catch(() => ({}))) as { email?: string; password?: string; refresh_token?: string; data?: object });
+  const body = request.method === 'GET' || request.headers.get('content-length') === '0' ? {} : ((await request.json().catch(() => ({}))) as { email?: string; password?: string; refresh_token?: string; data?: object; friendly_name?: string; code?: string });
+
+  const [, factorId, action] = /^\/auth\/v1\/factors\/([\w-]+)(?:\/(\w+))?$/.exec(url.pathname) ?? [];
+  if (url.pathname.startsWith('/auth/v1/factors')) {
+    const user = userId && (await find('id', userId));
+    if (!user) throw new HttpError(401, { code: 401, error_code: 'no_authorization', msg: 'Sign in first' });
+    const own = factors.filter((factor) => factor.userId === user.id);
+    if (!factorId) {
+      if (own.some((factor) => factor.status === 'verified') && aal !== 'aal2') throw new HttpError(403, { code: 403, error_code: 'insufficient_aal', msg: 'AAL2 required to enroll a new factor' });
+      const secret = Array.from({ length: 32 }, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[randomInt(32)]).join('');
+      const factor: Factor = { id: randomUUID(), userId: user.id, friendly_name: body.friendly_name ?? '', factor_type: 'totp', status: 'unverified', secret };
+      factors.push(factor);
+      return { status: 200, body: { id: factor.id, type: 'totp', friendly_name: factor.friendly_name, totp: { qr_code: '<svg/>', secret, uri: `otpauth://totp/Menuza:${user.email}?secret=${secret}&issuer=Menuza` } } };
+    }
+    const factor = own.find((row) => row.id === factorId);
+    if (!factor) throw new HttpError(404, { code: 404, error_code: 'mfa_factor_not_found', msg: 'Factor not found' });
+    if (request.method === 'DELETE') {
+      factors.splice(factors.indexOf(factor), 1);
+      return { status: 200, body: { id: factor.id } };
+    }
+    if (action === 'challenge') return { status: 200, body: { id: randomUUID(), type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 } };
+    // Like Supabase, the code before and the one after are accepted too.
+    if (![-30_000, 0, 30_000].some((shift) => totp(factor.secret, Date.now() + shift) === body.code)) throw new HttpError(422, { code: 422, error_code: 'mfa_verification_failed', msg: 'Invalid TOTP code entered' });
+    factor.status = 'verified';
+    return { status: 200, body: session(user, 'aal2') };
+  }
 
   switch (`${request.method} ${url.pathname.replace('/auth/v1', '')}`) {
     case 'POST /signup': {
@@ -109,9 +137,9 @@ async function auth(db: PGlite, request: Request, url: URL, userId: string | nul
     case 'POST /resend':
       return { status: 200, body: {} };
     case 'POST /token': {
-      const user = url.searchParams.get('grant_type') === 'password' ? await find('email', body.email ?? '') : await find('id', body.refresh_token ?? '');
+      const user = url.searchParams.get('grant_type') === 'password' ? await find('email', body.email ?? '') : await find('id', body.refresh_token?.split('/')[0] ?? '');
       if (!user || (body.password !== undefined && user.encrypted_password !== hash(body.password))) throw new HttpError(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
-      return { status: 200, body: session(user) };
+      return { status: 200, body: session(user, body.refresh_token?.endsWith('/aal2') ? 'aal2' : 'aal1') };
     }
     case 'GET /user': {
       const user = userId && (await find('id', userId));
@@ -158,6 +186,7 @@ async function toRequest(incoming: IncomingMessage, url: URL): Promise<Request> 
 export async function startSupabaseEmulator(port = 0, { confirmEmail = false } = {}): Promise<{ url: string; db: PGlite; close: () => Promise<void> }> {
   const db = await createDatabase();
   const files = new Map<string, { type: string; bytes: Buffer }>();
+  const factors: Factor[] = [];
 
   const handle = async (incoming: IncomingMessage): Promise<Reply> => {
     const url = new URL(incoming.url ?? '/', 'http://localhost');
@@ -166,8 +195,8 @@ export async function startSupabaseEmulator(port = 0, { confirmEmail = false } =
     if (!claims) throw new HttpError(401, { code: 'PGRST301', message: 'JWT invalid' });
     const userId = claims.sub ?? null;
     const request = await toRequest(incoming, url);
-    if (url.pathname.startsWith('/rest/v1/')) return asUser(db, userId, (tx) => rest(tx, request, url));
-    if (url.pathname.startsWith('/auth/v1/')) return auth(db, request, url, userId, confirmEmail);
+    if (url.pathname.startsWith('/rest/v1/')) return asUser(db, userId, (tx) => rest(tx, request, url), claims.aal);
+    if (url.pathname.startsWith('/auth/v1/')) return auth(db, request, url, claims, confirmEmail, factors);
     if (url.pathname.startsWith('/storage/v1/')) return storage(db, files, request, url, userId);
     throw new HttpError(404, { message: 'Not found' });
   };

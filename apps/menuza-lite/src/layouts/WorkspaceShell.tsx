@@ -10,6 +10,8 @@ export interface ShellLink {
   to: string;
   label: string;
   icon: string;
+  /** Something waiting there, shown when above zero. */
+  count?: number;
   /** Left out of the bar on a phone, where this other link stands for it. */
   under?: string;
 }
@@ -34,7 +36,7 @@ export function WorkspaceShell({ label, links, title, actions, notice, context }
           {links.map((link, index) => (
             <NavLink key={link.to} to={link.to} end={index === 0} className={({ isActive }) => [isActive && 'active', link.under && 'nav-under', link.to === parent && 'nav-parent'].filter(Boolean).join(' ')}>
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={link.icon} /></svg>
-              <span>{link.label}</span>
+              <span>{link.label}{link.count ? <b className="nav-count">{link.count}</b> : null}</span>
             </NavLink>
           ))}
         </nav>

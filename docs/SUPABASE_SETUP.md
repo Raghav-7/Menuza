@@ -43,7 +43,16 @@ insert into public.platform_admins (user_id)
 select id from auth.users where email = 'YOUR_COLLEAGUE@example.com';
 ```
 
+3. **At once**, they sign in, open `/admin` and connect an authenticator app such as Google Authenticator. They save the key it shows in their password manager. From then on every sign-in to `/admin` asks for a code. Nothing needs switching on in Supabase: authenticator apps are allowed by default.
+
 They now arrive at `/admin` when they sign in. To take the right away, run `delete from public.platform_admins where user_id = (select id from auth.users where email = '...');`.
+
+**Lost phone:** add the saved key to a new phone. Without the key, first make sure by phone or in person that it is really your colleague, then run this and let them connect a new app at once:
+
+```sql
+delete from auth.mfa_factors
+where user_id = (select id from auth.users where email = 'YOUR_COLLEAGUE@example.com');
+```
 
 ## 5. Connect the app
 

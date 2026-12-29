@@ -62,6 +62,7 @@ export const toAdminOverview = (json: AdminJson): AdminOverview => ({
     dishes: row.dishes, menuOpens: row.menu_opens, whatsappClicks: row.whatsapp_clicks,
   })),
   waiting: json.waiting.map((row) => ({ id: row.id, name: row.name, email: row.email, createdAt: row.created_at })),
+  problems: json.problems.map(({ last_seen, ...row }) => ({ ...row, lastSeen: last_seen })),
 });
 
 const BUSINESS_COLUMNS = {

@@ -13,6 +13,8 @@ The browser is treated as hostile. Hiding a page is convenience; PostgreSQL deci
 | Read events | No | Read only | No | Totals only |
 | List restaurants with the owner's name, email and phone | No | No | No | Yes |
 | Pause a menu and switch it on again | No | No | No | Yes |
+| Report a fault | Through `report_problem` | Same | Same | Same |
+| Read and clear reported faults | No | No | No | Yes |
 | Pictures | Read by exact address | Add, list, delete in own folder | Read by exact address | Read by exact address |
 
 ## How it is enforced
@@ -21,7 +23,8 @@ The browser is treated as hostile. Hiding a page is convenience; PostgreSQL deci
 - Policies compare `owner_id` with the signed-in user. A business id sent by the browser is never trusted.
 - Composite foreign keys stop a dish from pointing at another restaurant's category.
 - The two public functions run with raised rights, a fixed empty `search_path`, and return or accept a fixed set of fields. `get_public_menu` never returns the owner's id.
-- Administrators are the rows of `platform_admins`. The app has no right to read or write that table: a row can only be added in the Supabase SQL editor. The two administrator functions check it themselves, and refuse everyone else.
+- Administrators are the rows of `platform_admins`. The app has no right to read or write that table: a row can only be added in the Supabase SQL editor. The administrator functions check it themselves, and refuse everyone else.
+- Those functions also need a second sign-in step: a code from an authenticator app, checked by Supabase Auth, which marks the session `aal2`. The database checks that mark, so a stolen password alone opens nothing. Once an app is connected, another one cannot be added without its code.
 - An owner can change only the listed columns of their restaurant. `suspended_at` is not one of them, so a pause cannot be lifted from the browser.
 - A combo holds dish ids. `get_public_menu` matches them with the restaurant's own visible dishes and leaves out a combo with any other id.
 - An address a restaurant gives up stays reserved for it, so nobody can take over its printed codes. At most ten are kept, which stops one account from reserving many. When a restaurant is deleted, its addresses stay taken and open nothing; the Menuza team can free one in the Supabase SQL editor by deleting its row in `business_old_slugs`.
@@ -37,6 +40,10 @@ The browser is treated as hostile. Hiding a page is convenience; PostgreSQL deci
 
 An event is: restaurant, type, time, language, dish, and table if the owner created that table. No name, phone number, IP address, device or visitor id is stored. The notice for customers is at `/privacy`.
 
+## Fault reports
+
+`app_problems` holds the technical message, the page's path, how often it happened and when. The database removes email addresses, ids and long numbers from the message, keeps at most 100 different faults, and drops them after 30 quiet days.
+
 ## What the tests prove
 
 `tests/db/security.test.ts` applies the real migrations to PostgreSQL (PGlite) with Supabase's default grants, then acts as a visitor and as two rival owners. `tests/db/service-contract.test.ts` repeats the main cases through `supabase-js`.
@@ -50,5 +57,7 @@ They do not run against a hosted Supabase project, whose Auth, Storage and API g
 | Someone scripts fake menu opens | A public menu must count anonymous visits | 300 events a minute per restaurant; figures are described as opens, not customers |
 | A customer edits a WhatsApp message | It is their message | The restaurant confirms the final amount |
 | A picture's address works for anyone who has it, even for a draft | Menu pictures are public by nature | Addresses contain a random id and cannot be listed |
-| An administrator's account opens every owner's name, email and phone | The team needs them to help restaurants | Give it to as few people as possible, with a long password used nowhere else; remove the row when someone leaves. The app has no two-step sign-in yet |
+| An administrator's account opens every owner's name, email and phone | The team needs them to help restaurants | Give it to as few people as possible, with a long password used nowhere else; the second step is always needed; remove the row when someone leaves |
+| Until a new administrator connects their phone, the password alone is enough to connect one | Someone has to connect the first | Connect it right after adding the row to `platform_admins` |
+| Someone sends invented faults, which sets off the alert or fills the list of 100 | Faults on a public menu come from anonymous visitors | It can only annoy: nothing else depends on the list |
 | No limit on dishes or pictures per restaurant | Accounts need a confirmed email | Watch usage in Supabase |

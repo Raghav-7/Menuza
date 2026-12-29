@@ -6,6 +6,7 @@ import { createSupabaseApi } from '../../src/services/supabase/supabaseApi';
 import { DEMO_ADMIN_EMAIL } from '../../src/services/demo/demoData';
 import type { BusinessInput, MenuItemInput } from '../../src/types';
 import { everyDay } from '../../src/utils/hours';
+import { totp } from '../support/totp';
 import { TEST_ANON_KEY } from '../support/anonKey';
 import { startSupabaseEmulator } from '../support/supabaseEmulator';
 
@@ -48,6 +49,10 @@ describe.each([
   ['live', () => () => createSupabaseApi(emulator.url, TEST_ANON_KEY), async (admin: MenuzaApi) => {
     await admin.auth.signUp({ email: 'team@example.com', password: 'long-enough', fullName: 'Team' });
     await emulator.db.query(`insert into platform_admins (user_id) select id from auth.users where email = 'team@example.com'`);
+    expect(await admin.admin.secondStep()).toBe('setup');
+    await admin.admin.startSecondStep(); // left unfinished
+    const { id, key } = await admin.admin.startSecondStep();
+    await admin.admin.confirmSecondStep(totp(key), id);
   }],
 ])('%s service', (_name, connect, enterAsAdmin) => {
   it('takes two restaurants from sign-up to customer orders, and keeps them apart', async () => {
@@ -183,6 +188,15 @@ describe.each([
     await admin.admin.setSuspended(mess.id, false);
     expect((await customer.publicMenu.get('arun-test'))?.business.status).toBe('published');
 
+    // Problems
+    expect(all.problems).toEqual([]);
+    for (let n = 0; n < 2; n++) await customer.problems.report({ kind: 'crash', message: 'Oh no', page: '/m/arun-test' });
+    const [problem] = (await admin.admin.overview()).problems;
+    expect(problem).toMatchObject({ kind: 'crash', message: 'Oh no', page: '/m/arun-test', count: 2 });
+    await expect(arun.admin.clearProblem(problem?.id ?? '')).rejects.toMatchObject({ code: 'forbidden' });
+    await admin.admin.clearProblem(problem?.id ?? '');
+    expect((await admin.admin.overview()).problems).toEqual([]);
+
     // Deleting
     await arun.menu.deleteCategory(tiffin.id, { moveTo: drinks.id });
     expect((await arun.menu.listItems(mess.id)).every((row) => row.categoryId === drinks.id)).toBe(true);
@@ -199,6 +213,29 @@ describe.each([
     expect([await arun.auth.getUser(), await arun.publicMenu.get('meena-test')]).toEqual([null, null]);
     await expect(arun.menu.createCategory(mess.id, { nameEn: 'X', nameTa: '', enabled: true })).rejects.toThrow();
   });
+});
+
+it('asks an administrator for a code from the phone on every sign-in', async () => {
+  const connect = () => createSupabaseApi(emulator.url, TEST_ANON_KEY);
+  const login = { email: 'second@example.com', password: 'long-enough' };
+  const [first, later] = [connect(), connect()];
+  await first.auth.signUp({ ...login, fullName: 'Team' });
+  await emulator.db.query(`insert into platform_admins (user_id) select id from auth.users where email = $1`, [login.email]);
+  const { id, key, uri } = await first.admin.startSecondStep();
+  expect(uri).toContain(key);
+  await expect(first.admin.overview()).rejects.toMatchObject({ code: 'forbidden' });
+  await first.admin.confirmSecondStep(totp(key), id);
+  expect(await first.admin.secondStep()).toBe('done');
+  await expect(first.admin.overview()).resolves.toBeDefined();
+
+  await later.auth.signIn(login);
+  expect(await later.admin.secondStep()).toBe('code');
+  await expect(later.admin.overview()).rejects.toMatchObject({ code: 'forbidden' });
+  // Somebody with only the password cannot connect a phone of their own.
+  await expect(later.admin.startSecondStep()).rejects.toMatchObject({ code: 'forbidden' });
+  await expect(later.admin.confirmSecondStep(totp(key, 0))).rejects.toMatchObject({ code: 'auth', message: expect.stringMatching(/not right/) });
+  await later.admin.confirmSecondStep(totp(key));
+  await expect(later.admin.overview()).resolves.toBeDefined();
 });
 
 it('answers a known and a new address alike when email confirmation is on', async () => {

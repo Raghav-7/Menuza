@@ -190,3 +190,4 @@
 .preview-tools > a { margin-left: auto; }
 .preview-stage { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
 .preview-screen { display: block; border: 10px solid #102c35; border-radius: 34px; background: #fffcf6; transform-origin: 0 0; }
+.problem-row code { display: block; margin-top: 6px; font-size: 0.875rem; overflow-wrap: anywhere; }

@@ -56,3 +56,5 @@
   .toast-region { bottom: calc(80px + env(safe-area-inset-bottom)); }
 }
 @media print { .owner-side, .owner-top, .demo-banner, .skip-link { display: none !important; } .owner-shell { display: block; padding: 0; min-height: 0; } }
+.nav-count { display: inline-block; min-width: 20px; margin-left: 8px; padding: 0 6px; border-radius: 99px; background: #fff; color: #102c35; font-size: 0.75rem; font-weight: 700; line-height: 20px; text-align: center; }
+@media (max-width: 800px) { .nav-count { margin-left: 4px; } }

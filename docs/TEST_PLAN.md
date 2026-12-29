@@ -59,6 +59,9 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-38 | AC-1 | An owner opens View menu on a computer and picks a phone size | The real menu at exactly that width; the visit is not counted; other sites cannot frame it | `live.spec.ts`, `owner-business.test.tsx` | Pass |
 | TC-39 | AC-2 | Open a dish with nutrition figures, one with some and one with none | Only the figures the restaurant entered, per serving; nothing about nutrition when there are none | `public-menu.test.tsx`, `service-contract.test.ts` | Pass |
 | TC-40 | AC-2 | With a finger on a phone size, scroll a long book page, then swipe sideways | The dishes scroll; the page turns | `demo.spec.ts` | Pass |
+| TC-41 | AC-8 | Download the menu backup | One ZIP with every dish, combo and picture, Tamil intact; a missing picture is reported, not fatal | `safety.test.ts`, `live.spec.ts` | Pass |
+| TC-42 | AC-4 | An administrator opens `/admin` with the password only, with a wrong code, and with the right one | Only the right code opens it, on every sign-in; the database refuses the rest | `security.test.ts`, `service-contract.test.ts`, `live.spec.ts` | Pass |
+| TC-43 | AC-8 | A page fails for an owner or customer | It appears under Problems once with a count, without personal details; `health_check` changes its answer | `security.test.ts`, `safety.test.ts`, `live.spec.ts` | Pass |
 
 ## Results
 
@@ -82,6 +85,6 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 
 **Retest on commit `1eb3d9b`:** QA passed. All 11 corrected defects are fixed and TC-15, TC-23, TC-25 and TC-26 pass. The other cases were not all repeated by hand. The Reviewer found no blockers and nine smaller issues, and QA two more nits, one of them the same. All were corrected afterwards and are covered by automated tests or by reading; neither has repeated them.
 
-**Later additions (TC-32 to TC-38, new dashboard look, the menu opening as an animated book, old addresses in TC-30):** all 263 fast tests and 28 browser tests (in visible Chrome) pass, and the main screens were looked at on a phone size and a desktop size. The independent Reviewer checked commit `33bcac1`: no blockers, three findings to fix before the pilot and seven smaller ones (P-01 to P-10). All ten were corrected afterwards and have automated tests, except the wording of P-10. The Reviewer has not repeated them, and QA has not checked these additions.
+**Later additions (TC-32 to TC-43, new dashboard look, the menu opening as an animated book, old addresses in TC-30):** all 276 fast tests and 29 browser tests (in visible Chrome) pass, and the main screens were looked at on a phone size and a desktop size. The independent Reviewer checked commit `33bcac1`: no blockers, three findings to fix before the pilot and seven smaller ones (P-01 to P-10). All ten were corrected afterwards and have automated tests, except the wording of P-10. The Reviewer has not repeated them, and QA has not checked these additions.
 
 **Not covered by any test so far:** a hosted Supabase project, a real phone or printer, Safari, and a screen reader.

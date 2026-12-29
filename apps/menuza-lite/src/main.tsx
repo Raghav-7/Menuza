@@ -8,6 +8,7 @@ import { readConfig, type AppConfig } from './config';
 import { ConfigErrorPage } from './pages/ConfigErrorPage';
 import { StartErrorPage } from './pages/StartErrorPage';
 import type { MenuzaApi } from './services/api';
+import { watchProblems } from './services/problems';
 
 /** Only the service that is needed is downloaded, so demo data never ships to a real customer's phone. */
 async function loadApi(config: Exclude<AppConfig, { mode: 'misconfigured' }>): Promise<MenuzaApi> {
@@ -24,6 +25,7 @@ if (config.mode === 'misconfigured') root.render(<ConfigErrorPage problems={conf
 else {
   try {
     const api = await loadApi(config);
+    watchProblems(api.problems.report);
     const router = createBrowserRouter([{ path: '*', element: <App api={api} /> }]);
     root.render(<StrictMode><RouterProvider router={router} /></StrictMode>);
   } catch (error) {

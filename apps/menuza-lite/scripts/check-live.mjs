@@ -67,7 +67,7 @@ await check('The published code uses this database and holds no secret key', asy
   return connected ? null : `None of the ${seen.size} code files mentions ${database}. Were the settings in place when the site was built?`;
 });
 
-for (const table of ['profiles', 'businesses', 'menu_categories', 'menu_items', 'menu_combos', 'restaurant_tables', 'analytics_events', 'platform_admins', 'business_old_slugs']) {
+for (const table of ['profiles', 'businesses', 'menu_categories', 'menu_items', 'menu_combos', 'restaurant_tables', 'analytics_events', 'platform_admins', 'business_old_slugs', 'app_problems']) {
   await check(`Strangers cannot read the table ${table}`, async () => {
     const response = await get(`${database}/rest/v1/${table}?select=*`, { headers: { ...headers, Range: '0-0' } });
     const body = await response.json().catch(() => null);
@@ -79,6 +79,12 @@ await check('Customers can ask for a menu', async () => {
   const response = await rpc('get_public_menu', { p_slug: 'check-live-no-such-restaurant' });
   const body = await response.text();
   return response.ok && (body === '' || body === 'null') ? null : `Status ${response.status} ${body.slice(0, 160)}. Were all four migrations applied?`;
+});
+await check('The health check for the uptime monitor answers', async () => {
+  const response = await get(`${database}/rest/v1/rpc/health_check`, { headers: { apikey: key } });
+  const body = await response.text();
+  if (body.includes('menuza-problem')) return 'It works, but a fault was reported in the last day. Open /admin/problems.';
+  return response.ok && body.includes('menuza-ok') ? null : `Status ${response.status} ${body.slice(0, 160)}`;
 });
 await check('Strangers cannot read analytics', async () => {
   const response = await rpc('get_analytics', { p_business_id: '00000000-0000-0000-0000-000000000000', p_days: 7 });

@@ -2,6 +2,7 @@ import { createClient, type User } from '@supabase/supabase-js';
 import type { BusinessInput, CategoryInput, ComboInput, MenuItemInput, SessionUser } from '../../types';
 import { imageExtension, prepareImage } from '../../utils/image';
 import { ApiError, TOO_MANY_ADDRESSES, type MenuzaApi } from '../api';
+import { reportProblem } from '../problems';
 import type { Database } from './database.types';
 import {
   businessColumns, categoryColumns, comboColumns, itemColumns, toAdminOverview, toAnalytics, toBusiness, toCategory, toCombo, toItem, toPublicMenu, toTable,
@@ -47,9 +48,14 @@ function toApiError(error: ServiceError): ApiError {
       return make('validation', 'Choose a stronger password.');
     case 'same_password':
       return make('validation', 'Choose a password you have not used before.');
+    case 'mfa_verification_failed': case 'mfa_challenge_expired':
+      return make('auth', 'That code is not right. Wait for the next one and check that your phone shows the correct time.');
+    case 'insufficient_aal':
+      return make('forbidden', 'This account needs its second step. Open the admin area, enter the code from your phone, then try again.');
     case 'over_email_send_rate_limit': case 'over_request_rate_limit':
       return make('unknown', 'Too many attempts. Wait a few minutes and try again.');
   }
+  reportProblem('service', error);
   return make('unknown', 'Something went wrong. Please try again.');
 }
 
@@ -226,6 +232,11 @@ export function createSupabaseApi(url: string, anonKey: string): MenuzaApi {
       url(path) {
         return path && client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
       },
+      async download(path) {
+        const { data, error } = await client.storage.from(BUCKET).download(path);
+        if (error) throw new ApiError('not_found', 'The picture could not be downloaded.', { cause: error });
+        return new Uint8Array(await data.arrayBuffer());
+      },
     },
 
     publicMenu: {
@@ -239,7 +250,9 @@ export function createSupabaseApi(url: string, anonKey: string): MenuzaApi {
           ...(event.type === 'item_view' && { p_item_id: event.itemId }),
           ...(event.tableCode && { p_table_code: event.tableCode }),
         });
-        if (error) console.warn('Menu activity was not recorded', error.message);
+        if (!error) return;
+        console.warn('Menu activity was not recorded', error.message);
+        reportProblem('service', error);
       },
     },
 
@@ -249,15 +262,51 @@ export function createSupabaseApi(url: string, anonKey: string): MenuzaApi {
       },
     },
 
+    problems: {
+      async report({ kind, message, page }) {
+        const { error } = await client.rpc('report_problem', { p_kind: kind, p_message: message, p_page: page });
+        if (error) console.warn('The problem could not be reported', error.message);
+      },
+    },
+
     admin: {
       async isAdmin() {
         return unwrap(await client.rpc('is_platform_admin', {})) === true;
+      },
+      async secondStep() {
+        const { data, error } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (error) throw toApiError(error);
+        if (data.currentLevel === 'aal2') return 'done';
+        // Asked from the server: the app may have been connected on another computer.
+        const factors = await client.auth.mfa.listFactors();
+        if (factors.error) throw toApiError(factors.error);
+        return factors.data.totp.length ? 'code' : 'setup';
+      },
+      async startSecondStep() {
+        const { data, error } = await client.auth.mfa.listFactors();
+        if (error) throw toApiError(error);
+        // Left over from an attempt that was not finished. Only a few are allowed.
+        for (const { id, status } of data.all) if (status === 'unverified') await client.auth.mfa.unenroll({ factorId: id });
+        const created = await client.auth.mfa.enroll({ factorType: 'totp', issuer: 'Menuza', friendlyName: `Menuza ${new Date().toISOString()}` });
+        if (created.error) throw toApiError(created.error);
+        return { id: created.data.id, key: created.data.totp.secret, uri: created.data.totp.uri };
+      },
+      async confirmSecondStep(code, id) {
+        const { data, error } = await client.auth.mfa.listFactors();
+        if (error) throw toApiError(error);
+        const factorId = id ?? data.totp[0]?.id;
+        if (!factorId) throw new ApiError('conflict', 'No authenticator app is connected any more. Reload the page.');
+        const result = await client.auth.mfa.challengeAndVerify({ factorId, code });
+        if (result.error) throw toApiError(result.error);
       },
       async overview() {
         return toAdminOverview(unwrapRow(await client.rpc('admin_overview', {})));
       },
       async setSuspended(businessId, suspended) {
         unwrap(await client.rpc('admin_set_suspended', { p_business_id: businessId, p_suspended: suspended }));
+      },
+      async clearProblem(id) {
+        unwrap(await client.rpc('admin_clear_problem', { p_id: id }));
       },
     },
   };

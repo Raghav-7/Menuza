@@ -28,6 +28,7 @@ export function DishDetails({ item, language, quantity, onChange, onClose }: Pro
           <dl className="pm-facts">
             {item.ingredients.trim() && <div><dt>{t.ingredients}</dt><dd lang="en">{item.ingredients}</dd></div>}
             {item.allergens.trim() && <div><dt>{t.allergens}</dt><dd lang="en">{item.allergens}</dd></div>}
+            {item.servingG !== null && !known.length && <div><dt>{t.serving}</dt><dd>{item.servingG} g</dd></div>}
           </dl>
           {!item.allergens.trim() && <p className="pm-hint">{t.askAllergies}</p>}
           {known.length > 0 && (

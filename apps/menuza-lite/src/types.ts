@@ -115,6 +115,15 @@ export interface AdminOverview {
   businesses: AdminBusiness[];
   /** Accounts that have not set up a restaurant yet, newest first. */
   waiting: { id: string; name: string; email: string; createdAt: string }[];
+  /** Latest first. */
+  problems: SeenProblem[];
 }
+
+/** Something that broke. Holds no personal details: see services/problems.ts. */
+export interface Problem { kind: 'crash' | 'service'; message: string; page: string }
+export type SeenProblem = Problem & { id: string; count: number; lastSeen: string };
+
+/** An authenticator app being connected. `key` is what `uri` holds, for typing by hand. */
+export interface SecondStepSetup { id: string; key: string; uri: string }
 
 export interface SessionUser { id: string; email: string; fullName: string }

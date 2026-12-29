@@ -1,7 +1,8 @@
 import type {
   AdminOverview, AnalyticsDays, AnalyticsEvent, AnalyticsSummary, Business, BusinessInput, Category, CategoryInput, Combo, ComboInput,
-  MenuItem, MenuItemInput, PublicMenu, RestaurantTable, SessionUser,
+  MenuItem, MenuItemInput, Problem, PublicMenu, RestaurantTable, SecondStepSetup, SessionUser,
 } from '../types';
+import { reportProblem } from './problems';
 
 export type ApiErrorCode = 'network' | 'auth' | 'conflict' | 'validation' | 'forbidden' | 'not_found' | 'unknown';
 
@@ -14,7 +15,9 @@ export class ApiError extends Error {
 }
 
 export function errorMessage(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.';
+  if (error instanceof ApiError) return error.message;
+  reportProblem('crash', error);
+  return 'Something went wrong. Please try again.';
 }
 
 export type ImageKind = 'logo' | 'cover' | 'item';
@@ -83,6 +86,8 @@ export interface MenuzaApi {
     /** Best effort: a leftover file never blocks the owner. */
     remove(path: string): Promise<void>;
     url(path: string | null): string | null;
+    /** The picture itself, for the owner's backup. */
+    download(path: string): Promise<Uint8Array<ArrayBuffer>>;
   };
 
   publicMenu: {
@@ -97,10 +102,23 @@ export interface MenuzaApi {
     summary(businessId: string, days: AnalyticsDays): Promise<AnalyticsSummary>;
   };
 
+  problems: {
+    /** Never rejects: telling us about a fault must not cause another. */
+    report(problem: Problem): Promise<void>;
+  };
+
   /** For the Menuza team. Everyone else gets "forbidden" from the database, whatever the page shows. */
   admin: {
+    /** Whether this account is on the team. The calls below also need the second step. */
     isAdmin(): Promise<boolean>;
+    /** "setup": no authenticator app yet. "code": this sign-in still needs one. The demo has no passwords and is always "done". */
+    secondStep(): Promise<'done' | 'code' | 'setup'>;
+    startSecondStep(): Promise<SecondStepSetup>;
+    /** `id` is the app being connected; without it, the one already in use. */
+    confirmSecondStep(code: string, id?: string): Promise<void>;
     overview(): Promise<AdminOverview>;
     setSuspended(businessId: string, suspended: boolean): Promise<void>;
+    /** Takes a problem off the list. It returns if it happens again. */
+    clearProblem(id: string): Promise<void>;
   };
 }

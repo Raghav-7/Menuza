@@ -242,11 +242,51 @@ language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.platform_admins a where a.user_id = (select auth.uid()));
 $$;
 
+-- Also needs the second sign-in step: "aal2" in the token means a code from the phone was checked.
+create function public.is_verified_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.is_platform_admin() and coalesce((select auth.jwt()) ->> 'aal', '') = 'aal2';
+$$;
+
+-- The only way to write a problem. Visitors may call it, so it takes little, removes what could identify
+-- a person, and drops anything that does not check out quietly.
+create function public.report_problem(p_kind text, p_message text, p_page text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_message text := coalesce(p_message, '');
+  v_page text := case when p_page ~ '^/[A-Za-z0-9/_-]{0,119}$' then p_page else '' end;
+begin
+  if p_kind is null or p_kind not in ('crash', 'service') then return; end if;
+  v_message := left(v_message, 2000);
+  v_message := regexp_replace(v_message, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '[id]', 'gi');
+  v_message := regexp_replace(v_message, '[^[:space:]@]+@[^[:space:]@]+', '[email]', 'g');
+  v_message := regexp_replace(v_message, '[0-9][0-9 -]{6,}[0-9]', '[number]', 'g');
+  v_message := left(btrim(regexp_replace(v_message, '[[:cntrl:]]+', ' ', 'g')), 300);
+  if v_message = '' then return; end if;
+
+  update public.app_problems p set count = least(p.count + 1, 1000000), last_seen = now()
+  where p.kind = p_kind and p.message = v_message and p.page = v_page;
+  if found then return; end if;
+
+  delete from public.app_problems p where p.last_seen < now() - interval '30 days';
+  -- A ceiling on what a script could add.
+  if (select count(*) from public.app_problems) >= 100 then return; end if;
+  insert into public.app_problems (kind, message, page) values (p_kind, v_message, v_page)
+  on conflict (kind, message, page) do update set count = least(app_problems.count + 1, 1000000), last_seen = now();
+end $$;
+
+-- For an uptime monitor: answers only if the database works, and says whether anything broke in the last day.
+create function public.health_check() returns text
+language sql stable security definer set search_path = '' as $$
+  select case when exists (select 1 from public.app_problems p where p.last_seen > now() - interval '1 day')
+    then 'menuza-problem' else 'menuza-ok' end;
+$$;
+
 -- Every restaurant with its owner and its last 30 days, and the accounts that have not set one up yet.
 create function public.admin_overview() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  if not public.is_platform_admin() then
+  if not public.is_verified_admin() then
     raise exception 'Administrators only' using errcode = '42501';
   end if;
   return jsonb_build_object(
@@ -277,6 +317,11 @@ begin
       join auth.users u on u.id = p.id
       where not exists (select 1 from public.businesses b where b.owner_id = p.id)
         and not exists (select 1 from public.platform_admins a where a.user_id = p.id)
+    ), '[]'::jsonb),
+    'problems', coalesce((
+      select jsonb_agg(jsonb_build_object('id', p.id, 'kind', p.kind, 'message', p.message, 'page', p.page, 'count', p.count, 'last_seen', p.last_seen)
+        order by p.last_seen desc, p.id)
+      from public.app_problems p
     ), '[]'::jsonb)
   );
 end $$;
@@ -284,7 +329,7 @@ end $$;
 create function public.admin_set_suspended(p_business_id uuid, p_suspended boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not public.is_platform_admin() then
+  if not public.is_verified_admin() then
     raise exception 'Administrators only' using errcode = '42501';
   end if;
   update public.businesses b
@@ -295,13 +340,24 @@ begin
   end if;
 end $$;
 
+create function public.admin_clear_problem(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_verified_admin() then
+    raise exception 'Administrators only' using errcode = '42501';
+  end if;
+  delete from public.app_problems p where p.id = p_id;
+end $$;
+
 -- Functions are executable by everyone unless revoked.
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.get_public_menu(text) to anon, authenticated;
 grant execute on function public.track_event(uuid, text, text, uuid, text) to anon, authenticated;
+grant execute on function public.report_problem(text, text, text), public.health_check() to anon, authenticated;
 grant execute on function
   public.is_valid_opening_hours(jsonb),
   public.is_slug_available(text), public.get_analytics(uuid, integer),
   public.delete_category(uuid, uuid, integer), public.reorder_categories(uuid[]), public.reorder_items(uuid[]),
-  public.is_platform_admin(), public.admin_overview(), public.admin_set_suspended(uuid, boolean)
+  public.is_platform_admin(), public.admin_overview(), public.admin_set_suspended(uuid, boolean),
+  public.admin_clear_problem(uuid)
   to authenticated;

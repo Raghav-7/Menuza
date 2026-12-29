@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
+import { totp } from '../support/totp';
 import { TEST_ANON_KEY } from '../support/anonKey';
 import { blockWhatsApp, DATABASE_URL, enforceHeaders, expectNoSidewaysScroll, openList, PASSWORD, picture, seedOwner, signIn, unique, whatsAppRequest } from './support';
 
@@ -192,6 +193,7 @@ test('two owners never see or change each other’s restaurant', async ({ page }
 });
 
 test('an owner sells a combo in their own colour, and the Menuza team can pause the menu', async ({ page, browser, baseURL }) => {
+  test.setTimeout(120_000);
   const { email, business } = await seedOwner();
   const blocked = await enforceHeaders(page);
   await signIn(page, email);
@@ -233,7 +235,27 @@ test('an owner sells a combo in their own colour, and the Menuza team can pause 
   await admin.getByLabel('Password').fill(PASSWORD);
   await admin.getByRole('button', { name: 'Create account' }).click();
   await expect(admin.getByRole('button', { name: 'Create account' })).toBeHidden();
+  // Nothing is shown until the phone's code is checked, here and on every later sign-in.
+  const adminBlocked = await enforceHeaders(admin);
   await admin.goto('/admin');
+  await admin.getByRole('button', { name: 'I have the app' }).click();
+  const key = ((await admin.locator('.second-step-key').textContent()) ?? '').replaceAll(' ', '');
+  const pixels = PNG.sync.read(await admin.locator('.second-step-code svg').screenshot({ scale: 'css' }));
+  expect(jsQR(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height)?.data).toContain(`secret=${key}`);
+  await expectNoSidewaysScroll(admin);
+  await admin.getByLabel('6-digit code').fill('000000');
+  await admin.getByRole('button', { name: 'Continue' }).click();
+  await expect(admin.getByText(/That code is not right/)).toBeVisible();
+  await admin.getByLabel('6-digit code').fill(totp(key));
+  await admin.getByRole('button', { name: 'Continue' }).click();
+  await expect(admin.getByLabel('Search restaurants')).toBeVisible();
+  await admin.getByRole('button', { name: 'Sign out' }).click();
+  await admin.getByLabel('Email').fill(adminEmail);
+  await admin.getByLabel('Password').fill(PASSWORD);
+  await admin.getByRole('button', { name: 'Sign in' }).click();
+  await expect(admin.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
+  await admin.getByLabel('6-digit code').fill(totp(key));
+  await admin.getByRole('button', { name: 'Continue' }).click();
   await admin.getByLabel('Search restaurants').fill(email);
   await admin.getByRole('button', { name: 'Pause Test Mess' }).click();
   await admin.getByRole('button', { name: 'Pause menu' }).click();
@@ -245,8 +267,36 @@ test('an owner sells a combo in their own colour, and the Menuza team can pause 
   await page.goto('/admin');
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
   await expect(page.getByLabel('Search restaurants')).toHaveCount(0);
-  expect(blocked).toEqual([]);
+  expect([...blocked, ...adminBlocked]).toEqual([]);
+
+  // A fault an owner runs into reaches the team.
+  await page.route('**/rpc/get_analytics', (route) => route.fulfill({ status: 500, json: { code: 'XX000', message: 'Test fault' } }));
+  await page.goto('/dashboard/analytics');
+  await expect(page.getByText('Something went wrong. Please try again.')).toBeVisible();
+  await admin.goto('/admin/problems');
+  const fault = admin.getByRole('listitem').filter({ hasText: 'XX000: Test fault' });
+  await expect(fault).toContainText('/dashboard/analytics');
+  await fault.getByRole('button', { name: 'Mark as fixed' }).click();
+  await expect(fault).toHaveCount(0);
   await Promise.all([visitor.close(), team.close()]);
+});
+
+test('an owner downloads a backup with the pictures in it', async ({ page }, info) => {
+  const { email, business } = await seedOwner();
+  const blocked = await enforceHeaders(page);
+  await signIn(page, email);
+  await page.goto('/dashboard/settings');
+  await page.locator('input[type=file]').first().setInputFiles(picture());
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByText('Settings saved.')).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download backup' }).click()]);
+  expect(file.suggestedFilename()).toMatch(new RegExp(`^${business.slug}-menu-backup-\\d{4}-\\d\\d-\\d\\d\\.zip$`));
+  await expect(page.getByText(/^Backup saved with \d+ dishes\.$/)).toBeVisible();
+  const path = info.outputPath('backup.zip');
+  await file.saveAs(path);
+  const bytes = readFileSync(path);
+  for (const part of ['dishes.csv', 'Masala Dosa', 'backup.json', 'pictures/001-logo.']) expect(bytes.includes(part), part).toBe(true);
+  expect(blocked).toEqual([]);
 });
 
 test('visitors are sent to sign in from every dashboard address, and signing out closes them again', async ({ page }) => {

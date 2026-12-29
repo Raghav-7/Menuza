@@ -37,3 +37,5 @@
 .prose a:has(.brand) { width: fit-content; text-decoration: none; margin-bottom: 16px; }
 .prose h2 { margin-top: 16px; }
 @media (max-width: 800px) { .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-block: 24px 48px; } .site-main { padding-block: 44px; gap: 44px; } }
+.second-step-code { width: 100%; max-width: 230px; margin: 0 auto; }
+.second-step-key { display: block; margin-top: 4px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }

@@ -4,8 +4,8 @@ import { normalizeTableCode } from '../../utils/links';
 import { ApiError, MAX_OLD_ADDRESSES, TOO_MANY_ADDRESSES, type MenuzaApi } from '../api';
 import { createDemoDb, type DemoDb, type StoredEvent } from './demoData';
 
-const DB_KEY = 'menuza.demo.v4.db';
-const SESSION_KEY = 'menuza.demo.v4.session';
+const DB_KEY = 'menuza.demo.v5.db';
+const SESSION_KEY = 'menuza.demo.v5.session';
 const DAY = 86_400_000;
 const IST = 330 * 60_000;
 
@@ -24,7 +24,7 @@ export function resetDemo(storage: DemoStorage): void {
  */
 export function createDemoApi(storage: DemoStorage, now: () => number = Date.now): MenuzaApi {
   // Pictures stay in memory: they are too large for browser storage and vanish on reload.
-  const pictures = new Map<string, string>();
+  const pictures = new Map<string, { url: string; blob: Blob }>();
   const listeners = new Set<(user: SessionUser | null) => void>();
 
   const read = (): DemoDb => {
@@ -271,15 +271,20 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
         requireMine(read(), businessId);
         const blob = await prepareImage(file, kind);
         const path = `${businessId}/${kind}-${crypto.randomUUID()}.${imageExtension(blob.type)}`;
-        pictures.set(path, URL.createObjectURL(blob));
+        pictures.set(path, { url: URL.createObjectURL(blob), blob });
         return path;
       },
       async remove(path) {
-        const url = pictures.get(path);
+        const url = pictures.get(path)?.url;
         if (url) URL.revokeObjectURL(url);
         pictures.delete(path);
       },
-      url: (path) => (path && pictures.get(path)) || null,
+      url: (path) => (path && pictures.get(path)?.url) || null,
+      async download(path) {
+        const picture = pictures.get(path);
+        if (!picture) throw new ApiError('not_found', 'The picture could not be downloaded.');
+        return new Uint8Array(await picture.blob.arrayBuffer());
+      },
     },
 
     publicMenu: {
@@ -324,11 +329,30 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
       },
     },
 
+    problems: {
+      report: async (problem) => {
+        try {
+          write((db) => {
+            const known = db.problems.find((row) => row.kind === problem.kind && row.message === problem.message && row.page === problem.page);
+            const lastSeen = new Date(now()).toISOString();
+            if (known) Object.assign(known, { count: known.count + 1, lastSeen });
+            else db.problems.push({ ...problem, id: crypto.randomUUID(), count: 1, lastSeen });
+          });
+        } catch (error) {
+          console.warn('The problem could not be reported', error);
+        }
+      },
+    },
+
     admin: {
       isAdmin: async () => {
         const id = currentUser()?.id;
         return read().accounts.some((account) => account.id === id && account.admin);
       },
+      // The demo has no passwords, so there is nothing for a second step to protect.
+      secondStep: async () => 'done',
+      startSecondStep: async () => { throw new ApiError('conflict', 'The demo has no second step.'); },
+      confirmSecondStep: async () => { throw new ApiError('conflict', 'The demo has no second step.'); },
       overview: async () => {
         const db = read();
         requireAdmin(db);
@@ -348,6 +372,7 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
             .filter((account) => !account.admin && !db.businesses.some((business) => business.ownerId === account.id))
             .map(({ id, fullName, email, createdAt }) => ({ id, name: fullName, email, createdAt }))
             .sort(newest),
+          problems: [...db.problems].sort((a, b) => b.lastSeen.localeCompare(a.lastSeen)),
         };
       },
       setSuspended: async (businessId, suspended) =>
@@ -356,6 +381,11 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
           const business = db.businesses.find((row) => row.id === businessId);
           if (!business) throw gone();
           business.suspended = suspended;
+        }),
+      clearProblem: async (id) =>
+        write((db) => {
+          requireAdmin(db);
+          db.problems = db.problems.filter((row) => row.id !== id);
         }),
     },
   };

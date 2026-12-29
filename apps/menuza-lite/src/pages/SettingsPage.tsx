@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useBusiness } from '../auth/BusinessProvider';
 import { ConfirmDialog } from '../components/Dialog';
+import { BackupPanel } from '../components/owner/BackupPanel';
 import { toBusinessDraft } from '../components/owner/businessDraft';
 import { BusinessForm, type BusinessImages } from '../components/owner/BusinessForm';
 import { PublishPanel } from '../components/owner/PublishPanel';
@@ -42,6 +43,7 @@ export default function SettingsPage() {
       <PageHeader title="Settings" />
       <PublishPanel />
       <BusinessForm initial={toBusinessDraft(business)} logoPath={business.logoPath} coverPath={business.coverPath} submitLabel="Save settings" onSubmit={save} />
+      <BackupPanel />
       {slugQuestion && (
         <ConfirmDialog
           title="Change your menu web address?" confirmLabel="Change address"

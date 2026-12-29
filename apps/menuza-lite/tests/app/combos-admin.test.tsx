@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MenuzaApi } from '../../src/services/api';
+import { ApiError, type MenuzaApi } from '../../src/services/api';
 import { createTestApi, renderApp, signIn } from '../support/renderApp';
 
 const MARINA = 'demo-marina';
@@ -151,6 +151,40 @@ describe('admin area', () => {
     await act(() => signIn(api));
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeVisible();
     expect(screen.queryByText('meena@demo.menuza')).not.toBeInTheDocument();
+  });
+
+  it('asks for the second step before showing anything, and explains a wrong code', async () => {
+    await signIn(api, 'priya@demo.menuza');
+    const step = vi.spyOn(api.admin, 'secondStep').mockResolvedValue('setup');
+    vi.spyOn(api.admin, 'startSecondStep').mockResolvedValue({ id: 'f1', key: 'ABCDEFGH', uri: 'otpauth://totp/Menuza:x?secret=ABCDEFGH' });
+    const confirm = vi.spyOn(api.admin, 'confirmSecondStep').mockRejectedValueOnce(new ApiError('auth', 'That code is not right.'));
+    const { user } = renderApp('/admin', api);
+    await user.click(await screen.findByRole('button', { name: 'I have the app' }));
+    expect(await screen.findByText('ABCD EFGH')).toBeVisible();
+    expect(screen.queryByText('Marina Spice Kitchen')).not.toBeInTheDocument();
+    const code = screen.getByLabelText('6-digit code');
+    await user.type(code, '12{Enter}');
+    expect(await screen.findByText('Enter the 6 digits the app shows.')).toBeVisible();
+    expect(confirm).not.toHaveBeenCalled();
+    await user.clear(code);
+    await user.type(code, '123 456{Enter}');
+    expect(await screen.findByText('That code is not right.')).toBeVisible();
+    confirm.mockResolvedValueOnce();
+    step.mockResolvedValue('done');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(confirm).toHaveBeenLastCalledWith('123456', 'f1');
+    expect(await screen.findByText('Marina Spice Kitchen')).toBeVisible();
+  });
+
+  it('lists problems until they are marked as fixed', async () => {
+    await api.problems.report({ kind: 'crash', message: 'TypeError: x', page: '/m/marina-spice' });
+    await signIn(api, 'priya@demo.menuza');
+    const { user } = renderApp('/admin', api);
+    await user.click(await screen.findByRole('link', { name: /Problems\s*1/ }));
+    expect(await screen.findByText('TypeError: x')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Mark as fixed' }));
+    expect(await screen.findByText('No problems reported')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Problems' })).toBeVisible();
   });
 
   it('does not tell a paused owner that customers can see the menu', async () => {

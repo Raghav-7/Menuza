@@ -52,6 +52,7 @@ const en = {
   askAllergies: 'Allergic to something? Please ask the restaurant before you order.',
   nutrition: 'Nutrition',
   details: 'Details',
+  serving: 'Serving size',
   nutritionServing: 'Nutrition per serving',
   nutritionFor: (grams: number) => `Nutrition per serving (${grams} g)`,
   /** The sentence that the food authority, FSSAI, sets for menus with calories. */
@@ -162,6 +163,7 @@ const ta: Strings = {
   askAllergies: 'ஏதாவது உணவு அலர்ஜி உண்டா? ஆர்டர் செய்யும் முன் உணவகத்திடம் கேளுங்கள்.',
   nutrition: 'ஊட்டச்சத்து',
   details: 'விவரங்கள்',
+  serving: 'அளவு',
   nutritionServing: 'ஒரு பரிமாறலில் ஊட்டச்சத்து',
   nutritionFor: (grams) => `ஒரு பரிமாறலில் (${grams} g) ஊட்டச்சத்து`,
   dailyEnergy: 'சராசரியாகச் சுறுசுறுப்பான ஒரு பெரியவருக்கு ஒரு நாளைக்கு 2,000 kcal தேவை. இது ஒவ்வொருவருக்கும் மாறலாம்.',

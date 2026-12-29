@@ -23,6 +23,8 @@ const SUPABASE_BASE = `
   grant all on auth.users to supabase_auth_admin;
   create function auth.uid() returns uuid language sql stable as
     $$ select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid $$;
+  create function auth.jwt() returns jsonb language sql stable as
+    $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
 
   create schema storage;
   grant usage on schema storage to anon, authenticated;
@@ -49,10 +51,10 @@ export async function createDatabase(): Promise<PGlite> {
   return db;
 }
 
-/** Runs queries the way PostgREST does: as anon or authenticated, with the caller's id in the claims. */
-export function asUser<T>(db: PGlite, userId: string | null, run: (tx: Transaction) => Promise<T>): Promise<T> {
+/** Runs queries the way PostgREST does: as anon or authenticated, with the caller's id in the claims. "aal2" is a sign-in with a code from the phone. */
+export function asUser<T>(db: PGlite, userId: string | null, run: (tx: Transaction) => Promise<T>, aal: 'aal1' | 'aal2' = 'aal1'): Promise<T> {
   return db.transaction(async (tx) => {
-    await tx.query(`select set_config('request.jwt.claims', $1, true)`, [userId ? JSON.stringify({ sub: userId }) : '']);
+    await tx.query(`select set_config('request.jwt.claims', $1, true)`, [userId ? JSON.stringify({ sub: userId, aal }) : '']);
     await tx.exec(`set local role ${userId ? 'authenticated' : 'anon'}`);
     return run(tx);
   });

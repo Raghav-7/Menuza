@@ -37,6 +37,7 @@ export type AdminJson = {
     owner_name: string; owner_email: string; dishes: number; menu_opens: number; whatsapp_clicks: number;
   }[];
   waiting: { id: string; name: string; email: string; created_at: string }[];
+  problems: { id: string; kind: 'crash' | 'service'; message: string; page: string; count: number; last_seen: string }[];
 };
 export type AnalyticsJson = {
   menu_opens: number; item_views: number; whatsapp_clicks: number;
@@ -77,6 +78,8 @@ export type Database = {
       reorder_items: { Args: { p_ids: string[] }; Returns: undefined };
       is_platform_admin: { Args: Record<never, never>; Returns: boolean };
       admin_overview: { Args: Record<never, never>; Returns: AdminJson };
+      report_problem: { Args: { p_kind: string; p_message: string; p_page: string }; Returns: undefined };
+      admin_clear_problem: { Args: { p_id: string }; Returns: undefined };
       admin_set_suspended: { Args: { p_business_id: string; p_suspended: boolean }; Returns: undefined };
     };
   };

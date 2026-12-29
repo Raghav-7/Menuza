@@ -176,6 +176,19 @@ describe('browsing', () => {
     expect(full.getByText(/requires 2,000 kcal/)).toBeInTheDocument();
   });
 
+  it('shows a serving size that stands alone', async () => {
+    const api = createTestApi();
+    await signIn(api);
+    const soda = (await api.menu.listItems('demo-marina')).find((item) => item.nameEn === 'Fresh Lime Soda');
+    await api.menu.updateItem(soda?.id ?? '', { servingG: 300 });
+    const { user } = renderApp(`/m/marina-spice`, api);
+    await loaded();
+    await user.click(button('Fresh Lime Soda'));
+    const details = within(await screen.findByRole('dialog', { name: 'Fresh Lime Soda' }));
+    expect(details.getByText('300 g')).toBeInTheDocument();
+    expect(details.queryByText(/Nutrition/)).not.toBeInTheDocument();
+  });
+
   it('opens as a book, keeps hidden pages inert and shares the cart', async () => {
     const { user } = renderApp(MARINA);
     await opened();
