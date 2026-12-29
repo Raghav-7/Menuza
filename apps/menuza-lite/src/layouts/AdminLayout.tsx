@@ -13,6 +13,7 @@ const SecondStep = lazy(() => import('../pages/SecondStep'));
 const LINKS: ShellLink[] = [
   { to: '/admin', label: 'Restaurants', icon: 'M4 20V9l2-5h12l2 5v11ZM4 9h16M10 20v-6h4v6' },
   { to: '/admin/templates', label: 'Templates', icon: 'M4 4h16v5H4ZM4 13h7v7H4ZM15 13h5v7h-5Z' },
+  { to: '/admin/stickers', label: 'Stickers', icon: 'M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2v2h-2ZM18 18h2v2h-2Z' },
   { to: '/admin/accounts', label: 'New accounts', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21c0-4 3.500-6 8-6s8 2 8 6' },
   { to: '/admin/problems', label: 'Problems', icon: 'M12 4 2.5 20h19ZM12 10v4M12 17v.01' },
 ];

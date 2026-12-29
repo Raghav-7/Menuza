@@ -12,3 +12,6 @@ export function menuPath(slug: string, tableCode?: string | null): string {
 export function menuUrl(origin: string, slug: string, tableCode?: string | null): string {
   return origin.replace(/\/+$/, '') + menuPath(slug, tableCode);
 }
+
+/** T2 before T10. */
+export const byTableCode = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });

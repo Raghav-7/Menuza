@@ -181,6 +181,7 @@ describe.each([
     const all = await admin.admin.overview();
     expect(all.businesses.find((row) => row.id === mess.id)).toMatchObject({
       slug: 'arun-test', status: 'published', suspended: false, ownerName: 'Arun', ownerEmail: 'a@example.com', dishes: 2, menuOpens: 1, whatsappClicks: 1,
+      tables: ['T01', 'T02'], theme: 'burgundy', logoPath: null, brandColor: look.brandColor,
     });
     expect(all.waiting[0]).toMatchObject({ name: 'New', email: 'new@example.com' });
     await admin.admin.setSuspended(mess.id, true);

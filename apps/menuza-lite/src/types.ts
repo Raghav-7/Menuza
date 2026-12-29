@@ -108,6 +108,11 @@ export interface AdminBusiness {
   suspended: boolean;
   template: string | null;
   allowedTemplates: string[];
+  logoPath: string | null;
+  theme: Theme;
+  brandColor: string | null;
+  /** Names of the tables that have a code, in reading order. */
+  tables: string[];
   createdAt: string;
   ownerName: string;
   ownerEmail: string;

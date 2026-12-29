@@ -19,6 +19,17 @@ async function addDish(page: Page, dish: { en: string; ta?: string; price: strin
   await expect(form).toBeHidden();
 }
 
+async function saveFile(page: Page, button: string) {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: button }).click()]);
+  return { name: download.suggestedFilename(), bytes: readFileSync(await download.path()) };
+}
+/** Downloads a picture and reads the code in it. */
+async function scanFile(page: Page, button: string) {
+  const { name, bytes } = await saveFile(page, button);
+  const { data, width, height } = PNG.sync.read(bytes);
+  return { name, text: jsQR(new Uint8ClampedArray(data), width, height)?.data };
+}
+
 test('an owner opens a restaurant, a customer orders, and the owner sees it', async ({ page, browser, baseURL }) => {
   test.setTimeout(90_000);
   const blocked = await enforceHeaders(page);
@@ -71,39 +82,11 @@ test('an owner opens a restaurant, a customer orders, and the owner sees it', as
   await page.getByLabel('Tables to add').fill('2');
   await page.getByRole('button', { name: 'Add tables' }).click();
   await page.getByText('Only the code, without the design').click();
-  const file = async (button: string) => {
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: button }).click()]);
-    return { name: download.suggestedFilename(), bytes: readFileSync(await download.path()) };
-  };
-  const readPng = async (button = 'Download PNG') => {
-    const { name, bytes } = await file(button);
-    const { data, width, height } = PNG.sync.read(bytes);
-    return { name, text: jsQR(new Uint8ClampedArray(data), width, height)?.data };
-  };
+  const readPng = () => scanFile(page, 'Download PNG');
   expect(await readPng()).toEqual({ name: `${slug}-qr.png`, text: `${baseURL}/m/${slug}` });
   await page.getByRole('button', { name: 'T01', exact: true }).click();
   const table = await readPng();
   expect(table).toEqual({ name: `${slug}-t01-qr.png`, text: `${baseURL}/m/${slug}?table=T01` });
-
-  // Stickers: every design scans, the logo is on it, and the printed files have real sizes
-  for (const design of ['Royal', 'Ivory', 'Plain, saves ink']) {
-    await page.getByRole('radio', { name: design }).click();
-    expect(await readPng('Picture (PNG)'), design).toEqual({ name: `${slug}-t01-small.png`, text: table.text });
-  }
-  await page.getByRole('radio', { name: 'Royal' }).click();
-  const sticker = PNG.sync.read((await file('Picture (PNG)')).bytes);
-  // Just inside the round badge. Without a logo it is the dark #24060d.
-  const at = (Math.round(sticker.height * 0.075) * sticker.width + Math.round(sticker.width * 0.5)) * 4;
-  expect([...sticker.data.subarray(at, at + 3)]).not.toEqual([36, 6, 13]);
-  await page.getByRole('button', { name: 'Stickers for all tables' }).click();
-  await expect(page.getByText('2 stickers, one for each table, on 1 A4 page.')).toBeVisible();
-  const sheet = await file('Download A4 sheet (PDF)');
-  expect(sheet.name).toBe(`${slug}-all-tables-small.pdf`);
-  expect(sheet.bytes.toString('latin1')).toMatch(/^%PDF-1\.4[^]*\/Count 1 [^]*\/MediaBox \[0 0 595\.276 841\.89\]/);
-  const shop = await file('For a print shop (PDF)');
-  expect(shop.name).toBe(`${slug}-all-tables-small-print-shop.pdf`);
-  expect(shop.bytes.toString('latin1')).toMatch(/\/Count 2 [^]*\/MediaBox \[0 0 187\.087 257\.953\]/);
-  await page.getByRole('button', { name: 'T01', exact: true }).click();
 
   const [svg] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download SVG' }).click()]);
   // The same file, drawn by the browser and read back.
@@ -438,6 +421,43 @@ test('when the database cannot be reached, the menu and sign-in say so and recov
   await page.unroute(`${DATABASE_URL}/**`);
   await page.goto(`/m/${business.slug}`);
   await expect(page.getByRole('heading', { name: 'Test Mess' })).toBeVisible();
+});
+
+test('stickers scan in every design, show the logo, and print in real sizes', async ({ page, baseURL }) => {
+  const blocked = await enforceHeaders(page);
+  const { api, email, business: { id, slug } } = await seedOwner();
+  await api.tables.create(id, ['T01', 'T02']);
+  await signIn(page, email);
+  await page.goto('/dashboard/settings');
+  await page.getByLabel('Logo').setInputFiles(picture(300, 300));
+  await page.locator('.save-bar button[type=submit]').click();
+  await expect(page.getByText('Settings saved.')).toBeVisible();
+  await page.goto('/dashboard/qr');
+  await page.getByRole('button', { name: 'T01', exact: true }).click();
+  const text = `${baseURL}/m/${slug}?table=T01`;
+  for (const design of ['Royal', 'Ivory', 'Plain, saves ink']) {
+    await page.getByRole('radio', { name: design }).click();
+    expect(await scanFile(page, 'Picture (PNG)'), design).toEqual({ name: `${slug}-t01-small.png`, text: text });
+  }
+  for (const [shape, file] of [['Round', 'round-small'], ['Table tent', 'tent']] as const) {
+    await page.getByRole('radio', { name: shape }).click();
+    expect(await scanFile(page, 'Picture (PNG)'), shape).toEqual({ name: `${slug}-t01-${file}.png`, text: text });
+  }
+  await page.getByRole('radio', { name: 'Upright' }).click();
+  await page.getByRole('radio', { name: 'Royal' }).click();
+  const sticker = PNG.sync.read((await saveFile(page, 'Picture (PNG)')).bytes);
+  // Just inside the round badge. Without a logo it is the dark #24060d.
+  const at = (Math.round(sticker.height * 0.075) * sticker.width + Math.round(sticker.width * 0.5)) * 4;
+  expect([...sticker.data.subarray(at, at + 3)]).not.toEqual([36, 6, 13]);
+  await page.getByRole('button', { name: 'Stickers for all tables' }).click();
+  await expect(page.getByText('2 stickers, one for each table, on 1 A4 page.')).toBeVisible();
+  const sheet = await saveFile(page, 'Download A4 sheet (PDF)');
+  expect(sheet.name).toBe(`${slug}-all-tables-small.pdf`);
+  expect(sheet.bytes.toString('latin1')).toMatch(/^%PDF-1\.4[^]*\/Count 1 [^]*\/MediaBox \[0 0 595\.276 841\.89\]/);
+  const shop = await saveFile(page, 'For a print shop (PDF)');
+  expect(shop.name).toBe(`${slug}-all-tables-small-print-shop.pdf`);
+  expect(shop.bytes.toString('latin1')).toMatch(/\/Count 2 [^]*\/MediaBox \[0 0 187\.087 257\.953\]/);
+  expect(blocked).toEqual([]);
 });
 
 test('a taken web address is refused, and codes printed with an old one keep working', async ({ page }) => {

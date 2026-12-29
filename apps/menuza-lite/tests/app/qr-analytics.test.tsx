@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { ApiError } from '../../src/services/api';
+import { DEMO_ADMIN_EMAIL } from '../../src/services/demo/demoData';
 import { createTestApi, renderApp, signIn } from '../support/renderApp';
 
 async function open(path: string, email?: string) {
@@ -43,10 +44,25 @@ it('adds, names, rejects and removes tables', async () => {
   expect(screen.getByText(/3 stickers, one for each table, on 1 A4 page\./)).toBeInTheDocument();
   await user.click(screen.getByRole('radio', { name: /Large/ }));
   expect(screen.getByText(/3 stickers, one for each table, on 3 A4 pages\./)).toBeInTheDocument();
+  await user.click(screen.getByRole('radio', { name: 'Table tent' }));
+  expect(screen.getByText(/3 table tents, one for each table, on 2 A4 pages\./)).toBeInTheDocument();
+  expect(screen.queryByRole('group', { name: 'Size' })).not.toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: 'Remove table T01' }));
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove table' }));
   await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'T01' })).not.toBeInTheDocument());
+});
+
+it('lets the team print stickers for any restaurant', async () => {
+  const { user } = await open('/admin', DEMO_ADMIN_EMAIL);
+  await user.click(await screen.findByRole('link', { name: 'Stickers of Marina Spice Kitchen' }));
+  expect(await screen.findByRole('img', { name: 'QR code for Marina Spice Kitchen, whole restaurant' })).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText('Sticker for'), 'Table T02');
+  expect(screen.getByRole('img', { name: 'QR code for Marina Spice Kitchen, Table T02' })).toBeInTheDocument();
+  // Another restaurant starts afresh, with its own tables.
+  await user.selectOptions(screen.getByLabelText('Restaurant'), screen.getByRole('option', { name: /Mylapore Coffee House/ }));
+  expect(screen.getByRole('img', { name: 'QR code for Mylapore Coffee House, whole restaurant' })).toBeInTheDocument();
+  expect(screen.getByText(/has no table codes/)).toBeInTheDocument();
 });
 
 it('shows only recorded activity, and an empty state when there is none', async () => {

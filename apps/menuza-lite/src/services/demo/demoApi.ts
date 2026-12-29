@@ -1,6 +1,6 @@
 import type { AnalyticsDays, AnalyticsSummary, Business, Language, SessionUser } from '../../types';
 import { imageExtension, prepareImage } from '../../utils/image';
-import { normalizeTableCode } from '../../utils/links';
+import { byTableCode, normalizeTableCode } from '../../utils/links';
 import { ApiError, MAX_OLD_ADDRESSES, TOO_MANY_ADDRESSES, type MenuzaApi } from '../api';
 import { drawnUrl } from './demoArt';
 import { createDemoDb, type DemoDb, type StoredEvent } from './demoData';
@@ -364,10 +364,10 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
         const recent = db.events.filter((event) => event.at > now() - 30 * DAY);
         const count = (businessId: string, type: StoredEvent['type']) => recent.filter((event) => event.businessId === businessId && event.type === type).length;
         return {
-          businesses: db.businesses.map(({ id, slug, name, phone, status, suspended, template, allowedTemplates, createdAt, ownerId }) => {
+          businesses: db.businesses.map(({ id, slug, name, phone, status, suspended, template, allowedTemplates, logoPath, theme, brandColor, createdAt, ownerId }) => {
             const owner = db.accounts.find((account) => account.id === ownerId);
             return {
-              id, slug, name, phone, status, suspended, template, allowedTemplates, createdAt, ownerName: owner?.fullName ?? '', ownerEmail: owner?.email ?? '',
+              id, slug, name, phone, status, suspended, template, allowedTemplates, logoPath, theme, brandColor, createdAt, tables: db.tables.filter((table) => table.businessId === id).map((table) => table.code).sort(byTableCode), ownerName: owner?.fullName ?? '', ownerEmail: owner?.email ?? '',
               dishes: db.items.filter((item) => item.businessId === id).length,
               menuOpens: count(id, 'menu_open'), whatsappClicks: count(id, 'whatsapp_click'),
             };

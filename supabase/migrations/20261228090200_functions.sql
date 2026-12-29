@@ -299,6 +299,8 @@ begin
         'id', b.id, 'slug', b.slug, 'name', b.name, 'phone', b.phone, 'status', b.status,
         'suspended', b.suspended_at is not null, 'created_at', b.created_at,
         'template', b.template, 'allowed_templates', to_jsonb(b.allowed_templates),
+        'logo_path', b.logo_path, 'theme', b.theme, 'brand_color', b.brand_color,
+        'tables', coalesce((select jsonb_agg(t.code order by t.code) from public.restaurant_tables t where t.business_id = b.id), '[]'::jsonb),
         'owner_name', p.full_name, 'owner_email', coalesce(u.email, ''),
         'dishes', (select count(*) from public.menu_items i where i.business_id = b.id),
         'menu_opens', coalesce(e.opens, 0), 'whatsapp_clicks', coalesce(e.clicks, 0)

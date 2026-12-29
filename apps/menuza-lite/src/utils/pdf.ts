@@ -1,23 +1,42 @@
 import type { Run } from './qr';
 
 /** All lengths are in millimetres, measured from the top left corner of the page. */
-export interface PdfItem { image: number; x: number; y: number; width: number; height: number; code: { runs: Run[]; x: number; y: number; module: number } }
-export interface PdfPage { width: number; height: number; /** How far the page runs past the line where it is cut. */ bleed: number; items: PdfItem[]; cutLines: boolean }
+export interface PdfCode { runs: Run[]; x: number; y: number; /** Side of the whole code, blank border included. */ size: number; module: number; /** Upside down, for the far side of a folded card. */ turned?: boolean }
+export interface PdfItem { image: number; x: number; y: number; width: number; height: number; codes: PdfCode[]; /** The dashed line to cut along. */ cut?: 'box' | 'circle'; /** Distances from the top where the paper is folded. */ folds?: number[] }
+export interface PdfPage { width: number; height: number; /** How far the page runs past the line where it is cut. */ bleed: number; items: PdfItem[] }
 export interface PdfImage { jpeg: Uint8Array; width: number; height: number }
 
 const POINTS = 72 / 25.4;
 /** #24060d, the colour of every code. */
 const CODE_COLOUR = '0.141 0.024 0.051 rg';
+const CUT_LINE = '0.6 G 0.15 w [1.5 1.5] 0 d';
 const n = (value: number) => String(Number(value.toFixed(3)));
+
+/** Four curves that make a circle. */
+function circle(x: number, y: number, radius: number): string {
+  const k = radius * 0.5523;
+  const curve = (...points: number[]) => `${points.map(n).join(' ')} c`;
+  return [
+    `${n(x + radius)} ${n(y)} m`,
+    curve(x + radius, y + k, x + k, y + radius, x, y + radius), curve(x - k, y + radius, x - radius, y + k, x - radius, y),
+    curve(x - radius, y - k, x - k, y - radius, x, y - radius), curve(x + k, y - radius, x + radius, y - k, x + radius, y),
+  ].join(' ');
+}
 
 function drawing(page: PdfPage): string {
   // From here on, one unit is a millimetre and y runs downwards.
   const lines = [`${n(POINTS)} 0 0 ${n(-POINTS)} 0 ${n(page.height * POINTS)} cm`];
-  for (const { image, x, y, width, height, code } of page.items) {
+  for (const { image, x, y, width, height, codes, cut, folds = [] } of page.items) {
     lines.push(`q ${n(width)} 0 0 ${n(-height)} ${n(x)} ${n(y + height)} cm /Im${image} Do Q`);
-    lines.push(`q ${n(code.module)} 0 0 ${n(code.module)} ${n(code.x)} ${n(code.y)} cm ${CODE_COLOUR}`);
-    lines.push(`${code.runs.map(([column, row, length]) => `${column} ${row} ${length} 1 re`).join(' ')} f Q`);
-    if (page.cutLines) lines.push(`q 0.6 G 0.15 w [1.5 1.5] 0 d ${n(x)} ${n(y)} ${n(width)} ${n(height)} re S Q`);
+    for (const code of codes) {
+      const unit = code.turned ? -code.module : code.module;
+      const shift = code.turned ? code.size : 0;
+      lines.push(`q ${n(unit)} 0 0 ${n(unit)} ${n(code.x + shift)} ${n(code.y + shift)} cm ${CODE_COLOUR}`);
+      lines.push(`${code.runs.map(([column, row, length]) => `${column} ${row} ${length} 1 re`).join(' ')} f Q`);
+    }
+    if (cut === 'box') lines.push(`q ${CUT_LINE} ${n(x)} ${n(y)} ${n(width)} ${n(height)} re S Q`);
+    if (cut === 'circle') lines.push(`q ${CUT_LINE} ${circle(x + width / 2, y + height / 2, width / 2)} s Q`);
+    for (const fold of folds) lines.push(`q 0.6 G 0.15 w ${n(x)} ${n(y + fold)} m ${n(x + width)} ${n(y + fold)} l S Q`);
   }
   return lines.join('\n');
 }

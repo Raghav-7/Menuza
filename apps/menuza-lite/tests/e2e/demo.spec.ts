@@ -42,7 +42,7 @@ for (const width of [320, 360, 768, 1280]) {
     }
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.getByRole('button', { name: 'See the Menuza team’s view' }).click();
-    for (const name of ['Restaurants', 'Templates', 'New accounts']) {
+    for (const name of ['Restaurants', 'Templates', 'Stickers', 'New accounts']) {
       await page.getByRole('link', { name, exact: true }).click();
       await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
       await expect(page.getByText(banner).first()).toBeVisible();

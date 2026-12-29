@@ -79,6 +79,7 @@ export default function AdminPage() {
               </dl>
               <div className="admin-actions">
                 {stateOf(row) === 'live' && <a className="btn btn-quiet" href={menuPath(row.slug)} target="_blank" rel="noopener" aria-label={`Open the menu of ${row.name}`}>Open menu</a>}
+                <LinkButton variant="quiet" to={`/admin/stickers?restaurant=${row.id}`} aria-label={`Stickers of ${row.name}`}>Stickers</LinkButton>
                 <LinkButton variant="quiet" to={`/admin/templates?restaurant=${row.id}`} aria-label={`Templates of ${row.name}, ${row.allowedTemplates.length} given`}>Templates ({row.allowedTemplates.length})</LinkButton>
                 <Button aria-label={`${row.suspended ? 'Switch on' : 'Pause'} ${row.name}`} onClick={() => setAsking(row)}>{row.suspended ? 'Switch on' : 'Pause'}</Button>
               </div>

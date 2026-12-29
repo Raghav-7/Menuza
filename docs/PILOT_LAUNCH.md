@@ -81,7 +81,7 @@ One visit, about an hour:
 | Prices or sold-out dishes changed by the owner without help | Whether they own it or you do |
 | What staff or customers complained about | What to fix next |
 
-The administrator area at `/admin` shows opens and taps of the last 30 days for every restaurant. For more, ask to see the Analytics page on the owner's phone. Do not open their account.
+The administrator area at `/admin` shows opens and taps of the last 30 days for every restaurant. For more, ask to see the Analytics page on the owner's phone. Do not open their account. To print stickers for a restaurant, open `/admin/stickers`.
 
 **Collecting payment by hand:** agree the amount and date in writing, use your business UPI or bank transfer, and give a receipt. Ask an accountant about invoices and GST before the first payment. Charging even a small amount teaches more than a free trial: people are polite about free things.
 

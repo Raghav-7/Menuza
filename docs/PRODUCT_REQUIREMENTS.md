@@ -11,7 +11,7 @@
 2. Add, edit, reorder, hide and delete categories and dishes, in English and Tamil.
 3. Change a price or mark a dish sold out from the dish list, without opening a form.
 4. Upload a logo, a cover and dish photos.
-5. Download QR stickers for the restaurant and for each table: three designs and three sizes, as an A4 sheet to cut, a file for a print shop, or a picture.
+5. Download QR stickers for the restaurant and for each table: upright or round in three sizes, or a folding table tent, each in three designs, as an A4 sheet to cut, a file for a print shop, or a picture.
 6. Sell dishes together as a combo at one price.
 7. Choose a colour, or use the restaurant's own. The app darkens it if text would be hard to read.
 8. Add a link to the restaurant's Google reviews.

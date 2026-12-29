@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { drawSticker, loadStickerFonts, type Sticker, type StickerLook } from '../../utils/sticker';
+import { drawSticker, faceHeight, loadStickerFonts, type Sticker, type StickerLook, type StickerShape } from '../../utils/sticker';
 
-/** The same drawing as in the printed file. */
-export function StickerPreview({ sticker, look }: { sticker: Sticker; look: StickerLook }) {
+const WIDTH = 720;
+
+/** The same drawing as in the printed file. A table tent shows one of its two equal sides. */
+export function StickerPreview({ sticker, look, shape }: { sticker: Sticker; look: StickerLook; shape: StickerShape }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { url, name, table } = sticker;
   const { design, theme, deep, logo } = look;
@@ -10,9 +12,9 @@ export function StickerPreview({ sticker, look }: { sticker: Sticker; look: Stic
     let current = true;
     void loadStickerFonts(name).catch(() => undefined).then(() => {
       const context = canvas.current?.getContext('2d');
-      if (current && context) drawSticker(context, { url, name, table }, { design, theme, deep, logo }, context.canvas.width);
+      if (current && context) drawSticker(context, { url, name, table }, { design, theme, deep, logo }, shape, WIDTH);
     });
     return () => { current = false; };
-  }, [url, name, table, design, theme, deep, logo]);
-  return <canvas ref={canvas} className="sticker-preview" width={720} height={1020} role="img" aria-label={`QR code for ${name}, ${table ? `Table ${table}` : 'whole restaurant'}`} />;
+  }, [url, name, table, design, theme, deep, logo, shape]);
+  return <canvas ref={canvas} className="sticker-preview" width={WIDTH} height={Math.round(WIDTH * faceHeight(shape))} role="img" aria-label={`QR code for ${name}, ${table ? `Table ${table}` : 'whole restaurant'}`} />;
 }

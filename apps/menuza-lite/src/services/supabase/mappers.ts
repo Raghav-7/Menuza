@@ -3,6 +3,7 @@ import type {
   PublicBusiness, PublicCombo, PublicItem, PublicMenu, RestaurantTable,
 } from '../../types';
 import type { AdminJson, AnalyticsJson, BusinessRow, CategoryRow, ComboRow, ItemRow, PublicMenuJson, TableRow } from './database.types';
+import { byTableCode } from '../../utils/links';
 
 function toPublicBusiness(row: PublicMenuJson['business']): PublicBusiness {
   return {
@@ -58,7 +59,8 @@ export const toAnalytics = (json: AnalyticsJson): AnalyticsSummary => ({
 export const toAdminOverview = (json: AdminJson): AdminOverview => ({
   businesses: json.businesses.map((row) => ({
     id: row.id, slug: row.slug, name: row.name, phone: row.phone, status: row.status, suspended: row.suspended,
-    createdAt: row.created_at, template: row.template, allowedTemplates: row.allowed_templates, ownerName: row.owner_name, ownerEmail: row.owner_email,
+    createdAt: row.created_at, template: row.template, allowedTemplates: row.allowed_templates, logoPath: row.logo_path, theme: row.theme, brandColor: row.brand_color,
+    tables: [...row.tables].sort(byTableCode), ownerName: row.owner_name, ownerEmail: row.owner_email,
     dishes: row.dishes, menuOpens: row.menu_opens, whatsappClicks: row.whatsapp_clicks,
   })),
   waiting: json.waiting.map((row) => ({ id: row.id, name: row.name, email: row.email, createdAt: row.created_at })),

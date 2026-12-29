@@ -214,6 +214,11 @@ describe('administrators', () => {
     await expect(query(KAVYA, 'select is_verified_admin()', [], 'aal2')).rejects.toThrow(/permission denied/);
     const { r } = await one(KAVYA, 'select admin_overview() as r', [], 'aal2');
     expect(r).toMatchObject({ businesses: expect.arrayContaining([expect.objectContaining({ slug: 'arun-mess', owner_email: 'arun@test', dishes: 2, suspended: false })]), waiting: [] });
+    // The names of the tables, to print stickers. Other owners cannot ask for them.
+    await query(ARUN, `insert into restaurant_tables (business_id, code) values ('${ids.arunBiz}', 'S1')`);
+    const [listed] = ((await one(KAVYA, 'select admin_overview() as r', [], 'aal2')).r as { businesses: { slug: string }[] }).businesses.filter((row) => row.slug === 'arun-mess');
+    expect(listed).toMatchObject({ theme: 'burgundy', logo_path: null, brand_color: null, tables: expect.arrayContaining(['S1']) });
+    expect(await query(KAVYA, 'select * from restaurant_tables')).toEqual([]);
     await suspend(KAVYA, true);
     expect(await published(null)).toBeNull();
     expect((await published(ARUN))?.business.status).toBe('draft');

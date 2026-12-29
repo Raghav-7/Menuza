@@ -9,7 +9,7 @@
 .inline-form .field { flex: 1; }
 .inline-form .btn { margin-top: 28px; flex: none; }
 @media (max-width: 640px) { .qr-studio { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
-.sticker-preview { display: block; width: 100%; height: auto; max-width: 340px; justify-self: center; border-radius: 6px; box-shadow: 0 14px 34px rgb(36 6 13 / 24%); }
+.sticker-preview { display: block; width: 100%; height: auto; max-width: 340px; justify-self: center; filter: drop-shadow(0 10px 18px rgb(36 6 13 / 26%)); }
 .sticker-sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
 .sticker-sizes strong, .sticker-sizes .muted { display: block; line-height: 1.35; }
 .sticker-files { display: flex; flex-wrap: wrap; gap: 10px; }

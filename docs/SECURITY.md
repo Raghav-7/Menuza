@@ -58,7 +58,7 @@ They do not run against a hosted Supabase project, whose Auth, Storage and API g
 | Someone scripts fake menu opens | A public menu must count anonymous visits | 300 events a minute per restaurant; figures are described as opens, not customers |
 | A customer edits a WhatsApp message | It is their message | The restaurant confirms the final amount |
 | A picture's address works for anyone who has it, even for a draft | Menu pictures are public by nature | Addresses contain a random id and cannot be listed |
-| An administrator's account opens every owner's name, email and phone | The team needs them to help restaurants | Give it to as few people as possible, with a long password used nowhere else; the second step is always needed; remove the row when someone leaves |
+| An administrator's account opens every owner's name, email and phone, and the names of their tables | The team needs them to help restaurants | Give it to as few people as possible, with a long password used nowhere else; the second step is always needed; remove the row when someone leaves |
 | Until a new administrator connects their phone, the password alone is enough to connect one | Someone has to connect the first | Connect it right after adding the row to `platform_admins` |
 | Someone sends invented faults, which sets off the alert or fills the list of 100 | Faults on a public menu come from anonymous visitors | It can only annoy: nothing else depends on the list |
 | No limit on dishes or pictures per restaurant | Accounts need a confirmed email | Watch usage in Supabase |

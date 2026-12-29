@@ -34,7 +34,7 @@ export type PublicMenuJson = {
 export type AdminJson = {
   businesses: {
     id: string; slug: string; name: string; phone: string; status: BusinessStatus; suspended: boolean; created_at: string;
-    template: string | null; allowed_templates: string[]; owner_name: string; owner_email: string; dishes: number; menu_opens: number; whatsapp_clicks: number;
+    template: string | null; allowed_templates: string[]; logo_path: string | null; theme: Theme; brand_color: string | null; tables: string[]; owner_name: string; owner_email: string; dishes: number; menu_opens: number; whatsapp_clicks: number;
   }[];
   waiting: { id: string; name: string; email: string; created_at: string }[];
   problems: { id: string; kind: 'crash' | 'service'; message: string; page: string; count: number; last_seen: string }[];
