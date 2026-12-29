@@ -56,6 +56,7 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-35 | AC-4 | Owner and visitor call the administrator functions, write to `platform_admins`, or lift a pause | Refused by the database | `security.test.ts`, `service-contract.test.ts` | Pass |
 | TC-36 | AC-3 | An administrator pauses a menu and switches it on again | Customers cannot open it and nothing is counted; the owner is told; it returns unchanged | `security.test.ts`, `live.spec.ts` | Pass |
 | TC-37 | AC-5 | Save a review link that is not Google's | Refused by the form and the database | `security.test.ts`, `combo-colour.test.ts` | Pass |
+| TC-38 | AC-1 | An owner opens View menu on a computer and picks a phone size | The real menu at exactly that width; the visit is not counted; other sites cannot frame it | `live.spec.ts`, `owner-business.test.tsx` | Pass |
 
 ## Results
 
@@ -79,6 +80,6 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 
 **Retest on commit `1eb3d9b`:** QA passed. All 11 corrected defects are fixed and TC-15, TC-23, TC-25 and TC-26 pass. The other cases were not all repeated by hand. The Reviewer found no blockers and nine smaller issues, and QA two more nits, one of them the same. All were corrected afterwards and are covered by automated tests or by reading; neither has repeated them.
 
-**Later additions (TC-32 to TC-37, new dashboard look, the menu opening as an animated book, old addresses in TC-30):** all 259 fast tests and 27 browser tests (in visible Chrome) pass, and the main screens were looked at on a phone size and a desktop size. The independent Reviewer checked commit `33bcac1`: no blockers, three findings to fix before the pilot and seven smaller ones (P-01 to P-10). All ten were corrected afterwards and have automated tests, except the wording of P-10. The Reviewer has not repeated them, and QA has not checked these additions.
+**Later additions (TC-32 to TC-38, new dashboard look, the menu opening as an animated book, old addresses in TC-30):** all 260 fast tests and 28 browser tests (in visible Chrome) pass, and the main screens were looked at on a phone size and a desktop size. The independent Reviewer checked commit `33bcac1`: no blockers, three findings to fix before the pilot and seven smaller ones (P-01 to P-10). All ten were corrected afterwards and have automated tests, except the wording of P-10. The Reviewer has not repeated them, and QA has not checked these additions.
 
 **Not covered by any test so far:** a hosted Supabase project, a real phone or printer, Safari, and a screen reader.

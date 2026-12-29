@@ -182,3 +182,11 @@
   /* Stay above the navigation bar at the bottom of the phone. */
   .owner-shell .save-bar { bottom: calc(66px + env(safe-area-inset-bottom)); }
 }
+
+/* The menu on a phone, next to nothing else so that it can be as large as possible. */
+.preview-dialog { width: min(860px, calc(100vw - 24px)); height: calc(100dvh - 24px); max-height: none; overflow: hidden; }
+.preview-dialog .dialog-body { display: flex; flex-direction: column; height: 100%; padding-bottom: 14px; }
+.preview-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-bottom: 12px; }
+.preview-tools > a { margin-left: auto; }
+.preview-stage { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+.preview-screen { display: block; border: 10px solid #102c35; border-radius: 34px; background: #fffcf6; transform-origin: 0 0; }

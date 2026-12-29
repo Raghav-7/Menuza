@@ -476,3 +476,27 @@ test('discarding an edit returns to the same dish, not to the top of the list', 
   await page.getByRole('button', { name: 'Delete dish' }).click();
   await expect(page.getByRole('button', { name: 'Edit Dish 19' })).toBeInViewport();
 });
+
+test('an owner sees the menu at a phone’s size, and that visit is not counted', async ({ page }) => {
+  await enforceHeaders(page);
+  const { business, email } = await seedOwner();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signIn(page, email);
+  const counted: string[] = [];
+  page.on('request', (request) => { if (request.url().includes('track_event')) counted.push(request.url()); });
+  await page.getByRole('link', { name: 'View menu' }).click();
+  const menu = page.frameLocator('iframe[title="Menu preview"]');
+  await menu.getByRole('button', { name: 'Open the menu' }).click();
+  await expect(menu.getByRole('button', { name: 'Add Masala Dosa' })).toBeVisible();
+  expect(await menu.locator('html').evaluate(() => [window.innerWidth, document.documentElement.clientWidth])).toEqual([390, 390]);
+  await page.getByRole('button', { name: 'Small phone' }).click();
+  await expect.poll(() => menu.locator('html').evaluate(() => window.innerWidth)).toBe(360);
+  // Scaling leaves fractions of a pixel, so not quite 1.
+  for (const edge of [page.locator('iframe'), page.getByRole('link', { name: 'Open full page' })]) await expect(edge).toBeInViewport({ ratio: 0.99 });
+  expect(counted).toEqual([]);
+
+  // The same address opened by a customer is counted.
+  const seen = page.waitForRequest(/track_event/);
+  await page.goto(`/m/${business.slug}`);
+  await seen;
+});

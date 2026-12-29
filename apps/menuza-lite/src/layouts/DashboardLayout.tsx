@@ -1,4 +1,6 @@
+import { useState, type MouseEvent } from 'react';
 import { useBusiness } from '../auth/BusinessProvider';
+import { MenuPreview } from '../components/owner/MenuPreview';
 import { menuPath } from '../utils/links';
 import { WorkspaceShell, type ShellLink } from './WorkspaceShell';
 
@@ -15,19 +17,30 @@ const LINKS: ShellLink[] = [
 export default function DashboardLayout() {
   const { business } = useBusiness();
   const live = business.status === 'published' && !business.suspended;
+  const [previewing, setPreviewing] = useState(false);
+  const path = menuPath(business.slug);
+  // A phone already shows the menu at a phone's size, so there the link simply opens it.
+  const openPreview = (event: MouseEvent) => {
+    if (window.innerWidth < 800 || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    setPreviewing(true);
+  };
   return (
-    <WorkspaceShell
-      label="Dashboard" links={LINKS}
-      title={(
-        <>
-          <strong>{business.name}</strong>
-          <span className={`badge ${live ? '' : 'badge-off'}`}>{business.suspended ? 'Paused' : live ? 'Published' : 'Draft'}</span>
-        </>
-      )}
-      actions={<a className="btn btn-secondary" href={menuPath(business.slug)} target="_blank" rel="noopener">{live ? 'View menu' : 'Preview menu'}</a>}
-      notice={business.suspended && (
-        <p className="paused-notice" role="note"><strong>Your menu is paused.</strong> Customers cannot see it now. You can still change it here. Please contact Menuza to switch it on again.</p>
-      )}
-    />
+    <>
+      <WorkspaceShell
+        label="Dashboard" links={LINKS}
+        title={(
+          <>
+            <strong>{business.name}</strong>
+            <span className={`badge ${live ? '' : 'badge-off'}`}>{business.suspended ? 'Paused' : live ? 'Published' : 'Draft'}</span>
+          </>
+        )}
+        actions={<a className="btn btn-secondary" href={path} target="_blank" rel="noopener" onClick={openPreview}>{live ? 'View menu' : 'Preview menu'}</a>}
+        notice={business.suspended && (
+          <p className="paused-notice" role="note"><strong>Your menu is paused.</strong> Customers cannot see it now. You can still change it here. Please contact Menuza to switch it on again.</p>
+        )}
+      />
+      {previewing && <MenuPreview path={path} onClose={() => setPreviewing(false)} />}
+    </>
   );
 }

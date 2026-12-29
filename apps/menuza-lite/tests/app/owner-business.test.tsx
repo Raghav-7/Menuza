@@ -18,6 +18,33 @@ async function fillBasics(user: UserEvent, name = 'Adyar Tiffin Room') {
   fill('WhatsApp number', '98400 12345');
 }
 
+describe('menu preview', () => {
+  it('shows the real menu at a phone’s size, and opens the plain link on a phone', async () => {
+    await signIn(api);
+    const { user } = renderApp('/dashboard', api);
+    await user.click(await screen.findByRole('link', { name: 'View menu' }));
+    const dialog = screen.getByRole('dialog', { name: 'Your menu on a phone' });
+    const screenFrame = within(dialog).getByTitle('Menu preview');
+    expect(screenFrame).toHaveAttribute('src', '/m/marina-spice');
+    expect(screenFrame).toHaveStyle({ width: '410px' });
+    await user.click(within(dialog).getByRole('button', { name: 'Small phone' }));
+    expect(within(dialog).getByText(/360 × 640/)).toBeVisible();
+    expect(screenFrame).toHaveStyle({ width: '380px' });
+    expect(within(dialog).getByRole('link', { name: 'Open full page' })).toHaveAttribute('href', '/m/marina-spice');
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+    vi.stubGlobal('innerWidth', 390);
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    // jsdom cannot open pages, so the test stops the click after the dashboard has seen it.
+    let taken = true;
+    document.addEventListener('click', (event) => { taken = event.defaultPrevented; event.preventDefault(); }, { once: true });
+    fireEvent(screen.getByRole('link', { name: 'View menu' }), click);
+    expect(taken).toBe(false);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('onboarding', () => {
   it('creates a draft with a suggested web address and goes to the dashboard', async () => {
     await signUp();

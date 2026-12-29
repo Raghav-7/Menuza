@@ -70,8 +70,8 @@ export function MenuView({ menu, tableCode, fetchMenu, onMenu }: Props) {
     if (staleIds.length) remove(staleIds);
   }, [staleIds, remove]);
 
-  // Owners previewing a draft are not customers.
-  const counted = business.status === 'published';
+  // Owners looking at a draft, or at the phone preview in their dashboard, are not customers.
+  const counted = business.status === 'published' && window.self === window.top;
   const event = { businessId: business.id, language, tableCode };
   const openCounted = useRef(false);
   useEffect(() => {
