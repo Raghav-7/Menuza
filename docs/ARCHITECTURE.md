@@ -23,6 +23,8 @@ There is no custom server. PostgreSQL enforces every permission, so a modified b
 | Administrators work through two functions, not wider row policies | They get a list and one switch, never write access to a restaurant's data. |
 | A combo stores an array of dish ids, checked when the menu is read | A deleted dish hides the combo and tells the owner, where a foreign key would block the deletion or change the combo silently. |
 | Themes are a fixed list of names mapped to CSS variables | Owners get choice without any HTML or CSS injection. A restaurant's own colour is stored as `#rrggbb` only, and its shades are calculated. |
+| A printed menu card is read in the browser, by Tesseract files served from the site itself | Free, reads English and Tamil, and the picture never leaves the owner's device. It costs a first download of about 8 MB, only on the scan page. |
+| Every doubtful name or price from a scan is marked, and dishes are added only after the owner settles the marks | A wrong price costs the restaurant money. Prices are read twice, the second time as digits only, and a difference is a mark. |
 | Images are resized to WebP in the browser before upload | Small files on mobile data; re-encoding also drops location metadata. |
 
 ## Database migration plan
@@ -44,6 +46,8 @@ apps/menuza-lite/src
   layouts/       owner workspace, administrator area, sign-in pages
   pages/         one file per route
   publicMenu/    customer menu, cart, book view
+  menuScan/      reading a printed menu card: clean the picture, read it, find dishes and prices
+  gallery/       example dish photos with their sources and licences
   services/      MenuzaApi, supabase/ and demo/ implementations
 supabase/migrations
 ```

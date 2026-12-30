@@ -35,7 +35,8 @@ The browser is treated as hostile. Hiding a page is convenience; PostgreSQL deci
 - Prices, text lengths, web addresses, phone numbers, hours, themes, colours and image paths are checked in the database as well as in the form.
 - The bucket accepts only WebP, JPEG and PNG up to 3 MB. Pictures are redrawn in the browser first, which removes location data.
 - React escapes all text. The app does not insert HTML from data anywhere, and owners cannot upload HTML.
-- `_headers` and `vercel.json` set a content security policy that blocks foreign scripts and framing by other sites.
+- `_headers` and `vercel.json` set a content security policy that blocks foreign scripts and framing by other sites. `'wasm-unsafe-eval'` is allowed for the menu card reader: it permits compiled WebAssembly, not JavaScript from text.
+- A scanned menu card is read on the owner's device. The picture is not uploaded or kept.
 
 ## Analytics and privacy
 

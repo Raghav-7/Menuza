@@ -38,7 +38,7 @@ for (const width of [320, 360, 768, 1280]) {
     await page.goto('/login');
     await page.getByRole('button', { name: 'Open the demo dashboard' }).click();
     await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
-    for (const path of ['', '/menu', '/menu?add=1', '/categories', '/combos', '/qr', '/analytics', '/templates', '/settings']) {
+    for (const path of ['', '/menu', '/menu?add=1', '/scan', '/categories', '/combos', '/qr', '/analytics', '/templates', '/settings']) {
       await page.goto(`/dashboard${path}`);
       await expect(page.getByRole('heading').first()).toBeVisible();
       await page.waitForLoadState('networkidle');

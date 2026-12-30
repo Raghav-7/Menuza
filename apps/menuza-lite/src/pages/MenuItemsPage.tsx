@@ -39,8 +39,8 @@ export default function MenuItemsPage() {
       <>
         <MenuTabs />
         <PageHeader title="Menu" />
-        <EmptyState title="Start with a category" action={<><LinkButton variant="primary" to="/dashboard/categories">Add a category</LinkButton>{business.allowedTemplates.length > 0 && <LinkButton to="/dashboard/templates">Start from a template</LinkButton>}</>}>
-          Every dish belongs to a category, like Tiffin or Beverages. Add one first, then come back to add dishes.
+        <EmptyState title="Start with a category" action={<><LinkButton variant="primary" to="/dashboard/categories">Add a category</LinkButton><LinkButton to="/dashboard/scan">Scan your menu card</LinkButton>{business.allowedTemplates.length > 0 && <LinkButton to="/dashboard/templates">Start from a template</LinkButton>}</>}>
+          Every dish belongs to a category, like Tiffin or Beverages. Add one first, then come back to add dishes. Or let Menuza read them from a photo of your printed menu.
         </EmptyState>
       </>
     );
@@ -114,7 +114,7 @@ function DishList({ businessId, menu: { categories, items }, setItems }: ListPro
   return (
     <>
       <MenuTabs />
-      <PageHeader title="Menu" action={<Button variant="primary" onClick={() => setAdding(true)}>Add a dish</Button>}>
+      <PageHeader title="Menu" action={<><Button variant="primary" onClick={() => setAdding(true)}>Add a dish</Button><LinkButton to="/dashboard/scan">Scan a menu card</LinkButton></>}>
         Tap a price to change it. Switch a dish off when it is sold out.
       </PageHeader>
       <Filters filter={filter} categories={categories} onChange={setFilter} />

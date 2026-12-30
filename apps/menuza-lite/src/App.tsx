@@ -21,6 +21,7 @@ const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 const DashboardLayout = lazy(() => import('./layouts/DashboardLayout'));
 const OverviewPage = lazy(() => import('./pages/OverviewPage'));
 const MenuItemsPage = lazy(() => import('./pages/MenuItemsPage'));
+const ScanMenuPage = lazy(() => import('./pages/ScanMenuPage'));
 const CategoriesPage = lazy(() => import('./pages/CategoriesPage'));
 const CombosPage = lazy(() => import('./pages/CombosPage'));
 const QrCodesPage = lazy(() => import('./pages/QrCodesPage'));
@@ -64,6 +65,7 @@ export function App({ api }: { api: MenuzaApi }) {
                     <Route path="/dashboard" element={<DashboardLayout />}>
                       <Route index element={<OverviewPage />} />
                       <Route path="menu" element={<MenuItemsPage />} />
+                      <Route path="scan" element={<ScanMenuPage />} />
                       <Route path="categories" element={<CategoriesPage />} />
                       <Route path="combos" element={<CombosPage />} />
                       <Route path="qr" element={<QrCodesPage />} />

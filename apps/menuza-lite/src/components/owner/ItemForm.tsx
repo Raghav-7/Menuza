@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
+import { PHOTOS } from '../../gallery/photos';
 import { errorMessage } from '../../services/api';
 import { useApi } from '../../services/ApiProvider';
 import type { Category, FoodType, MenuItem, MenuItemInput } from '../../types';
@@ -132,7 +133,7 @@ export function ItemForm({ businessId, item, categories, defaultCategoryId, onSa
                 <TextArea label="Description in Tamil" optional lang="ta" value={draft.descriptionTa} error={errors.descriptionTa} onChange={(event) => change({ descriptionTa: event.target.value })} />
               </div>
               <p className="field-hint">Menuza does not translate for you. Customers reading in Tamil see your English text where the Tamil is empty.</p>
-              <ImagePicker label="Photo" savedUrl={savedUrl} change={picture} onChange={setPicture} />
+              <ImagePicker label="Photo" savedUrl={savedUrl} change={picture} onChange={setPicture} library={{ photos: PHOTOS, dishNames: [draft.nameEn, draft.nameTa] }} />
               <ExtraDetails draft={draft} errors={errors} onChange={change} />
             </div>
             <ItemPreview draft={draft} pictureUrl={pictureUrl} />

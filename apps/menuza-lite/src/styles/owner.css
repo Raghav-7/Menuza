@@ -68,6 +68,9 @@
   .page-header:has(> .row) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; }
   .page-header:has(> .row) > div:first-child { display: contents; }
   .page-header:has(> .row) p { grid-area: 2 / 1 / auto / -1; margin: 0; }
+  /* Two buttons leave no room for the title beside them. */
+  .page-header:has(> .row > :nth-child(2)) h1 { grid-column: 1 / -1; }
+  .page-header:has(> .row > :nth-child(2)) > .row { grid-area: 3 / 1 / auto / -1; }
   .menu-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 12px; background: #eee5d1; }
   .menu-tabs a { display: grid; place-items: center; min-height: 44px; border-radius: 6px; color: var(--ink); font-weight: 600; text-decoration: none; }
   .menu-tabs a.active { background: var(--surface); box-shadow: 0 1px 3px rgb(58 30 11 / 18%); color: var(--brand-strong); }
