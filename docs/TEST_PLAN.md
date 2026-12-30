@@ -77,6 +77,10 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 | TC-56 | AC-3 | Scan a photo and a PDF of a printed menu card; open the page again | Dishes and prices are read on the device, no other site is contacted, doubtful ones are marked and must be settled; dishes already on the menu are not added again | `scan.spec.ts`, `scan.test.tsx`, `scan-layout.test.ts`, `scan-dishes.test.ts`, `scan-photo.test.ts` | Pass |
 | TC-57 | AC-3 | Read cards with phone numbers, licence numbers, quantities, a rupee sign touching the price, and a dark or blurred photo | Numbers that are not prices are skipped; a doubtful price offers both readings; a poor photo gives a warning the owner can pass | `scan-layout.test.ts`, `scan-dishes.test.ts`, `scan.test.tsx` | Pass |
 | TC-58 | AC-3 | Choose one of the example photos for a dish, at 320 px and 1280 px | Matches for the dish come first, the picture arrives and is used in the form, and every photo has its source and licence | `gallery.spec.ts`, `gallery.test.tsx`, `gallery.test.ts` | Pass |
+| TC-59 | AC-2 | Plan a function without, with too few and with enough members; choose a date inside the notice period | Dishes open only with a valid number of members; each problem is explained | `catering.test.tsx`, `catering.test.ts`, `demo.spec.ts`, `live.spec.ts` | Pass |
+| TC-60 | AC-2 | Fill the leaf on 320, 390 and 1280 px screens in both languages, open the quotation, go back | Every dish times the members adds up; the message says it is an enquiry; nothing is wider than the screen; Back keeps the leaf | `demo.spec.ts`, `catering.test.tsx` | Pass |
+| TC-61 | AC-2 | Change a price and drop a dish while a customer is choosing; open a shared leaf after a price went up | The customer is told and cannot send before accepting; the shared leaf shows today's price and never the note | `live.spec.ts`, `catering.test.tsx` | Pass |
+| TC-62 | AC-4 | Switch catering off; set prices per person as another owner; save limits out of range | Prices per person are not sent out; another owner changes nothing; the database refuses the limits | `security.test.ts`, `service-contract.test.ts` | Pass |
 
 ## Results
 
@@ -133,3 +137,5 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 **Menu card scan, drawn cards:** of 883 dishes on 74 cards, 839 names and 837 prices were right (847 and 833 before the work on real cards). On 30 cards kept aside, 373 of 385 names and 359 prices were right (379 and 371 before). When the rupee sign touches the price, 235 of 312 prices were right (210 before). No wrong price was left unmarked in any of them.
 
 **Dish photos (TC-58):** 56 photos that need no credit were downloaded from Wikimedia Commons, and each was looked at. 35 were kept; the others showed the wrong dish, were poor, showed strangers, or had a doubtful owner. All 411 fast tests and 51 browser tests (in visible Chrome) pass. The Reviewer and QA have not looked at the scan or the photos.
+
+**Catering (TC-59 to TC-62):** All 448 fast tests and 55 browser tests (in visible Chrome) pass. The pages were looked at on 320, 390 and 1280 px screens. The Reviewer and QA have not looked at it, and the Tamil texts have not been read by a native speaker.

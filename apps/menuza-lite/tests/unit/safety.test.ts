@@ -58,6 +58,7 @@ describe('menu backup', () => {
     const text = (name: string) => new TextDecoder().decode(entries.find((entry) => entry.name === name)?.bytes);
     expect(text('dishes.csv').trim().split('\r\n')).toHaveLength(items.length + 1);
     expect(text('dishes.csv')).toContain('Chicken Biryani,சிக்கன் பிரியாணி');
+    expect(text('dishes.csv')).toMatch(/Chicken Biryani,.*,260,160,Non-veg/);
     expect(text('combos.csv')).toContain('Lunch Combo,மதிய காம்போ,289,Chicken Biryani + Filter Coffee,Yes');
     expect(JSON.parse(text('backup.json'))).toMatchObject({ version: 1, business: { id: business.id }, items: expect.arrayContaining([expect.objectContaining({ nameEn: 'Masala Dosa', price: 110 })]) });
   });

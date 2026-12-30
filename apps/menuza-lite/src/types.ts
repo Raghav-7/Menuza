@@ -3,6 +3,9 @@ export type FoodType = 'veg' | 'non_veg' | 'egg';
 export type Theme = 'burgundy' | 'coffee' | 'leaf' | 'chilli';
 export type BusinessStatus = 'draft' | 'published';
 
+/** Food for functions: not offered, offered beside the normal menu, or the only thing this business does. */
+export type CateringMode = 'off' | 'also' | 'only';
+
 export interface TimeRange { open: string; close: string }
 /** Seven days, Sunday first. An empty day is closed. */
 export type OpeningHours = TimeRange[][];
@@ -28,6 +31,10 @@ export interface PublicBusiness {
   template: string | null;
   /** '' when there is none. */
   googleReviewUrl: string;
+  catering: CateringMode;
+  /** The smallest function it takes, and how many days ahead it must be asked. */
+  cateringMinGuests: number;
+  cateringNoticeDays: number;
   status: BusinessStatus;
 }
 /** `suspended`: an administrator has paused the menu, so customers cannot see it even when published.
@@ -47,6 +54,8 @@ export interface PublicItem {
   descriptionEn: string;
   descriptionTa: string;
   price: number;
+  /** What one guest at a function pays. null: not offered for catering. See utils/catering.ts. */
+  guestPrice: number | null;
   foodType: FoodType;
   available: boolean;
   imagePath: string | null;

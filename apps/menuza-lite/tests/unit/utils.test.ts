@@ -104,7 +104,7 @@ describe('prices and amounts', () => {
 
 describe('forms', () => {
   const dish: ItemDraft = {
-    nameEn: ' Dosa ', nameTa: '', descriptionEn: '', descriptionTa: '', categoryId: 'c', price: '90', foodType: 'veg', available: true, imagePath: null,
+    nameEn: ' Dosa ', nameTa: '', descriptionEn: '', descriptionTa: '', categoryId: 'c', guestPrice: null, price: '90', foodType: 'veg', available: true, imagePath: null,
     ingredients: '', allergens: '', servingG: '', calories: '', proteinG: '', carbsG: '', fatG: '', fibreG: '', sodiumMg: '',
   };
   it('accepts a dish with only the essentials', () => {

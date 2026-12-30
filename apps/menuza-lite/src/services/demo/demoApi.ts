@@ -5,8 +5,8 @@ import { ApiError, MAX_OLD_ADDRESSES, TOO_MANY_ADDRESSES, type MenuzaApi } from 
 import { drawnUrl } from './demoArt';
 import { createDemoDb, type DemoDb, type StoredEvent } from './demoData';
 
-const DB_KEY = 'menuza.demo.v8.db';
-const SESSION_KEY = 'menuza.demo.v8.session';
+const DB_KEY = 'menuza.demo.v9.db';
+const SESSION_KEY = 'menuza.demo.v9.session';
 const DAY = 86_400_000;
 const IST = 330 * 60_000;
 
@@ -299,7 +299,8 @@ export function createDemoApi(storage: DemoStorage, now: () => number = Date.now
         const { ownerId: _owner, createdAt: _since, allowedTemplates: _allowed, suspended, ...publicBusiness } = business;
         const categories = db.categories.filter((row) => row.businessId === business.id && row.enabled).sort(byPosition);
         const visible = new Set(categories.map((category) => category.id));
-        const items = db.items.filter((item) => visible.has(item.categoryId)).sort(byPosition);
+        const items = db.items.filter((item) => visible.has(item.categoryId)).sort(byPosition)
+          .map((item) => ({ ...item, guestPrice: business.catering === 'also' ? item.guestPrice : null }));
         const onMenu = new Set(items.map((item) => item.id));
         return {
           business: { ...publicBusiness, status: suspended ? 'draft' : business.status },

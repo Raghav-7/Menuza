@@ -13,7 +13,7 @@ export function toItemDraft(item: MenuItem): ItemDraft {
 
 export function newItemDraft(categoryId: string): ItemDraft {
   return {
-    categoryId, nameEn: '', nameTa: '', descriptionEn: '', descriptionTa: '', price: '', foodType: 'veg', available: true,
+    categoryId, nameEn: '', nameTa: '', descriptionEn: '', descriptionTa: '', price: '', guestPrice: null, foodType: 'veg', available: true,
     imagePath: null, ingredients: '', allergens: '', servingG: '', calories: '', proteinG: '', carbsG: '', fatG: '', fibreG: '', sodiumMg: '',
   };
 }

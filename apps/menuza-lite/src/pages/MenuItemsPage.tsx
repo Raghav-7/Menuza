@@ -51,6 +51,7 @@ export default function MenuItemsPage() {
 interface ListProps { businessId: string; menu: Menu; setItems: (update: (items: MenuItem[]) => MenuItem[]) => void }
 
 function DishList({ businessId, menu: { categories, items }, setItems }: ListProps) {
+  const { catering } = useBusiness().business;
   const api = useApi();
   const notify = useToast();
   const [params, setParams] = useSearchParams();
@@ -115,7 +116,7 @@ function DishList({ businessId, menu: { categories, items }, setItems }: ListPro
     <>
       <MenuTabs />
       <PageHeader title="Menu" action={<><Button variant="primary" onClick={() => setAdding(true)}>Add a dish</Button><LinkButton to="/dashboard/scan">Scan a menu card</LinkButton></>}>
-        Tap a price to change it. Switch a dish off when it is sold out.
+        {catering === 'only' ? 'Prices are for one person at a function. Tap one to change it. Switch a dish off when you do not offer it.' : 'Tap a price to change it. Switch a dish off when it is sold out.'}
       </PageHeader>
       <Filters filter={filter} categories={categories} onChange={setFilter} />
       {filtering && (

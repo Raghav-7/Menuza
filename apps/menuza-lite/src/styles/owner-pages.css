@@ -227,3 +227,36 @@
 /* What the keyboard reaches stops above the bars at the bottom, not under them. */
 @media (max-width: 800px) { html:has(.owner-shell) { scroll-padding-bottom: 96px; } }
 html:has(.save-bar) { scroll-padding-bottom: 150px; }
+
+/* Catering */
+.catering-page { gap: 20px; }
+.catering-page .card { border: 0; border-radius: 20px; box-shadow: 0 1px 2px rgb(58 30 11 / 6%), 0 14px 36px rgb(58 30 11 / 9%); }
+.catering-page .card > h2 { margin-bottom: 8px; padding-bottom: 0; border-bottom: 0; }
+.catering-page .card > p + p { margin-top: 10px; }
+.catering-page .card > .row { margin-top: 14px; }
+.catering-page .btn, .catering-page .field input { border-radius: 12px; }
+.catering-modes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); padding-top: 14px; }
+.catering-mode { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 14px; align-items: start; padding: 16px; border-radius: 16px; background: #f6f0e3; cursor: pointer; transition: background-color 0.15s, box-shadow 0.15s; }
+.catering-mode input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.catering-mode svg { box-sizing: border-box; width: 52px; height: 52px; padding: 13px; border-radius: 14px; background: var(--surface); color: var(--brand); }
+.catering-mode span > span, .catering-mode strong { display: block; }
+.catering-mode:hover { background: var(--brand-wash); }
+.catering-mode:has(:checked) { background: var(--surface); box-shadow: 0 0 0 2px var(--brand), 0 10px 24px rgb(101 22 38 / 14%); }
+.catering-mode:has(:checked) svg { background: var(--brand-strong); color: var(--gold-light); }
+.catering-mode:has(:focus-visible) { box-shadow: var(--focus); }
+.catering-group { margin-top: 22px; }
+.catering-group legend { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 1.25rem; color: var(--brand-strong); }
+.catering-prices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 8px 14px; list-style: none; margin: 8px 0 0; padding: 0; }
+.catering-prices li { display: grid; grid-template-columns: auto minmax(0, 1fr) 112px; gap: 12px; align-items: center; padding: 10px 10px 10px 14px; border-radius: 14px; background: #f8f3e8; }
+.catering-dish { overflow-wrap: anywhere; font-weight: 600; line-height: 1.3; }
+.catering-dish .muted { display: block; font-weight: 400; font-size: 0.9375rem; }
+.catering-prices .input-prefixed { border-radius: 12px; }
+.catering-prices input { scroll-margin-block: 170px; width: 100%; min-width: 0; min-height: 44px; padding: 8px 8px 8px 4px; border: 0; background: transparent; font-weight: 650; font-variant-numeric: tabular-nums; }
+.catering-prices .price-invalid { border: 2px solid var(--danger); }
+.catering-save { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+/* Stays in reach only while there is something to save. */
+.catering-unsaved { position: sticky; bottom: 12px; z-index: 2; padding: 10px; border-radius: 18px; background: var(--night); box-shadow: 0 14px 34px rgb(20 10 5 / 32%); }
+.catering-unsaved .muted { color: #fff; }
+.catering-unsaved .btn { background: linear-gradient(175deg, #ecd39a, #cda65b); color: #2b1405; }
+.catering-unsaved .btn:hover:not(:disabled) { background: #ecd39a; }
+@media (max-width: 800px) { .catering-unsaved { bottom: calc(74px + env(safe-area-inset-bottom)); } }

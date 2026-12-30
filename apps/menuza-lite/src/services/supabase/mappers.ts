@@ -11,6 +11,7 @@ function toPublicBusiness(row: PublicMenuJson['business']): PublicBusiness {
     address: row.address, phone: row.phone, whatsapp: row.whatsapp, openingHours: row.opening_hours,
     logoPath: row.logo_path, coverPath: row.cover_path, defaultLanguage: row.default_language,
     theme: row.theme, brandColor: row.brand_color, template: row.template, googleReviewUrl: row.google_review_url, status: row.status,
+    catering: row.catering, cateringMinGuests: row.catering_min_guests, cateringNoticeDays: row.catering_notice_days,
   };
 }
 export const toBusiness = (row: BusinessRow): Business => ({
@@ -26,7 +27,7 @@ function toPublicItem(row: PublicMenuJson['items'][number]): PublicItem {
   return {
     id: row.id, categoryId: row.category_id, nameEn: row.name_en, nameTa: row.name_ta,
     descriptionEn: row.description_en, descriptionTa: row.description_ta, price: Number(row.price),
-    foodType: row.food_type, available: row.available, imagePath: row.image_path,
+    guestPrice: row.guest_price === null ? null : Number(row.guest_price), foodType: row.food_type, available: row.available, imagePath: row.image_path,
     ingredients: row.ingredients, allergens: row.allergens, servingG: row.serving_g, calories: row.calories,
     proteinG: row.protein_g, carbsG: row.carbs_g, fatG: row.fat_g, fibreG: row.fibre_g, sodiumMg: row.sodium_mg,
   };
@@ -71,6 +72,7 @@ const BUSINESS_COLUMNS = {
   slug: 'slug', name: 'name', description: 'description', descriptionTa: 'description_ta', address: 'address',
   phone: 'phone', whatsapp: 'whatsapp', openingHours: 'opening_hours', logoPath: 'logo_path', coverPath: 'cover_path',
   defaultLanguage: 'default_language', theme: 'theme', brandColor: 'brand_color', template: 'template', googleReviewUrl: 'google_review_url', status: 'status',
+  catering: 'catering', cateringMinGuests: 'catering_min_guests', cateringNoticeDays: 'catering_notice_days',
 } as const satisfies Record<keyof BusinessInput, keyof BusinessRow>;
 
 const CATEGORY_COLUMNS = {
@@ -83,7 +85,7 @@ const COMBO_COLUMNS = {
 
 const ITEM_COLUMNS = {
   categoryId: 'category_id', nameEn: 'name_en', nameTa: 'name_ta', descriptionEn: 'description_en',
-  descriptionTa: 'description_ta', price: 'price', foodType: 'food_type', available: 'available',
+  descriptionTa: 'description_ta', price: 'price', guestPrice: 'guest_price', foodType: 'food_type', available: 'available',
   imagePath: 'image_path', ingredients: 'ingredients', allergens: 'allergens', servingG: 'serving_g',
   calories: 'calories', proteinG: 'protein_g', carbsG: 'carbs_g', fatG: 'fat_g', fibreG: 'fibre_g', sodiumMg: 'sodium_mg',
 } as const satisfies Record<keyof MenuItemInput, keyof ItemRow>;

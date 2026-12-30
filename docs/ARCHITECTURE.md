@@ -22,6 +22,8 @@ There is no custom server. PostgreSQL enforces every permission, so a modified b
 | Administrators are a separate table that the app cannot read or write | A column on the profile could be set by mistake through the owner's own update rights. |
 | Administrators work through two functions, not wider row policies | They get a list and one switch, never write access to a restaurant's data. |
 | A combo stores an array of dish ids, checked when the menu is read | A deleted dish hides the combo and tells the owner, where a foreign key would block the deletion or change the combo silently. |
+| The price per person is a column on the dish, empty when it is not offered for catering | One list of dishes to keep up to date, under the access rules that dishes already have. |
+| A shared leaf is written behind the `#` of the link, not stored | Nothing about a family's function reaches the server, and there is nothing to clean up or protect. |
 | Themes are a fixed list of names mapped to CSS variables | Owners get choice without any HTML or CSS injection. A restaurant's own colour is stored as `#rrggbb` only, and its shades are calculated. |
 | A printed menu card is read in the browser, by Tesseract files served from the site itself | Free, reads English and Tamil, and the picture never leaves the owner's device. It costs a first download of about 8 MB, only on the scan page. |
 | Every doubtful name or price from a scan is marked, and dishes are added only after the owner settles the marks | A wrong price costs the restaurant money. Prices are read twice, the second time as digits only, and a difference is a mark. |

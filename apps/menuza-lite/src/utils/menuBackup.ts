@@ -57,7 +57,7 @@ export async function menuBackup(api: MenuzaApi, business: Business, at: Date): 
     const category = categories.find((row) => row.id === item.categoryId);
     return [
       category?.nameEn ?? '', category?.nameTa ?? '', yes(category?.enabled ?? false), item.nameEn, item.nameTa, item.descriptionEn, item.descriptionTa,
-      item.price, TYPES[item.foodType], yes(!item.available), item.ingredients, item.allergens,
+      item.price, item.guestPrice, TYPES[item.foodType], yes(!item.available), item.ingredients, item.allergens,
       item.servingG, item.calories, item.proteinG, item.carbsG, item.fatG, item.fibreG, item.sodiumMg, pictureOf.get(item.id) ?? '',
     ];
   };
@@ -78,7 +78,7 @@ export async function menuBackup(api: MenuzaApi, business: Business, at: Date): 
         '', 'Changing these files does not change your menu on Menuza.', '',
       ].join('\r\n')),
       text('dishes.csv', toCsv([
-        ['Category', 'Category in Tamil', 'Category shown', 'Dish', 'Dish in Tamil', 'Description', 'Description in Tamil', 'Price (INR)', 'Type', 'Sold out',
+        ['Category', 'Category in Tamil', 'Category shown', 'Dish', 'Dish in Tamil', 'Description', 'Description in Tamil', 'Price (INR)', 'Catering price per person (INR)', 'Type', 'Sold out',
           'Ingredients', 'Allergens', 'Serving (g)', 'Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)', 'Fibre (g)', 'Sodium (mg)', 'Picture'],
         ...inOrder.map(dishRow),
       ])),

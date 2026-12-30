@@ -37,5 +37,6 @@ A single React page of about 1,000 lines. It builds, but nothing leaves the brow
 | 50 menu templates, given to each restaurant by the administrator | Done, with automated tests; not reviewed independently. The Tamil names need a native speaker |
 | Menu from a photo or PDF of the printed card | Done, with automated tests; measured on drawn sample cards only, not on real photos. Not reviewed independently |
 | 35 example dish photos to choose from | Done, with automated tests; all are CC0 or public domain, with sources in `src/gallery/photos.ts` |
+| Catering menu with banana leaf, number of members and approximate quotation | Done, with automated tests; not reviewed independently. The Tamil texts need a native speaker |
 | Independent review and QA | Done; results in [TEST_PLAN.md](TEST_PLAN.md) |
 | Hosted Supabase project and live site | Waiting for accounts; steps in [PILOT_LAUNCH.md](PILOT_LAUNCH.md) |

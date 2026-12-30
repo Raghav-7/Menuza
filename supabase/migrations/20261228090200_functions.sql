@@ -12,6 +12,7 @@ language sql stable security definer set search_path = '' as $$
       'opening_hours', b.opening_hours, 'logo_path', b.logo_path, 'cover_path', b.cover_path,
       'default_language', b.default_language, 'theme', b.theme, 'brand_color', b.brand_color, 'template', b.template,
       'google_review_url', b.google_review_url,
+      'catering', b.catering, 'catering_min_guests', b.catering_min_guests, 'catering_notice_days', b.catering_notice_days,
       -- A suspended menu is again only a preview for its owner.
       'status', case when b.suspended_at is null then b.status else 'draft' end
     ),
@@ -25,7 +26,7 @@ language sql stable security definer set search_path = '' as $$
       select jsonb_agg(jsonb_build_object(
         'id', i.id, 'category_id', i.category_id, 'name_en', i.name_en, 'name_ta', i.name_ta,
         'description_en', i.description_en, 'description_ta', i.description_ta,
-        'price', i.price, 'food_type', i.food_type, 'available', i.available,
+        'price', i.price, 'guest_price', case when b.catering = 'also' then i.guest_price end, 'food_type', i.food_type, 'available', i.available,
         'image_path', i.image_path, 'ingredients', i.ingredients, 'allergens', i.allergens,
         'serving_g', i.serving_g, 'calories', i.calories, 'protein_g', i.protein_g,
         'carbs_g', i.carbs_g, 'fat_g', i.fat_g, 'fibre_g', i.fibre_g, 'sodium_mg', i.sodium_mg

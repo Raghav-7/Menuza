@@ -1,4 +1,5 @@
 import type { BusinessInput, CategoryInput, ComboInput, MenuItemInput, OpeningHours } from '../types';
+import type { CateringSettings } from '../utils/catering';
 import { COMBO_MAX, COMBO_MIN } from '../utils/combo';
 import { isPhone, normalizeWhatsApp } from '../utils/phone';
 import { normalizeReviewLink } from '../utils/reviewLink';
@@ -112,8 +113,8 @@ export function hoursError(hours: OpeningHours): string | null {
   return null;
 }
 
-/** Images are saved separately, so they are not part of this form. */
-export type BusinessDraft = Omit<BusinessInput, 'logoPath' | 'coverPath' | 'status'>;
+/** Images and catering are saved separately, so they are not part of this form. */
+export type BusinessDraft = Omit<BusinessInput, 'logoPath' | 'coverPath' | 'status' | keyof CateringSettings>;
 export function validateBusiness(draft: BusinessDraft): Validated<BusinessDraft> {
   const errors: FieldErrors<BusinessDraft> = {};
   const whatsapp = normalizeWhatsApp(draft.whatsapp);

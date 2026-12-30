@@ -1,14 +1,16 @@
+import { Link } from 'react-router';
 import { MenuArt } from '../templates/MenuArt';
 import type { Language, PublicBusiness } from '../types';
 import { DAY_NAMES, formatRanges, isOpenAt, todayRanges } from '../utils/hours';
 import { localized, localizedLang } from '../utils/localized';
 import { isPhone, telHref } from '../utils/phone';
-import { ChevronIcon, PhoneIcon, PinIcon, StarIcon } from './Icons';
+import { ChevronIcon, LeafIcon, PhoneIcon, PinIcon, StarIcon } from './Icons';
 import { MenuImage } from './MenuImage';
 import { STRINGS, type Strings } from './strings';
 import { useNow } from './useNow';
 
-export function MenuHeader({ business, language, tableCode }: { business: PublicBusiness; language: Language; tableCode: string | null }) {
+/** `catering`: where the page for functions is, or null when there is none. */
+export function MenuHeader({ business, language, tableCode, catering = null }: { business: PublicBusiness; language: Language; tableCode: string | null; catering?: string | null }) {
   const t = STRINGS[language];
   const description = localized(language, business.description, business.descriptionTa);
   return (
@@ -25,6 +27,7 @@ export function MenuHeader({ business, language, tableCode }: { business: Public
         {description && <p className="pm-about" lang={localizedLang(language, business.descriptionTa)}>{description}</p>}
         <OpeningHours business={business} language={language} />
         <ContactLinks business={business} t={t} />
+        {catering && <Link className="pm-catering" to={catering}><LeafIcon /><span><strong>{t.catering}</strong><span>{t.cateringHint}</span></span><ChevronIcon /></Link>}
       </div>
     </header>
   );

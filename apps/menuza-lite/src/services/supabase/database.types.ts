@@ -1,11 +1,12 @@
-import type { BusinessStatus, FoodType, Language, OpeningHours, Theme } from '../../types';
+import type { BusinessStatus, CateringMode, FoodType, Language, OpeningHours, Theme } from '../../types';
 
 /** Mirrors supabase/migrations. Type aliases, not interfaces: supabase-js needs the implicit index signature. */
 export type BusinessRow = {
   id: string; owner_id: string; slug: string; name: string; description: string; description_ta: string;
   address: string; phone: string; whatsapp: string; opening_hours: OpeningHours;
   logo_path: string | null; cover_path: string | null; default_language: Language; theme: Theme;
-  brand_color: string | null; template: string | null; allowed_templates: string[]; google_review_url: string; suspended_at: string | null;
+  brand_color: string | null; template: string | null; allowed_templates: string[]; google_review_url: string;
+  catering: CateringMode; catering_min_guests: number; catering_notice_days: number; suspended_at: string | null;
   status: BusinessStatus; created_at: string; updated_at: string;
 };
 export type CategoryRow = {
@@ -14,7 +15,7 @@ export type CategoryRow = {
 };
 export type ItemRow = {
   id: string; business_id: string; category_id: string; name_en: string; name_ta: string;
-  description_en: string; description_ta: string; price: number; food_type: FoodType; available: boolean;
+  description_en: string; description_ta: string; price: number; guest_price: number | null; food_type: FoodType; available: boolean;
   image_path: string | null; ingredients: string; allergens: string; serving_g: number | null;
   calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; fibre_g: number | null; sodium_mg: number | null;
   position: number; created_at: string; updated_at: string;

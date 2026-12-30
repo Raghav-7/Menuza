@@ -73,6 +73,10 @@ create table public.businesses (
   -- No share.google, maps.google.com/url or "/..": they can forward to any site.
   google_review_url text not null default '' check (google_review_url = '' or (char_length(google_review_url) <= 300
     and google_review_url ~ '^https://(?!.*/(\.|%2[eE]))(g\.page/|maps\.app\.goo\.gl/|goo\.gl/maps/|maps\.google\.com/(\?|maps[/?]|place/)|search\.google\.com/local/|www\.google\.(com|co\.in)/(maps|search)[/?])[^[:space:]<>"\\]+$')),
+  -- Food for functions: not offered, offered beside the normal menu, or the only thing this business does.
+  catering text not null default 'off' check (catering in ('off', 'also', 'only')),
+  catering_min_guests integer not null default 25 check (catering_min_guests between 1 and 10000),
+  catering_notice_days integer not null default 3 check (catering_notice_days between 0 and 90),
   status text not null default 'draft' check (status in ('draft', 'published')),
   -- Set by an administrator. Customers cannot see the menu meanwhile, whatever its status.
   suspended_at timestamptz,
@@ -112,6 +116,9 @@ create table public.menu_items (
   description_en text not null default '' check (char_length(description_en) <= 400),
   description_ta text not null default '' check (char_length(description_ta) <= 400),
   price numeric(8, 2) not null check (price >= 0 and price <= 100000),
+  -- What one guest at a function pays for this dish, typed by the owner. Null: not offered for catering.
+  -- Not used while the business only caters: price is then already per guest.
+  guest_price numeric(8, 2) check (guest_price >= 0 and guest_price <= 100000),
   food_type text not null check (food_type in ('veg', 'non_veg', 'egg')),
   available boolean not null default true,
   image_path text check (image_path ~ ('^' || business_id::text || '/[a-z0-9-]+\.(webp|jpg|png)$')),

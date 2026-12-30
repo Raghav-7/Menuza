@@ -6,6 +6,7 @@ import { watchProblems } from '../../src/services/problems';
 import { createSupabaseApi } from '../../src/services/supabase/supabaseApi';
 import { DEMO_ADMIN_EMAIL } from '../../src/services/demo/demoData';
 import type { BusinessInput, MenuItemInput } from '../../src/types';
+import { NO_CATERING } from '../../src/utils/catering';
 import { everyDay } from '../../src/utils/hours';
 import { totp } from '../support/totp';
 import { TEST_ANON_KEY } from '../support/anonKey';
@@ -14,10 +15,10 @@ import { startSupabaseEmulator } from '../support/supabaseEmulator';
 const business = (slug: string, patch: Partial<BusinessInput> = {}): BusinessInput => ({
   slug, name: 'Test Mess', description: '', descriptionTa: '', address: '1 Main Road, Chennai', phone: '+91 98400 12345',
   whatsapp: '919840012345', openingHours: everyDay({ open: '09:00', close: '22:00' }), logoPath: null, coverPath: null,
-  defaultLanguage: 'en', theme: 'burgundy', brandColor: null, template: null, googleReviewUrl: '', status: 'draft', ...patch,
+  defaultLanguage: 'en', theme: 'burgundy', brandColor: null, template: null, googleReviewUrl: '', status: 'draft', ...NO_CATERING, ...patch,
 });
 const dish = (categoryId: string, patch: Partial<MenuItemInput> = {}): MenuItemInput => ({
-  categoryId, nameEn: 'Dosa', nameTa: 'தோசை', descriptionEn: '', descriptionTa: '', price: 90.5, foodType: 'veg', available: true,
+  categoryId, nameEn: 'Dosa', nameTa: 'தோசை', descriptionEn: '', descriptionTa: '', price: 90.5, guestPrice: null, foodType: 'veg', available: true,
   imagePath: null, ingredients: '', allergens: '', servingG: null, calories: null, proteinG: null, carbsG: null, fatG: null, fibreG: null, sodiumMg: null, ...patch,
 });
 
@@ -108,6 +109,17 @@ describe.each([
     await arun.menu.updateCategory(tiffin.id, { enabled: false });
     expect((await customer.publicMenu.get('arun-test'))?.items.map((row) => row.nameEn)).toEqual(['Coffee']);
     await arun.menu.updateCategory(tiffin.id, { enabled: true });
+
+    // Catering
+    await arun.menu.updateItem(coffee.id, { guestPrice: 12.5 });
+    const offered = async () => (await customer.publicMenu.get('arun-test'))?.items.map((row) => row.guestPrice);
+    expect(await offered()).toEqual([null, null]);
+    expect(await arun.business.update(mess.id, { catering: 'also', cateringMinGuests: 100, cateringNoticeDays: 0 })).toMatchObject({ catering: 'also', cateringMinGuests: 100, cateringNoticeDays: 0 });
+    expect(await offered()).toEqual([12.5, null]);
+    expect((await customer.publicMenu.get('arun-test'))?.business).toMatchObject({ catering: 'also', cateringMinGuests: 100, cateringNoticeDays: 0 });
+    await expect(meena.menu.updateItem(coffee.id, { guestPrice: 1 })).rejects.toMatchObject({ code: 'not_found' });
+    expect(await arun.menu.updateItem(coffee.id, { guestPrice: null })).toMatchObject({ guestPrice: null, price: 30 });
+    await arun.business.update(mess.id, { catering: 'off' });
 
     // Look and review link
     const look = { brandColor: '#7a1f5c', googleReviewUrl: 'https://g.page/r/abc/review' };

@@ -2,7 +2,7 @@ import type { Category, FoodType, MenuItemInput } from '../types';
 import type { MenuzaApi } from './api';
 
 const NO_DETAILS = {
-  descriptionEn: '', descriptionTa: '', available: true, imagePath: null, ingredients: '', allergens: '',
+  descriptionEn: '', descriptionTa: '', guestPrice: null, available: true, imagePath: null, ingredients: '', allergens: '',
   servingG: null, calories: null, proteinG: null, carbsG: null, fatG: null, fibreG: null, sodiumMg: null,
 } satisfies Partial<MenuItemInput>;
 

@@ -23,6 +23,10 @@ const en = {
   call: (phone: string) => `Call ${phone}`,
   table: (code: string) => `Table ${code}`,
 
+  catering: 'Catering for functions',
+  cateringShort: 'Catering',
+  cateringHint: 'Choose dishes and see an approximate price',
+
   // Browsing
   language: 'Menu language',
   categories: 'Menu sections',
@@ -135,6 +139,9 @@ const ta: Strings = {
   callShort: 'போன்',
   call: (phone) => `போன் செய்ய ${phone}`,
   table: (code) => `டேபிள் ${code}`,
+  catering: 'விழாக்களுக்கு கேட்டரிங்',
+  cateringShort: 'கேட்டரிங்',
+  cateringHint: 'உணவுகளைத் தேர்ந்தெடுத்து உத்தேச விலையைப் பாருங்கள்',
 
   language: 'மெனு மொழி',
   categories: 'மெனு பிரிவுகள்',
