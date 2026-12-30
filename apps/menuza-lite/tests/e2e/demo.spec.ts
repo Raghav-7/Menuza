@@ -16,6 +16,23 @@ test('the demo is labelled on every page, for owners and customers', async ({ pa
   await expect(page.getByText('These figures include made-up sample activity.')).toBeVisible();
 });
 
+test('the Save button in Settings stays clear of the bottom menu on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Open the demo dashboard' }).click();
+  await page.waitForURL(/dashboard/);
+  await page.goto('/dashboard/settings');
+  const save = page.getByRole('button', { name: 'Save settings' });
+  await expect(save).toBeVisible();
+  for (const end of [false, true]) {
+    if (end) await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(() => save.evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      return [box.top + 4, box.bottom - 4].every((y) => button.contains(document.elementFromPoint(box.left + box.width / 2, y)));
+    })).toBe(true);
+  }
+});
+
 for (const width of [320, 360, 768, 1280]) {
   test(`every page for customers fits a ${width} px screen`, async ({ page }) => {
     await page.setViewportSize({ width, height: 760 });

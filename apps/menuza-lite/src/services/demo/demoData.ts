@@ -39,8 +39,8 @@ const MARINA: Section[] = [
   {
     name: ['Tiffin', 'டிபன்'],
     dishes: [
-      { name: ['Ghee Podi Idli', 'நெய் பொடி இட்லி'], about: ['Mini idlis tossed in gunpowder and ghee', 'பொடியும் நெய்யும் சேர்த்த மினி இட்லி'], price: 90, ingredients: 'Rice, urad dal, chilli podi, ghee', allergens: 'Dairy', nutrition: [160, 290, 8, 42, 10, 3, 480] },
-      { name: ['Masala Dosa', 'மசாலா தோசை'], about: ['Crisp dosa with potato masala, sambar and two chutneys', 'உருளைக்கிழங்கு மசாலா, சாம்பார், இரண்டு சட்னியுடன்'], price: 110, ingredients: 'Rice, urad dal, potato, onion, curry leaves', nutrition: [210, 360, 8, 54, 12, 4, 620] },
+      { name: ['Ghee Podi Idli', 'நெய் பொடி இட்லி'], about: ['Mini idlis tossed in gunpowder and ghee', 'பொடியும் நெய்யும் சேர்த்த மினி இட்லி'], price: 90, photo: 'podi-idli', ingredients: 'Rice, urad dal, chilli podi, ghee', allergens: 'Dairy', nutrition: [160, 290, 8, 42, 10, 3, 480] },
+      { name: ['Masala Dosa', 'மசாலா தோசை'], about: ['Crisp dosa with potato masala, sambar and two chutneys', 'உருளைக்கிழங்கு மசாலா, சாம்பார், இரண்டு சட்னியுடன்'], price: 110, photo: 'masala-dosa', ingredients: 'Rice, urad dal, potato, onion, curry leaves', nutrition: [210, 360, 8, 54, 12, 4, 620] },
       { name: ['Ven Pongal', 'வெண் பொங்கல்'], about: ['Soft rice and moong dal with pepper, cumin and cashew', 'மிளகு, சீரகம், முந்திரி சேர்த்த பொங்கல்'], price: 95, guest: 40, ingredients: 'Rice, moong dal, ghee, pepper, cashew', allergens: 'Dairy, cashew', nutrition: [250, 380, 10, 52, 14, 3, 560] },
       { name: ['Medu Vada (2)', 'மெது வடை (2)'], about: ['Fried fresh, served with coconut chutney', 'சுடச்சுட, தேங்காய் சட்னியுடன்'], price: 70, guest: 30, soldOut: true, ingredients: 'Urad dal, pepper, curry leaves', nutrition: [100, 270, 9, 26, 14, 5, 430] },
     ],
@@ -48,7 +48,7 @@ const MARINA: Section[] = [
   {
     name: ['Starters', 'தொடக்க உணவுகள்'],
     dishes: [
-      { name: ['Chicken 65', 'சிக்கன் 65'], about: ['Spicy fried chicken with curry leaves', 'கறிவேப்பிலையுடன் காரமான பொரித்த கோழி'], price: 210, guest: 75, type: 'non_veg', ingredients: 'Chicken, curd, chilli, curry leaves', allergens: 'Dairy', nutrition: [180, 370, 29, 12, 23, 1, 780] },
+      { name: ['Chicken 65', 'சிக்கன் 65'], about: ['Spicy fried chicken with curry leaves', 'கறிவேப்பிலையுடன் காரமான பொரித்த கோழி'], price: 210, photo: 'chicken-65', guest: 75, type: 'non_veg', ingredients: 'Chicken, curd, chilli, curry leaves', allergens: 'Dairy', nutrition: [180, 370, 29, 12, 23, 1, 780] },
       { name: ['Paneer Tikka', 'பன்னீர் டிக்கா'], about: ['Char-grilled paneer with capsicum and onion', 'குடைமிளகாய், வெங்காயத்துடன் சுட்ட பன்னீர்'], price: 220, guest: 80, ingredients: 'Paneer, curd, capsicum, tikka spices', allergens: 'Dairy', nutrition: [180, 280, 16, 10, 19, 2, 410] },
       { name: ['Nethili Fry', 'நெத்திலி வறுவல்'], about: ['Crisp anchovies, straight from Kasimedu', 'காசிமேட்டிலிருந்து வந்த மொறுமொறு நெத்திலி'], price: 240, type: 'non_veg', ingredients: 'Anchovy, chilli, turmeric, rice flour', allergens: 'Fish', nutrition: [150, 310, 27, 14, 16, 1, 690] },
     ],
@@ -56,8 +56,8 @@ const MARINA: Section[] = [
   {
     name: ['Biryani & Meals', 'பிரியாணி & சாப்பாடு'],
     dishes: [
-      { name: ['Chicken Biryani', 'சிக்கன் பிரியாணி'], about: ['Seeraga samba rice, tender chicken, onion raita', 'சீரக சம்பா அரிசி, கோழி, வெங்காய பச்சடி'], price: 260, guest: 160, type: 'non_veg', ingredients: 'Seeraga samba rice, chicken, ghee, mint, whole spices', allergens: 'Dairy', nutrition: [350, 540, 28, 58, 21, 3, 890] },
-      { name: ['Mutton Biryani', 'மட்டன் பிரியாணி'], about: ['Slow-cooked mutton in the same samba rice', 'மெதுவாக வெந்த மட்டனுடன் சீரக சம்பா'], price: 340, guest: 230, type: 'non_veg', ingredients: 'Seeraga samba rice, mutton, ghee, mint, whole spices', allergens: 'Dairy', nutrition: [350, 610, 30, 57, 28, 3, 920] },
+      { name: ['Chicken Biryani', 'சிக்கன் பிரியாணி'], about: ['Seeraga samba rice, tender chicken, onion raita', 'சீரக சம்பா அரிசி, கோழி, வெங்காய பச்சடி'], price: 260, photo: 'chicken-biryani', guest: 160, type: 'non_veg', ingredients: 'Seeraga samba rice, chicken, ghee, mint, whole spices', allergens: 'Dairy', nutrition: [350, 540, 28, 58, 21, 3, 890] },
+      { name: ['Mutton Biryani', 'மட்டன் பிரியாணி'], about: ['Slow-cooked mutton in the same samba rice', 'மெதுவாக வெந்த மட்டனுடன் சீரக சம்பா'], price: 340, photo: 'mutton-biryani', guest: 230, type: 'non_veg', ingredients: 'Seeraga samba rice, mutton, ghee, mint, whole spices', allergens: 'Dairy', nutrition: [350, 610, 30, 57, 28, 3, 920] },
       { name: ['Egg Biryani', 'முட்டை பிரியாணி'], about: ['Biryani rice with two boiled eggs', 'இரண்டு வேகவைத்த முட்டைகளுடன்'], price: 180, guest: 120, type: 'egg', ingredients: 'Seeraga samba rice, egg, ghee, mint', allergens: 'Egg, dairy', nutrition: [320, 470, 16, 60, 17, 3, 780] },
       { name: ['South Indian Meals', 'தென்னிந்திய சாப்பாடு'], about: ['Rice, sambar, rasam, kootu, poriyal, curd and appalam', 'சாதம், சாம்பார், ரசம், கூட்டு, பொரியல், தயிர், அப்பளம்'], price: 150, guest: 140, allergens: 'Dairy', nutrition: [550, 720, 18, 122, 16, 11, 1150] },
     ],
@@ -65,17 +65,17 @@ const MARINA: Section[] = [
   {
     name: ['Parotta', 'பரோட்டா'],
     dishes: [
-      { name: ['Kothu Parotta', 'கொத்து பரோட்டா'], about: ['Parotta minced on the tawa with egg and salna', 'முட்டை, சால்னாவுடன் கொத்திய பரோட்டா'], price: 180, type: 'egg', soldOut: true, ingredients: 'Maida parotta, egg, onion, tomato, salna', allergens: 'Gluten, egg', nutrition: [280, 480, 15, 62, 18, 4, 760] },
+      { name: ['Kothu Parotta', 'கொத்து பரோட்டா'], about: ['Parotta minced on the tawa with egg and salna', 'முட்டை, சால்னாவுடன் கொத்திய பரோட்டா'], price: 180, photo: 'kothu-parotta', type: 'egg', soldOut: true, ingredients: 'Maida parotta, egg, onion, tomato, salna', allergens: 'Gluten, egg', nutrition: [280, 480, 15, 62, 18, 4, 760] },
       // No Tamil description, to show how the menu falls back.
-      { name: ['Veg Kurma Parotta', 'வெஜ் குருமா பரோட்டா'], about: ['Two layered parottas with vegetable kurma', ''], price: 120, guest: 60, ingredients: 'Maida, coconut, carrot, beans, peas', allergens: 'Gluten, coconut', nutrition: [260, 460, 10, 61, 19, 6, 680] },
+      { name: ['Veg Kurma Parotta', 'வெஜ் குருமா பரோட்டா'], about: ['Two layered parottas with vegetable kurma', ''], price: 120, photo: 'parotta', guest: 60, ingredients: 'Maida, coconut, carrot, beans, peas', allergens: 'Gluten, coconut', nutrition: [260, 460, 10, 61, 19, 6, 680] },
     ],
   },
   {
     name: ['Beverages', 'பானங்கள்'],
     dishes: [
-      { name: ['Filter Coffee', 'ஃபில்டர் காபி'], about: ['Strong decoction, frothed the old way', 'பாரம்பரிய முறையில் நுரை பொங்கும் காபி'], price: 55, ingredients: 'Coffee-chicory decoction, milk, sugar', allergens: 'Dairy', nutrition: [150, 110, 4, 14, 4, 0, 60] },
+      { name: ['Filter Coffee', 'ஃபில்டர் காபி'], about: ['Strong decoction, frothed the old way', 'பாரம்பரிய முறையில் நுரை பொங்கும் காபி'], price: 55, photo: 'filter-coffee', ingredients: 'Coffee-chicory decoction, milk, sugar', allergens: 'Dairy', nutrition: [150, 110, 4, 14, 4, 0, 60] },
       { name: ['Rose Milk', 'ரோஸ் மில்க்'], about: ['Chilled milk with rose syrup', 'ரோஜா சிரப் சேர்த்த குளிர்ந்த பால்'], price: 60, guest: 35, allergens: 'Dairy', nutrition: [200, 170, 6, 26, 5, 0, 90] },
-      { name: ['Fresh Lime Soda', 'எலுமிச்சை சோடா'], about: ['Sweet, salt or both', 'இனிப்பு, உப்பு அல்லது இரண்டும்'], price: 50 },
+      { name: ['Fresh Lime Soda', 'எலுமிச்சை சோடா'], about: ['Sweet, salt or both', 'இனிப்பு, உப்பு அல்லது இரண்டும்'], price: 50, photo: 'lemon-juice' },
     ],
   },
   {
@@ -91,9 +91,9 @@ const MYLAPORE: Section[] = [
   {
     name: ['Coffee & Tea', 'காபி & டீ'],
     dishes: [
-      { name: ['Degree Coffee', 'டிகிரி காபி'], about: ['Pure milk, first decoction', 'முதல் டிகாக்‌ஷன், சுத்தமான பால்'], price: 45, allergens: 'Dairy', nutrition: [150, 105, 4, 13, 4, 0, 55] },
+      { name: ['Degree Coffee', 'டிகிரி காபி'], about: ['Pure milk, first decoction', 'முதல் டிகாக்‌ஷன், சுத்தமான பால்'], price: 45, photo: 'filter-coffee', allergens: 'Dairy', nutrition: [150, 105, 4, 13, 4, 0, 55] },
       { name: ['Sukku Coffee', 'சுக்கு காபி'], about: ['Dry ginger, pepper and palm jaggery. No milk', 'சுக்கு, மிளகு, கருப்பட்டி. பால் இல்லை'], price: 40, nutrition: [150, 60, 0, 15, 0, 0, 10] },
-      { name: ['Ginger Tea', 'இஞ்சி டீ'], about: ['Boiled with crushed ginger', 'இடித்த இஞ்சியுடன் கொதிக்க வைத்தது'], price: 30, allergens: 'Dairy', nutrition: [150, 85, 3, 12, 3, 0, 45] },
+      { name: ['Ginger Tea', 'இஞ்சி டீ'], about: ['Boiled with crushed ginger', 'இடித்த இஞ்சியுடன் கொதிக்க வைத்தது'], price: 30, photo: 'tea', allergens: 'Dairy', nutrition: [150, 85, 3, 12, 3, 0, 45] },
     ],
   },
   {
@@ -147,10 +147,9 @@ const KAVERI: Section[] = [
   },
 ];
 
-/** Drawings whose file is not simply named after the dish. See demoArt.ts. */
+/** Dishes without a library photo have a drawing. These are the ones whose file is not simply named after the dish. See demoArt.ts. */
 const DRAWN: Record<string, string> = {
-  'Ghee Podi Idli': 'idli', 'Masala Dosa': 'dosa', 'Ven Pongal': 'pongal', 'Medu Vada (2)': 'vada',
-  'South Indian Meals': 'meals', 'Veg Kurma Parotta': 'parotta', 'Fresh Lime Soda': 'lime-soda', 'Elaneer Payasam': 'payasam', 'Degree Coffee': 'filter-coffee',
+  'Ven Pongal': 'pongal', 'Medu Vada (2)': 'vada', 'South Indian Meals': 'meals', 'Elaneer Payasam': 'payasam',
 };
 const drawnPath = (dish: string) => `demo/${DRAWN[dish] ?? dish.toLowerCase().replace(/ /g, '-')}.svg`;
 

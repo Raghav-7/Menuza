@@ -6,7 +6,7 @@
 .scan-types { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 14px; border-radius: var(--corner); background: var(--warn-wash); color: var(--warn-ink); }
 .scan-types p { flex: 1 1 260px; }
 .scan-dishes { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-.scan-dishes > li { min-width: 0; padding: 12px; border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: var(--corner); display: grid; gap: 10px; }
+.scan-dishes > li { min-width: 0; padding: 12px; border: 1px solid var(--line); border-left: 5px solid var(--line); display: grid; gap: 10px; border-radius: 18px; }
 .scan-dishes > .scan-doubt { border-color: #d9a42c; background: var(--warn-wash); }
 .scan-dishes > .scan-off { background: var(--ground); }
 .scan-off img { opacity: 0.55; }

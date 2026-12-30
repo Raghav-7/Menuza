@@ -139,3 +139,5 @@ Status is `Pass`, `Fail`, `Blocked` or `Not run`. A case is `Pass` only when som
 **Dish photos (TC-58):** 56 photos that need no credit were downloaded from Wikimedia Commons, and each was looked at. 35 were kept; the others showed the wrong dish, were poor, showed strangers, or had a doubtful owner. All 411 fast tests and 51 browser tests (in visible Chrome) pass. The Reviewer and QA have not looked at the scan or the photos.
 
 **Catering (TC-59 to TC-62):** All 448 fast tests and 55 browser tests (in visible Chrome) pass. The pages were looked at on 320, 390 and 1280 px screens. The Reviewer and QA have not looked at it, and the Tamil texts have not been read by a native speaker.
+
+**New look and sample photos:** All 448 fast tests and 56 browser tests (in visible Chrome) pass. The customer menu, the owner and team pages, the pop-up forms and all six menu layouts were looked at on phone and computer sizes, and the menu also in Tamil at 320 px. A new test keeps the Save button in Settings clear of the bottom menu on a phone. The Reviewer and QA have not looked at the new look, and it has not been tried on a real phone or in Safari.

@@ -5,8 +5,8 @@ import { ApiError, MAX_OLD_ADDRESSES, TOO_MANY_ADDRESSES, type MenuzaApi } from 
 import { drawnUrl } from './demoArt';
 import { createDemoDb, type DemoDb, type StoredEvent } from './demoData';
 
-const DB_KEY = 'menuza.demo.v9.db';
-const SESSION_KEY = 'menuza.demo.v9.session';
+const DB_KEY = 'menuza.demo.v10.db';
+const SESSION_KEY = 'menuza.demo.v10.session';
 const DAY = 86_400_000;
 const IST = 330 * 60_000;
 
