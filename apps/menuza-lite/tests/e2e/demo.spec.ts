@@ -288,6 +288,16 @@ for (const [width, height] of [[320, 568], [360, 640], [360, 740]] as const) {
       await page.evaluate(() => document.fonts.ready);
       expect(await page.locator('.pm-book-text').evaluate((text) => text.scrollHeight - text.clientHeight), language).toBeLessThanOrEqual(1);
     }
+    // Also with a very long name and address.
+    await page.locator('.pm-book-cover').evaluate((cover) => {
+      cover.classList.add('pm-book-long');
+      const texts = [...cover.querySelectorAll('.pm-book-text p')];
+      const [name, address] = [cover.querySelector('.pm-book-name'), texts.at(-1)];
+      if (!name || !address) throw new Error('No cover texts');
+      name.textContent = 'Sri Annapoorna Lakshmi Bhavan Pure Vegetarian Restaurant';
+      address.textContent = 'Shop 14B, Second Floor, Old No 221, New No 45, Thiruvalluvar Salai, Ramapuram, Chennai, Tamil Nadu 600089';
+    });
+    await expect.poll(() => page.locator('.pm-book-text').evaluate((text) => text.scrollHeight - text.clientHeight)).toBeLessThanOrEqual(1);
     await page.locator('.pm-tabs button').nth(2).tap();
     await page.locator('.pm-leaf-open .pm-add').first().tap();
     await page.locator('.pm-bar button').tap();
