@@ -1,3 +1,4 @@
+import { level } from '../../src/menuScan/flat';
 import { describe, expect, it } from 'vitest';
 import { toSections } from '../../src/menuScan/dishes';
 import { canConfirm, findProblems, NO_DRAFT, toAdd, withScan } from '../../src/menuScan/draft';
@@ -7,7 +8,7 @@ const row = (index: number, text: string, prices: string[] = [], { sure = 95, hi
   const words = text.split(' ').map((word, at) => ({ text: word, sure, x0: at * 80, y0: index * 40, x1: at * 80 + 70, y1: index * 40 + high }));
   return { words, prices, others: [], gap: null, priceSure, x0: 0, y0: index * 40, x1: 500, y1: index * 40 + high };
 };
-const read = (...rows: ReadRow[]) => toSections([{ rows, angle: 0, width: 500, height: 900 }]);
+const read = (...rows: ReadRow[]) => toSections([{ rows, lie: level(500, 900) }]);
 const only = (text: string, options = {}) => {
   const dish = read(row(0, text, ['50'], options))[0]?.dishes[0];
   if (!dish) throw new Error('No dish');

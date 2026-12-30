@@ -1,6 +1,8 @@
+import { findCard, type Card } from './card';
 import { cleanPage, isDark, type Grey } from './clean';
-import { cut, EDGE, straighten, type Engine } from './engine';
-import { around, findColumns, readPrice, titleBottom, toLines, toRows, type Box, type Row, type Word } from './layout';
+import { cut, EDGE, type Engine } from './engine';
+import { findLie, layFlat, type Lie } from './flat';
+import { around, findColumns, hasPaise, readPrice, titleBottom, toLines, toRows, type Box, type Row, type Word } from './layout';
 
 export interface ReadRow extends Box {
   words: Word[];
@@ -14,33 +16,32 @@ export interface ReadRow extends Box {
 }
 export interface ReadPage {
   rows: ReadRow[];
-  /** The page is turned by this many radians about its middle before the places of the rows fit. */
-  angle: number;
-  width: number;
-  height: number;
+  /** The places of the rows are on the flat page; this leads back to the photo. */
+  lie: Lie;
 }
 
 const SURE = 70;
 
 export function readPage(picture: Grey, engine: Engine, onProgress: (share: number) => void = () => undefined): ReadPage {
-  const dark = isDark(picture);
+  const card = findCard(picture);
+  const dark = card?.dark ?? isDark(picture);
   const priced = ({ rows }: ReadPage) => rows.filter(({ prices }) => prices.length).length;
-  const page = readAs(picture, dark, engine, onProgress);
+  const page = readAs(picture, card, dark, engine, onProgress);
   if (priced(page) >= 2) return page;
   // Hardly anything found: it may be light print on dark paper after all, or the other way round.
-  const other = readAs(picture, !dark, engine, onProgress);
+  const other = readAs(picture, card, !dark, engine, onProgress);
   return priced(other) > priced(page) ? other : page;
 }
 
-function readAs(picture: Grey, dark: boolean, engine: Engine, onProgress: (share: number) => void): ReadPage {
+function readAs(picture: Grey, card: Card | null, dark: boolean, engine: Engine, onProgress: (share: number) => void): ReadPage {
   let page = cleanPage(picture, dark);
+  card?.onlyCard(page);
   onProgress(0.15);
-  const tilt = engine.tilt(page);
-  // More than this is not a tilted card but a wrong guess.
-  const angle = Math.abs(tilt) > 0.004 && Math.abs(tilt) < 0.35 ? -tilt : 0;
-  if (angle) page = straighten(page, angle);
+  const lie = findLie(page);
+  const moved = Boolean(lie.turn || lie.fan || lie.lean || lie.spread);
+  if (moved) page = layFlat(page, lie);
   // On a page that is still not level, a price can stand beside the wrong dish.
-  const level = !angle || Math.abs(engine.tilt(page)) < 0.012;
+  const level = !moved || Math.abs(engine.tilt(page)) < 0.012;
   onProgress(0.25);
   const whole = { x0: 0, y0: 0, x1: page.width, y1: page.height };
   let words = readWords(page, whole, engine);
@@ -55,9 +56,12 @@ function readAs(picture: Grey, dark: boolean, engine: Engine, onProgress: (share
   }
   onProgress(0.7);
   const rows = toRows(words, columns);
+  // "110-00" that lost its line reads as 11000.
+  const printed = rows.flatMap(({ prices }) => prices);
+  const paise = printed.filter((price) => price.paise).length >= Math.max(3, printed.length * 0.25);
   const read = rows.map((row, index) => {
     onProgress(0.7 + (0.3 * index) / rows.length);
-    return { row, ...checkPrice(row, page, engine) };
+    return { row, ...checkPrice(row, page, engine, paise) };
   });
   const signs = rupeeAsDigit(read.flatMap(({ row, prices }) => prices.map((text, at) => ({ text, marked: Boolean(row.prices[at]?.signed) }))));
   const anySign = read.some(({ row }) => row.prices.some(({ signed }) => signed));
@@ -78,7 +82,7 @@ function readAs(picture: Grey, dark: boolean, engine: Engine, onProgress: (share
       });
       return result;
     }),
-    angle, width: page.width, height: page.height,
+    lie,
   };
 }
 
@@ -132,7 +136,12 @@ function rupeeAsDigit(prices: { text: string; marked: boolean }[]): string | nul
   if (marked >= 2 && marked >= prices.length * 0.3) return marked >= prices.length * 0.6 ? '2378' : '';
   // The same sign may come back as a "2" here and a "3" there.
   if (prices.length >= 6 && prices.filter(({ text }) => withoutFirst(text)).length >= prices.length * 0.9) return '2378';
-  const digit = [...'2378'].find((start) => prices.filter(({ text }) => text.startsWith(start)).length >= prices.length * 0.75);
+  const digit = [...'2378'].find((start) => {
+    const same = prices.filter(({ text }) => text.startsWith(start));
+    // A few dishes for thousands that all start alike, among cheap ones, are prices with the sign in front.
+    const thousands = same.filter(({ text }) => /^\d{4}$/.test(text) && withoutFirst(text)).length;
+    return same.length >= prices.length * (thousands >= 2 ? 0.5 : 0.75);
+  });
   if (prices.length < 4 || !digit) return null;
   return prices.length >= 6 ? digit : '';
 }
@@ -159,14 +168,16 @@ function withoutMark(page: Grey, box: Box, count: number, wideMark: boolean): Bo
 }
 
 /** Reads each price again, larger and with digits only. A price that was read once, or differently, is for the owner to check. */
-function checkPrice(row: Row, page: Grey, engine: Engine): ReadRow {
+function checkPrice(row: Row, page: Grey, engine: Engine, paise: boolean): ReadRow {
+  const rupees = (price: string | null) => (paise && price && /^\d{2,5}00$/.test(price) ? price.slice(0, -2) : price);
   const { x0, y0, x1, y1, words, prices, priceBox } = row;
   const last = words.at(-1);
   const start = prices[0]?.x0 ?? priceBox?.x0;
   const place = { x0, y0, x1, y1, gap: last && start !== undefined && start > last.x1 ? { from: last.x1, to: start } : null };
   const again = (box: Box, high: number) => {
     const found = engine.readDigits(cut(page, box, high / Math.max(8, box.y1 - box.y0)));
-    return { price: readPrice(found.map(({ text }) => text).join('')), sure: Math.min(100, ...found.map(({ sure }) => sure)) };
+    const text = found.map((word) => word.text).join('');
+    return { price: rupees(readPrice(text)), paise: hasPaise(text), sure: Math.min(100, ...found.map(({ sure }) => sure)) };
   };
   if (!prices.length) {
     const only = priceBox && again(priceBox, 60);
@@ -176,12 +187,13 @@ function checkPrice(row: Row, page: Grey, engine: Engine): ReadRow {
   }
   let priceSure = true;
   const others: (string | null)[] = [];
-  const checked = prices.map((price) => {
+  const checked = prices.map((seen) => {
+    const price = { ...seen, text: rupees(seen.text) ?? seen.text };
     const [side, above] = [(price.y1 - price.y0) * 0.3, (price.y1 - price.y0) * 0.25];
     const whole = { x0: price.x0 - side, x1: price.x1 + side, y0: price.y0 - above, y1: price.y1 + above };
-    const box = price.mark ? withoutMark(page, whole, price.text.length, /[a-z\u0B80-\u0BFF]{2}/i.test(price.mark)) : whole;
+    const box = price.mark ? withoutMark(page, whole, seen.text.length, /[a-z\u0B80-\u0BFF]{2}/i.test(price.mark)) : whole;
     // Below ten, a digit was probably lost.
-    if (Number(price.text) < 10) priceSure = false;
+    if (Number(price.text) < 10 && !paise) priceSure = false;
     if (!box) {
       priceSure = false;
       others.push(again(whole, 60).price);
@@ -190,6 +202,8 @@ function checkPrice(row: Row, page: Grey, engine: Engine): ReadRow {
     const readings = [again(box, 60), again(box, 92)] as const;
     const [second, third] = readings;
     if (price.sure < SURE || readings.some((reading) => reading.price !== price.text || reading.sure < SURE)) priceSure = false;
+    // Without its paise in any reading, it may be a price in the thousands.
+    if (price.text !== seen.text && !readings.some((reading) => reading.paise)) priceSure = false;
     // Two readings against one.
     const best = second.price && second.price === third.price ? second.price : price.text;
     others.push([price.text, second.price, third.price].find((other) => other && other !== best) ?? null);

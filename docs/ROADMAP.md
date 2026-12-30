@@ -12,7 +12,7 @@
 - **Menu opens are not people.** A refresh counts again, by design: no visitor id is kept.
 - **A WhatsApp tap is not an order.** Menuza cannot see whether the message was sent.
 - **Prices are re-checked before sending, but not after.** The restaurant confirms the final amount.
-- **Scanning a menu card needs a printed, upright card.** Handwriting is not read, a sideways photo is not turned, and accuracy was measured on drawn sample cards, not on real photos.
+- **Scanning a menu card needs a printed, upright card.** Handwriting is not read, and a sideways photo is not turned. Reflections hide prices, and small print in a photo of a whole table is not readable. No real card in Tamil has been tried yet, see the test plan.
 - **A rupee sign touching the price is hard to read.** Such prices are marked for the owner, often with the right one offered as a button.
 - **Demo pictures disappear on reload.** The demo keeps them in memory only.
 - **Faults reach the team only if the database works.** An uptime monitor covers the rest, see [PILOT_LAUNCH.md](PILOT_LAUNCH.md). Lost connections are not reported.

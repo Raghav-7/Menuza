@@ -6,7 +6,7 @@ export interface Box { x0: number; y0: number; x1: number; y1: number }
 export interface Row extends Box {
   words: Word[];
   /** Read from the right end of the line. Two when a dish has two sizes. */
-  prices: (Box & { text: string; sure: number; mark: string; signed: boolean })[];
+  prices: (Box & { text: string; sure: number; mark: string; signed: boolean; paise: boolean })[];
   /** Where a price would stand on this line. Null if the column has no prices. */
   priceBox: Box | null;
   /** The price could also belong to the line above or below. */
@@ -18,7 +18,7 @@ const LETTER = /[A-Za-z\u0B80-\u0BE5]/;
 /** Lines whose numbers are never prices: phone numbers, tax and licence numbers, dates, opening times and addresses. */
 export const NOT_A_DISH = new RegExp([
   '\\b(ph|phone|mob|mobile|cell|tel|call|whatsapp|gst|gstin|fssai|lic|licen[cs]e|reg\\.? ?no|www|email|table no|pin ?code|pin|timings?|hours|w\\.?e\\.?f)\\b', '@', '\\d{5}[\\s-]?\\d{5}', '\\b0\\d{2,4}[\\s-]\\d{3,4}[\\s-]?\\d{4}',
-  '\\bopen(ing)?\\b.*\\d', '\\d\\s*([ap]\\.?m\\.?)(\\W|$)', '\\b(est|estd|since|established)\\b\\W*(19|20)\\d\\d', '\\b\\d{1,2}[/.-]\\d{1,2}[/.-](\\d{4}|\\d{2})\\b', '\\b[1-9]\\d{2} ?0\\d{2}$', '\\b[1-9]\\d{5}$',
+  '\\bopen(ing)?\\b.*\\d', '\\d\\s*([ap]\\.?m\\.?)(\\W|$)', '\\b(est|estd|since|established)\\b\\W*(19|20)\\d\\d', '\\beffect(ive)?\\b', '\\btax(es)?\\b', '\\b(jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\\W+20\\d\\d\\b', '\\b\\d{1,2}[/.-]\\d{1,2}[/.-](\\d{4}|\\d{2})\\b', '\\b[1-9]\\d{2} ?0\\d{2}$', '\\b[1-9]\\d{5}$',
 ].join('|'), 'i');
 /** Letters that look like digits. Only trusted where a price stands, and never without the owner. */
 const LOOKS_LIKE: Record<string, string> = { O: '0', o: '0', D: '0', Q: '0', I: '1', l: '1', '|': '1', S: '5', s: '5', B: '8', G: '6', b: '6', g: '9', Z: '2', z: '2' };
@@ -31,9 +31,12 @@ const RUPEE = /^(₹|rs\.?|inr|re\.?|ரூ\.?|[%€$£&?=<~FTXZ*])\s*[:.]?\s*(?
 /** What stands before the digits of a price. */
 export const priceMark = (text: string) => RUPEE.exec(text)?.[0] ?? '';
 
-/** "₹ 1,200/-", "Rs.120" and "120.00" as "1200", "120" and "120"; null if it is no price. */
+/** "120.00" and "120-00": rupees and paise. */
+export const hasPaise = (text: string) => /\d[.,=–—-]\s?[0Oo]{2}\D*$/.test(text);
+
+/** "₹ 1,200/-", "Rs.120", "120.00" and "120-00" as "1200", "120", "120" and "120"; null if it is no price. */
 export function readPrice(text: string): string | null {
-  const clean = text.replace(RUPEE, '').replace(/^[^\dA-Za-z₹]+/, '').replace(RUPEE, '').replace(/[/=]?[-–—=]*[.,:;|]*$/, '').replace(/,(?=\d{3}\b)/g, '');
+  const clean = text.replace(RUPEE, '').replace(/^[^\dA-Za-z₹]+/, '').replace(RUPEE, '').replace(/(?<=\d)[=–—-]\s?[0Oo]{2}\D{0,2}$/, '').replace(/[/=]?[-–—=]*[.,:;|]*$/, '').replace(/,(?=\d{3}\b)/g, '');
   // "017" is the end of a PIN code.
   if (!/^(?!0\d)\d{1,6}(\.\d{1,2})?$/.test(clean)) return null;
   const price = Number(clean);
@@ -106,7 +109,17 @@ export function findColumns(found: Word[]): number[] {
     if (last && start - (last.at(-1) ?? 0) < size * 3) last.push(start);
     else columns.push([start]);
   }
-  return columns.filter((group) => group.length >= 2).map((group) => (group[0] ?? 0) - size * 0.6);
+  // A few words after a number inside a column are not another column.
+  const most = Math.max(0, ...columns.map((group) => group.length));
+  const prices = tidy.flat().filter(({ text }) => readPrice(text));
+  const edges: number[] = [];
+  for (const group of columns.filter(({ length }) => length >= Math.max(2, most * 0.2))) {
+    const edge = (group[0] ?? 0) - size * 0.6;
+    // Every column has its own prices. Without them this is the second word of names whose first word was missed.
+    const before = edges.at(-1) ?? -Infinity;
+    if (prices.filter(({ x0 }) => x0 > before && x0 < edge).length >= Math.max(2, group.length * 0.3)) edges.push(edge);
+  }
+  return edges;
 }
 
 function withPrices(lines: Word[][], size: number): Row[] {
@@ -122,7 +135,7 @@ function withPrices(lines: Word[][], size: number): Row[] {
       // "Chicken 65" has a number of its own; a price stands apart from the name.
       if (row.prices.length && before && LETTER.test(before.text) && last.x0 - before.x1 < size * 0.7) break;
       row.words.pop();
-      row.prices.unshift({ ...last, text: price, mark: priceMark(last.text), signed: Boolean(priceMark(last.text)) });
+      row.prices.unshift({ ...last, text: price, mark: priceMark(last.text), signed: Boolean(priceMark(last.text)), paise: hasPaise(last.text) });
       if (row.prices.length === 2) break;
     }
     // "₹" or "Rs." read as a word of its own, or as a digit.
@@ -145,6 +158,14 @@ function withPrices(lines: Word[][], size: number): Row[] {
   const right = middle(priced.map(({ words }) => words.at(-1)?.x1 ?? 0));
   const left = middle(priced.map(({ words, row }) => words.at(-(row?.prices.length ?? 1))?.x0 ?? 0));
   const centre = (box: Box) => (box.y0 + box.y1) / 2;
+  for (const [index, row] of rows.entries()) {
+    const [price] = row.prices;
+    const [name, number] = (lines[index] ?? []).slice(-2);
+    // "Paneer 65", with its price lost: the number stands by the name and far from the other prices.
+    if (!price || row.prices.length > 1 || price.signed || !name || !number || number.x0 - name.x1 > size * 0.9 || number.x1 > left - size * 1.5) continue;
+    row.words.push(number);
+    row.prices = [];
+  }
   for (const row of rows) {
     const last = row.words.at(-1);
     if (row.prices.length || row.words.length < 2 || !last || NOT_A_DISH.test(row.words.map(({ text }) => text).join(' '))) continue;
@@ -152,7 +173,7 @@ function withPrices(lines: Word[][], size: number): Row[] {
     const price = last.x0 > left - size * 1.5 && Math.abs(last.x1 - right) < size * 2 && last.text.length >= 2 ? readPrice(asDigits(last.text)) : null;
     if (!price) continue;
     row.words.pop();
-    row.prices.push({ ...last, text: price, sure: 0, mark: '', signed: false });
+    row.prices.push({ ...last, text: price, sure: 0, mark: '', signed: false, paise: false });
   }
   for (const [index, row] of rows.entries()) {
     const last = row.words.at(-1);

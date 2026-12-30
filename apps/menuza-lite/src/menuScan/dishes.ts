@@ -24,6 +24,7 @@ const TAMIL = /[\u0B80-\u0BFF]/;
 const MEAT = /\b(chicken|chiken|mutton|lamb|beef|pork|fish|meen|prawns?|shrimp|crab|squid|nethili|vanjaram|keema|kheema|kozhi|non[\s-]?veg|quail|duck|turkey|kadai fry)\b|சிக்கன்|மட்டன்|மீன்|இறால்|நண்டு|கோழி|ஆட்டு|காடை|கணவாய்|நெத்திலி|வஞ்சிரம்|அசைவ/i;
 const EGG = /\b(eggs?|omelet(te)?|muttai|kalaki)\b|முட்டை|ஆம்லெட்|கலக்கி/i;
 const SIZES = /^(half|full|small|medium|large|regular|qtr|quarter|single|double|mini|s|m|l)$/i;
+const COLUMN_HEAD = /^((menu|card|items?|rates?|prices?|amount|name|particulars|qty|rs)\W*)+$/i;
 const SURE_NAME = 65;
 
 const plain = (text: string) => text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
@@ -145,7 +146,7 @@ export function toSections(pages: ReadPage[]): ScannedSection[] {
         };
         const end = words.at(-1)?.text ?? '';
         const lostPrice = words.length > 1 && (/^[A-Za-z₹]{0,2}\d{2,}\D{0,2}$/.test(end) || (end.length < 4 && isDish(words.slice(0, -1))));
-        if ((last || heading.nameEn || heading.nameTa) && hasPrices && (lostPrice || isDish(words))) {
+        if ((last || heading.nameEn || heading.nameTa) && hasPrices && (lostPrice || isDish(words)) && words.some(({ sure }) => sure > 50)) {
           add(lostPrice ? { ...row, words: words.slice(0, -1) } : row, [''], page);
           last = row;
           continue;
@@ -156,6 +157,8 @@ export function toSections(pages: ReadPage[]): ScannedSection[] {
         const sentence = words.slice(1).filter((word) => /^[a-z]{3}/.test(word.text)).length >= 2;
         const below: boolean = last !== null && !capitals && (sentence || tall(row) < tall(last) * 0.8);
         if (letters < 3 || words.length > 6 || below || !words.some(({ sure }) => sure > 25)) continue;
+        // The heads of a table: "Item", "Rate".
+        if (COLUMN_HEAD.test(en) && !ta) continue;
         const match = lookUp(knownSections, en) ?? lookUp(knownSections, ta);
         heading = { nameEn: titled(en) || match?.nameEn || '', nameTa: ta || match?.nameTa || '' };
         section = null;

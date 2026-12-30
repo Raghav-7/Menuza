@@ -10,6 +10,13 @@ export interface CardDish extends Omit<ScannedDish, 'place' | 'page'> {
 export interface CardSection extends Omit<ScannedSection, 'dishes'> { dishes: CardDish[] }
 export type ScanStep = { step: 'loading' | 'reading'; share: number; page: number; pages: number };
 
+/** A few odd lines without prices are not a menu. To correct them takes longer than a better photo. */
+export function readable(sections: ScannedSection[]): ScannedSection[] {
+  const dishes = sections.flatMap((section) => section.dishes);
+  const priced = dishes.filter(({ price }) => price).length;
+  return priced < 3 && priced < dishes.length / 2 ? [] : sections;
+}
+
 /** Reads the dishes from photos or a PDF of a menu card. Nothing leaves this device. */
 export async function scanCard(files: File[], onStep: (step: ScanStep) => void, signal: AbortSignal): Promise<CardSection[]> {
   const makers = await openPages(files);
@@ -28,7 +35,7 @@ export async function scanCard(files: File[], onStep: (step: ScanStep) => void, 
       canvas.width = 0;
       read.push(page);
     }
-    return toSections(read).map((section) => ({
+    return readable(toSections(read)).map((section) => ({
       ...section,
       dishes: section.dishes.map(({ place, page, ...dish }) => ({ ...dish, picture: pictures.get(`${page} ${place.x0} ${place.y0}`) ?? '' })),
     }));

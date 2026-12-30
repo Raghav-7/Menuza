@@ -83,19 +83,6 @@ export function cut({ data, width, height }: Grey, box: Box, scale: number): Gre
   return { data: part, width: wide, height: high };
 }
 
-/** Turns the page about its middle, so that lines run level. */
-export function straighten({ data, width, height }: Grey, angle: number): Grey {
-  const turned = new Uint8Array(width * height).fill(255);
-  const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const [dx, dy] = [x - width / 2, y - height / 2];
-      turned[y * width + x] = pointAt(data, width, height, width / 2 + dx * cos - dy * sin, height / 2 + dx * sin + dy * cos);
-    }
-  }
-  return { data: turned, width, height };
-}
-
 function pointAt(data: Uint8Array, width: number, height: number, x: number, y: number): number {
   const [left, top] = [Math.floor(x), Math.floor(y)];
   if (left < 0 || top < 0 || left >= width - 1 || top >= height - 1) return 255;

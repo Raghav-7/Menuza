@@ -11,7 +11,7 @@ const line = (y: number, ...words: [x: number, text: string, sure?: number][]): 
 const summary = (words: Word[]) => toRows(words).map((row) => `${row.words.map(({ text }) => text).join(' ')} = ${row.prices.map(({ text }) => text).join('/')}`);
 
 describe('prices on a card', () => {
-  it.each([['₹1,200/-', '1200'], ['Rs.120', '120'], ['110.00', '110'], ['ரூ.45', '45'], ['120/-', '120'], ['%45', '45'], ['62.50', '62.5']])('reads %s as %s', (text, price) => expect(readPrice(text)).toBe(price));
+  it.each([['₹1,200/-', '1200'], ['Rs.120', '120'], ['110.00', '110'], ['ரூ.45', '45'], ['120/-', '120'], ['%45', '45'], ['62.50', '62.5'], ['105-00', '105'], ['105=00', '105']])('reads %s as %s', (text, price) => expect(readPrice(text)).toBe(price));
   it.each(['Idli', '6S', '1 pc', '0', '9840012345', '7AM', ''])('does not take "%s" for a price', (text) => expect(readPrice(text)).toBeNull());
   it('knows what stands before the digits', () => expect(['₹45', 'F130', '130'].map(priceMark)).toEqual(['₹', 'F', '']));
 });
@@ -26,6 +26,16 @@ describe('lines of a card', () => {
     const words = [...line(0, [0, 'Idli'], [150, '40'], [300, 'Tea'], [450, '15']), ...line(40, [0, 'Biryani'], [120, '140'], [170, '240'], [300, 'Coffee'], [450, '20']), ...line(80, [0, 'Kebab'], [120, '130/220'], [300, 'Lassi'], [450, '60'])];
     expect(findColumns(words)).toHaveLength(1);
     expect(summary(words)).toEqual(['Idli = 40', 'Biryani = 140/240', 'Kebab = 130/220', 'Tea = 15', 'Coffee = 20', 'Lassi = 60']);
+  });
+
+  it('does not take the second word of a name for a column when the first was missed', () => {
+    const rows = [0, 1, 2, 3, 4, 5].flatMap((index) => line(index * 40, [0, 'Idli'], [150, '40'], ...(index % 2 ? [[300, 'Vegetable'] as [number, string]] : []), [410, 'Noodle'], [600, '220']));
+    expect(findColumns(rows)).toEqual([288]);
+  });
+
+  it('keeps the number of a dish apart from the price column', () => {
+    const rows = ['Idli', 'Vada', 'Dosa'].flatMap((name, index) => line(index * 40, [0, name], [400, '110-00']));
+    expect(summary([...rows, ...line(120, [0, 'Paneer'], [70, '65'])])[3]).toBe('Paneer 65 = ');
   });
 });
 

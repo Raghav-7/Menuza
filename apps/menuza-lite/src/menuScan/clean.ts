@@ -131,6 +131,8 @@ function removeLeaders({ data, width, height }: Grey): void {
     if (wide > small * 8 && mark.points.length < wide * small * 0.7 && high < wide / 8) wipe(mark);
     // The lines of a table or a frame: large and nearly empty.
     else if (wide > small * 10 && high > small * 10 && mark.points.length < wide * high * 0.12) wipe(mark);
+    // The frame around a heading, which hides the heading from the reader.
+    else if (wide > small * 8 && high > small * 2 && mark.points.length < wide * high * 0.2) wipe(mark);
     // A dot is round and filled. Small letters are neither.
     else if (wide <= small && high <= small && Math.max(wide, high) <= Math.min(wide, high) * 1.8 + 1 && mark.points.length >= wide * high * 0.6) dots.push(mark);
   }
@@ -143,7 +145,8 @@ function removeLeaders({ data, width, height }: Grey): void {
       const last = run[run.length - 1]!;
       const dot = dots[next]!;
       if (dot.x0 - last.x1 > small * 2.5) break;
-      if (!used.has(dot) && dot.x0 > last.x1 && Math.abs(dot.y1 - last.y1) <= Math.max(1, small / 4) && Math.abs(size(dot) - size(first)) <= Math.max(1, size(first) * 0.4)) run.push(dot);
+      // Dots have room between them. Small bold letters do not.
+      if (!used.has(dot) && dot.x0 - last.x1 > size(last) * 0.4 && Math.abs(dot.y1 - last.y1) <= Math.max(1, small / 4) && Math.abs(size(dot) - size(first)) <= Math.max(1, size(first) * 0.4)) run.push(dot);
     }
     if (run.length < 5) return;
     run.forEach((dot) => { used.add(dot); wipe(dot); });

@@ -1,5 +1,7 @@
 import { ApiError } from '../services/api';
+import { findCard } from './card';
 import type { Grey } from './clean';
+import { inPhoto } from './flat';
 import type { Box } from './layout';
 import { photoProblem, type PhotoProblem } from './quality';
 import type { ReadPage, ReadRow } from './readPage';
@@ -56,15 +58,30 @@ async function picturePage(file: File): Promise<HTMLCanvasElement> {
   } catch (cause) {
     throw new ApiError('validation', `“${file.name}” could not be opened as a picture. Try another one.`, { cause });
   }
-  const longest = Math.max(bitmap.width, bitmap.height);
+  const first = drawPart(bitmap, { x0: 0, y0: 0, x1: bitmap.width, y1: bitmap.height });
+  const card = findCard(toGrey(first))?.box;
+  if (!card || (card.x1 - card.x0) * (card.y1 - card.y0) > first.width * first.height * 0.85) {
+    bitmap.close();
+    return first;
+  }
+  // The table around the card reads as letters, and the card alone can be drawn larger.
+  const back = bitmap.width / first.width;
+  first.width = 0;
+  const canvas = drawPart(bitmap, { x0: card.x0 * back, y0: card.y0 * back, x1: Math.min(bitmap.width, card.x1 * back), y1: Math.min(bitmap.height, card.y1 * back) });
+  bitmap.close();
+  return canvas;
+}
+
+function drawPart(bitmap: ImageBitmap, { x0, y0, x1, y1 }: Box): HTMLCanvasElement {
+  const [width, height] = [x1 - x0, y1 - y0];
+  const longest = Math.max(width, height);
   // Small pictures are enlarged a little: the reader does better with taller letters.
   // A long strip keeps its width, up to what a phone can hold.
-  const strip = longest > Math.min(bitmap.width, bitmap.height) * 2;
-  const scale = strip ? Math.min(1400 / Math.min(bitmap.width, bitmap.height), 2, Math.sqrt(12_000_000 / (bitmap.width * bitmap.height))) : Math.min(LONGEST / longest, 2);
-  const { canvas, context } = draw(bitmap.width * scale, bitmap.height * scale);
+  const strip = longest > Math.min(width, height) * 2;
+  const scale = strip ? Math.min(1400 / Math.min(width, height), 2, Math.sqrt(12_000_000 / (width * height))) : Math.min(LONGEST / longest, 2);
+  const { canvas, context } = draw(width * scale, height * scale);
   context.imageSmoothingQuality = 'high';
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
+  context.drawImage(bitmap, x0, y0, width, height, 0, 0, canvas.width, canvas.height);
   return canvas;
 }
 
@@ -94,7 +111,7 @@ export function toGrey(canvas: HTMLCanvasElement): Grey {
 }
 
 /** The line of the card a dish was read from, for the owner to compare. */
-export function strip(canvas: HTMLCanvasElement, { angle, width, height }: Pick<ReadPage, 'angle' | 'width' | 'height'>, { gap, ...place }: Box & Pick<ReadRow, 'gap'>): string {
+export function strip(canvas: HTMLCanvasElement, { lie }: Pick<ReadPage, 'lie'>, { gap, ...place }: Box & Pick<ReadRow, 'gap'>): string {
   const edge = (place.y1 - place.y0) * 0.35;
   const down = place.y1 - place.y0 + edge * 2;
   // The dotted line or the empty space before the price is left out, so that both stay large on a phone.
@@ -104,15 +121,18 @@ export function strip(canvas: HTMLCanvasElement, { angle, width, height }: Pick<
   const { canvas: part, context } = draw(across * scale, down * scale);
   context.scale(scale, scale);
   const join = skip && gap ? gap.from + down / 2 - place.x0 + edge * 2 : across;
+  const middle = (place.y0 + place.y1) / 2;
+  const start = inPhoto(lie, place.x0, middle);
+  const end = inPhoto(lie, place.x1, middle);
   for (const [from, to, moved] of [[0, join, 0], [join, across, skip]] as const) {
     if (to <= from) continue;
     context.save();
     context.beginPath();
     context.rect(from, 0, to - from, down);
     context.clip();
-    context.translate(width / 2 - place.x0 + edge * 2 - moved, height / 2 - place.y0 + edge);
-    context.rotate(-angle);
-    context.drawImage(canvas, -width / 2, -height / 2);
+    context.translate(edge * 2 - moved, down / 2);
+    context.rotate(-Math.atan2(end.y - start.y, end.x - start.x));
+    context.drawImage(canvas, -start.x, -start.y);
     context.restore();
   }
   return part.toDataURL('image/jpeg', 0.75);
